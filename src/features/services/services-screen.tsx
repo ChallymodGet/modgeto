@@ -55,6 +55,7 @@ import { type ServiceLifecycle, effectiveCapacity, usedCapacity } from "@/lib/do
 import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Service, Subscription } from "@/types";
+import { useSubscription } from "@/features/subscriptions/simulated-subscription";
 import { duplicateService } from "./builder-model";
 import { isPubliclyVisible } from "./model";
 import { newLocalId, saveService, setOrder, useMergedServices } from "./simulated-services";
@@ -78,7 +79,7 @@ function matches(s: Service, f: Filter) {
 
 export function ServicesScreen({
   services: base,
-  subscription,
+  subscription: baseSubscription,
   creativeId,
   username,
   siteUrl,
@@ -92,6 +93,8 @@ export function ServicesScreen({
   now: string;
 }) {
   const { services, store } = useMergedServices(base, creativeId);
+  // Capacity bought on the Subscription screen applies here straight away.
+  const subscription = useSubscription(baseSubscription, creativeId);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [query, setQuery] = useState("");
   const [reordering, setReordering] = useState(false);

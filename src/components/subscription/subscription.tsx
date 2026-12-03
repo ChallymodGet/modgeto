@@ -97,7 +97,8 @@ export function CapacitySelector({
                 <span className="flex flex-wrap gap-1.5">
                   {limit === current && <Badge tone="outline">Current</Badge>}
                   {cheaperThanPrevious && (
-                    <Badge tone="success">
+                    // Wraps inside the narrow two-column cards on phones instead of overflowing.
+                    <Badge tone="success" className="max-w-full shrink whitespace-normal">
                       <TrendingDown aria-hidden="true" />
                       <span aria-hidden="true">Less than {limit - 1}</span>
                       <span className="sr-only">Costs less than {limit - 1} Services</span>

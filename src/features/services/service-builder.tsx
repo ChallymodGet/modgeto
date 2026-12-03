@@ -31,6 +31,7 @@ import type {
   Subscription,
 } from "@/types";
 import { useCreativeProfile } from "@/features/creative-profile/simulated-profile";
+import { useSubscription } from "@/features/subscriptions/simulated-subscription";
 import { BriefSectionEditor } from "./brief-builder";
 import { SectionBlockers } from "./builder-fields";
 import {
@@ -96,7 +97,8 @@ export function ServiceBuilder(baseProps: Props) {
     baseProps.creative,
     baseProps.paymentMethods,
   );
-  const props = { ...baseProps, creative, paymentMethods };
+  const subscription = useSubscription(baseProps.subscription, baseProps.creative.userId);
+  const props = { ...baseProps, creative, paymentMethods, subscription };
   const { value, store } = useServiceStore(props.creative.userId);
   // The store only exists in the browser: wait for it before reading the draft.
   const mounted = useMounted();

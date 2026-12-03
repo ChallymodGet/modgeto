@@ -25,6 +25,7 @@ export type EditableProfile = Pick<
   | "defaultCurrency"
   | "defaultCommitmentBps"
   | "links"
+  | "selectedFreeServiceId"
 >;
 
 type ProfileStore = {
