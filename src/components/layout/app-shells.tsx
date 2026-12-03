@@ -15,7 +15,8 @@ import type { Viewer } from "@/features/auth/viewer";
 import { AccountMenu, type Workspace } from "./account-menu";
 import { BottomNav } from "./bottom-nav";
 import { CLIENT_HOME, CREATIVE_HOME, creativeSettings } from "./nav-items";
-import { NotificationsLink, UtilityLink } from "./notifications-link";
+import { LiveNotificationsLink } from "@/features/notifications/live-notifications-link";
+import { UtilityLink } from "./notifications-link";
 import { PillNav } from "./pill-nav";
 import { SkipLink } from "./skip-link";
 import { LogoMark, Wordmark } from "./wordmark";
@@ -93,9 +94,11 @@ export function CreativeAppShell({ viewer, children }: ShellProps) {
             <UtilityLink href={creativeSettings.href} label="Settings" className="hidden lg:flex">
               <Settings />
             </UtilityLink>
-            <NotificationsLink
+            <LiveNotificationsLink
               href={`${CREATIVE_HOME}/notifications`}
-              unread={viewer.unreadNotifications}
+              userId={viewer.user.id}
+              workspace="CREATIVE"
+              unreadIds={viewer.unreadIds.CREATIVE}
             />
             {accountMenu(viewer, "creative")}
           </>
@@ -123,9 +126,11 @@ export function ClientAppShell({ viewer, children }: ShellProps) {
         nav={<PillNav label="Client workspace" set="client" className="hidden md:block" />}
         utilities={
           <>
-            <NotificationsLink
+            <LiveNotificationsLink
               href={`${CLIENT_HOME}/notifications`}
-              unread={viewer.unreadNotifications}
+              userId={viewer.user.id}
+              workspace="CLIENT"
+              unreadIds={viewer.unreadIds.CLIENT}
             />
             {accountMenu(viewer, "client")}
           </>

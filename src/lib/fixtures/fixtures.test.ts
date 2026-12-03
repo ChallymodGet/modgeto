@@ -187,6 +187,15 @@ describe("projects", () => {
 });
 
 describe("notifications", () => {
+  it("link into the recipient's workspace (D-039)", () => {
+    for (const n of notifications) {
+      expect(n.href).toMatch(/^\/app\/(creative|client)\/requests\/req-/);
+      const request = requestDetails.find((d) => d.request.id === n.entityId)!.request;
+      const role = n.href.startsWith("/app/creative") ? request.creativeId : request.clientId;
+      expect(role).toBe(n.userId);
+    }
+  });
+
   it("avoid banned terminology (CLAUDE.md §12)", () => {
     for (const n of notifications) {
       expect(`${n.title} ${n.body}`).not.toMatch(

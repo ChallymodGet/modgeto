@@ -436,7 +436,9 @@ Two findings from the 7.13 quality review are accepted until the stated expiry. 
 | Risk | Severity | Why accepted | Controls meanwhile | Expires |
 |---|---|---|---|---|
 | The Client Request page receives the Creative's payment methods before the payment stage and hides them until then (PAY-003). Request commands run in the browser. | Medium now; High once real data exists | Fixture data only. The server can't see progress made in the browser, so the clickable flow needs the data up front. | `/app` is served in production only when `ENABLE_DEV_ROUTES=true` (D-040). Fixture data only. Phase 8 security gates in the roadmap, with an authorization test. | Phase 8, before any real Creative or Client data |
-| `minimatch` denial-of-service advisory (GHSA-g3hv-75wg-m249) via `shadcn` → `ts-morph`. | Moderate | Reached only by the `shadcn` CLI's code-generation tooling, not runtime code. Overriding it risks breaking the CLI. | Re-checked by `pnpm audit` at each quality review. | When `shadcn` ships a patched `ts-morph`, or Phase 14 |
+| `minimatch` advisories via `shadcn` → `ts-morph`: denial of service (GHSA-g3hv-75wg-m249) and `minimatch.escape()` matching more or less than the literal input (GHSA-c859-jr93-m5j4, added 3 December 2026). | Moderate | Reached only by the `shadcn` CLI's code-generation tooling, not runtime code. Overriding it risks breaking the CLI. | Re-checked by `pnpm audit` at each quality review. | When `shadcn` ships a patched `ts-morph`, or Phase 14 |
+
+Resolved, not accepted: `cross-spawn` command injection on Windows (GHSA-ghv9-86vm-4v8m, Critical), reached through the `shadcn` CLI. Fixed on 3 December 2026 by refreshing the lockfile to 7.1.2, inside the range `execa` declares.
 
 ---
 

@@ -7,6 +7,7 @@
  */
 import "server-only";
 import { repositories } from "@/features/data";
+import { type Workspace, forWorkspace } from "@/features/notifications/model";
 import type { CreativeProfile, User } from "@/types";
 
 export type Viewer = {
@@ -14,18 +15,24 @@ export type Viewer = {
   /** Present when the user has Creative capability (docs/03 §6). */
   creative: CreativeProfile | null;
   isAdmin: boolean;
-  unreadNotifications: number;
+  /** Unread notification ids, by the workspace they link into (D-039). */
+  unreadIds: Record<Workspace, string[]>;
 };
 
 export async function getViewer(userId = process.env.DEV_VIEWER ?? "u-ada"): Promise<Viewer> {
   const user = await repositories.users.getById(userId);
   if (!user) throw new Error(`Unknown viewer ${userId}`);
-  const [creative, isAdmin, unreadNotifications] = await Promise.all([
+  const [creative, isAdmin, notifications] = await Promise.all([
     repositories.creatives.getByUserId(user.id),
     repositories.admin.isAdmin(user.id),
-    repositories.notifications.unreadCount(user.id),
+    repositories.notifications.listForUser(user.id),
   ]);
-  return { user, creative, isAdmin, unreadNotifications };
+  const unread = notifications.filter((n) => n.readAt === null);
+  const unreadIds = {
+    CREATIVE: forWorkspace(unread, "CREATIVE").map((n) => n.id),
+    CLIENT: forWorkspace(unread, "CLIENT").map((n) => n.id),
+  };
+  return { user, creative, isAdmin, unreadIds };
 }
 
 /** The Admin workspace viewer (fixture admin until Phase 9). */

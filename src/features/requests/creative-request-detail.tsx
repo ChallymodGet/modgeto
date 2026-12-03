@@ -67,6 +67,8 @@ import {
   openProposal,
   requestState,
 } from "./request-actions";
+import { notificationsForEvents } from "@/features/notifications/model";
+import { addNotifications } from "@/features/notifications/simulated-notifications";
 import { saveResult, useMergedRequest } from "./simulated-requests";
 
 type Dialogs = "accept" | "decline" | "start" | null;
@@ -114,6 +116,17 @@ export function CreativeRequestDetail({
       toast.error("Couldn't save. Check your connection and try again.");
       return false;
     }
+    // Tell the other person (NOT-002). A notification failure never undoes the action.
+    addNotifications(
+      notificationsForEvents({
+        events: result.value.events,
+        detail: result.value.detail,
+        actor: "CREATIVE",
+        names: { creative: creativeName, client: clientName },
+        now: new Date().toISOString(),
+        newId: () => `ntf-${crypto.randomUUID().slice(0, 8)}`,
+      }),
+    );
     toast.success(message);
     if (result.value.project) router.push("/app/creative/projects");
     return true;

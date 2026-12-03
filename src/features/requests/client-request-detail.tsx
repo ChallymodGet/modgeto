@@ -52,6 +52,8 @@ import {
   requestState,
 } from "./request-actions";
 import { HistoryList, PaymentFacts } from "./request-detail-parts";
+import { notificationsForEvents } from "@/features/notifications/model";
+import { addNotifications } from "@/features/notifications/simulated-notifications";
 import { saveResult, useMergedRequest } from "./simulated-requests";
 
 type Dialogs = "accept" | "reject" | "withdraw" | null;
@@ -103,6 +105,17 @@ export function ClientRequestDetail({
       toast.error("Couldn't save. Check your connection and try again.");
       return false;
     }
+    // Tell the other person (NOT-002). A notification failure never undoes the action.
+    addNotifications(
+      notificationsForEvents({
+        events: result.value.events,
+        detail: result.value.detail,
+        actor: "CLIENT",
+        names: { creative: creativeName, client: clientName },
+        now: new Date().toISOString(),
+        newId: () => `ntf-${crypto.randomUUID().slice(0, 8)}`,
+      }),
+    );
     toast.success(message);
     return true;
   };

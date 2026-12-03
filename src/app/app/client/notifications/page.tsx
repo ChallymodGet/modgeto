@@ -1,14 +1,34 @@
 import type { Metadata } from "next";
-import { PageContainer, PageHeader } from "@/components/layout/page";
-import { ScreenPlaceholder } from "@/components/layout/state-screens";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/layout/route-helpers";
+import { getViewer } from "@/features/auth/viewer";
+import { repositories } from "@/features/data";
+import { forWorkspace } from "@/features/notifications/model";
+import { NotificationCentre } from "@/features/notifications/notification-centre";
 
 export const metadata: Metadata = { title: "Notifications" };
 
+async function Centre() {
+  const { user } = await getViewer();
+  // Only the owner's notifications are ever loaded (docs/03: owner-only access).
+  const notifications = forWorkspace(
+    await repositories.notifications.listForUser(user.id),
+    "CLIENT",
+  );
+  return (
+    <NotificationCentre
+      notifications={notifications}
+      userId={user.id}
+      workspace="CLIENT"
+      settingsHref="/app/client/account/notifications"
+    />
+  );
+}
+
 export default function Page() {
   return (
-    <PageContainer>
-      <PageHeader title="Notifications" description="Updates on your Requests and Projects." />
-      <ScreenPlaceholder title="Notifications" phase="Phase 7.14" source="docs/04 §45" />
-    </PageContainer>
+    <Suspense fallback={<PageSkeleton />}>
+      <Centre />
+    </Suspense>
   );
 }
