@@ -23,6 +23,9 @@ export const signUpSchema = z.object({
   password: passwordSchema,
 });
 
+/** Client Account Profile (AUTH-005): the name Creatives see on Requests. */
+export const accountNameSchema = signUpSchema.pick({ fullName: true });
+
 export const signInSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, { error: "Enter your password." }),

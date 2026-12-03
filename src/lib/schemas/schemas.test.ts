@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  accountNameSchema,
   creativeLinkSchema,
   creativeProfileSchema,
   emailSchema,
@@ -162,5 +163,15 @@ describe("profile links (security review M4)", () => {
     const result = link(url);
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toBe("Enter a full link starting with https://.");
+  });
+});
+
+describe("accountNameSchema (AUTH-005)", () => {
+  it("trims and requires a name", () => {
+    expect(accountNameSchema.parse({ fullName: "  Kemi Adeyemi " })).toEqual({
+      fullName: "Kemi Adeyemi",
+    });
+    expect(accountNameSchema.safeParse({ fullName: "   " }).success).toBe(false);
+    expect(accountNameSchema.safeParse({ fullName: "a".repeat(101) }).success).toBe(false);
   });
 });
