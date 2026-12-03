@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  creativeLinkSchema,
   creativeProfileSchema,
   emailSchema,
   moneyInput,
@@ -140,5 +141,26 @@ describe("form schemas", () => {
         }),
       ),
     ).toBe("Choose how you paid.");
+  });
+});
+
+describe("profile links (security review M4)", () => {
+  const link = (url: string) => creativeLinkSchema.safeParse({ type: "PORTFOLIO", url, label: "" });
+
+  it("accepts http and https links", () => {
+    expect(link("https://behance.net/ada").success).toBe(true);
+    expect(link(" http://example.com ").success).toBe(true);
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    "data:text/html,x",
+    "//evil.example",
+    "/relative",
+    "example.com",
+  ])("rejects %j with the usual message", (url) => {
+    const result = link(url);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe("Enter a full link starting with https://.");
   });
 });

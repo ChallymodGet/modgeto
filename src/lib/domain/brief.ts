@@ -3,6 +3,7 @@
  * Pricing-affecting choices never live in the Brief (BRF-007).
  */
 import type { DomainError } from "./result";
+import { isSafeExternalUrl } from "./url";
 
 export const QUESTION_TYPES = [
   "SHORT_TEXT",
@@ -88,15 +89,6 @@ export function visibleQuestions(brief: Brief, answers: Answers): BriefQuestion[
   return allQuestions(brief).filter((q) => isQuestionVisible(q, answers));
 }
 
-function isHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
 function validateAnswer(
   question: BriefQuestion,
   value: AnswerValue | undefined,
@@ -112,7 +104,7 @@ function validateAnswer(
     case "LONG_TEXT":
       return typeof value === "string" ? null : fail("INVALID_ANSWER", "Enter text.");
     case "URL":
-      return typeof value === "string" && isHttpUrl(value.trim())
+      return typeof value === "string" && isSafeExternalUrl(value)
         ? null
         : fail("INVALID_URL", "Enter a full link starting with https://.");
     case "NUMBER":

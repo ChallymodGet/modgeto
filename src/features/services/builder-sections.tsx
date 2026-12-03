@@ -32,6 +32,7 @@ import {
   type PricingMode,
   type PublishBlocker,
   type RevisionPolicy,
+  isSafeExternalUrl,
   validateUsername,
 } from "@/lib/domain";
 import { formatPercent } from "@/lib/format";
@@ -1576,13 +1577,49 @@ export function CommitmentPaymentSection({ service, update, blockers, ctx }: Sec
 // Work Samples (optional)
 // ---------------------------------------------------------------------------
 
-function isHttpUrl(value: string) {
-  try {
-    const u = new URL(value);
-    return u.protocol === "https:" || u.protocol === "http:";
-  } catch {
-    return false;
+/**
+ * A user-supplied external link (security review M4). The text is kept while
+ * typing, but only an empty value or a safe http(s) link is ever saved, so an
+ * invalid or unsafe link never reaches the Service.
+ */
+function ExternalLinkField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string | null;
+  onChange: (url: string | null) => void;
+}) {
+  const [text, setText] = useState(value ?? "");
+  // Follow outside changes (e.g. Discard changes) without fighting the typist.
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    if ((value ?? "") !== text.trim()) setText(value ?? "");
   }
+  const invalid = text.trim() !== "" && !isSafeExternalUrl(text);
+  return (
+    <FormField
+      label={label}
+      optional
+      error={invalid ? "Enter a full link starting with https://." : null}
+    >
+      <Input
+        type="url"
+        inputMode="url"
+        value={text}
+        placeholder="https://"
+        onChange={(e) => {
+          const next = e.target.value;
+          setText(next);
+          const trimmed = next.trim();
+          if (!trimmed) onChange(null);
+          else if (isSafeExternalUrl(trimmed)) onChange(trimmed);
+        }}
+      />
+    </FormField>
+  );
 }
 
 export function WorkSamplesSection({ service, update }: SectionProps) {
@@ -1630,23 +1667,11 @@ export function WorkSamplesSection({ service, update }: SectionProps) {
                   onChange={(e) => patch(w.id, { description: e.target.value || null })}
                 />
               </FormField>
-              <FormField
+              <ExternalLinkField
                 label="Link to the work"
-                optional
-                error={
-                  w.externalUrl && !isHttpUrl(w.externalUrl)
-                    ? "Enter a full link starting with https://."
-                    : null
-                }
-              >
-                <Input
-                  type="url"
-                  inputMode="url"
-                  value={w.externalUrl ?? ""}
-                  placeholder="https://"
-                  onChange={(e) => patch(w.id, { externalUrl: e.target.value || null })}
-                />
-              </FormField>
+                value={w.externalUrl}
+                onChange={(externalUrl) => patch(w.id, { externalUrl })}
+              />
               <CoverField
                 label="Image"
                 description="JPG, PNG or WebP."

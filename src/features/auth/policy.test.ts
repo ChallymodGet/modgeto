@@ -24,6 +24,42 @@ describe("safeNext (docs/05 §36)", () => {
     expect(safeNext(null, "/x")).toBe("/x");
   });
 
+  // Security review M1: each of these resolved, or could resolve, to another site.
+  it.each([
+    ["tab after the first slash", "/\t/evil.example/phish"],
+    ["tab before the second slash", "/\t\t/evil.example"],
+    ["line feed", "/\n/evil.example"],
+    ["carriage return", "/\r/evil.example"],
+    ["space", "/ /evil.example"],
+    ["non-breaking space", "/ /evil.example"],
+    ["null byte", "/\u0000/evil.example"],
+    ["backslash first", "/\\evil.example"],
+    ["backslash later", "/app\\..\\..\\/evil.example"],
+    ["encoded tab", "/%09/evil.example"],
+    ["encoded line feed", "/%0a/evil.example"],
+    ["encoded control in the query", "/app?x=%0d%0aSet-Cookie:a"],
+    ["encoded slash", "/%2F/evil.example"],
+    ["encoded slash, lower case", "/%2f%2fevil.example"],
+    ["encoded backslash", "/%5C/evil.example"],
+    ["double-encoded tab, once decoded", "/%09//evil.example"],
+    ["absolute URL", "https://evil.example"],
+    ["protocol-relative", "//evil.example"],
+    ["javascript scheme", "javascript:alert(1)"],
+  ])("rejects a %s", (_name, next) => {
+    expect(safeNext(next)).toBe("/app");
+  });
+
+  it("resolves to a same-origin path and returns it normalised", () => {
+    expect(safeNext("/app/./client/../client/requests")).toBe("/app/client/requests");
+    expect(safeNext("/ada/brand-identity#brief")).toBe("/ada/brand-identity#brief");
+    // An encoded slash in a query value is data, not a path.
+    expect(safeNext("/app/client/requests?ref=a%2Fb")).toBe("/app/client/requests?ref=a%2Fb");
+  });
+
+  it("still refuses the auth flow after normalising", () => {
+    expect(safeNext("/app/../auth/sign-in")).toBe("/app");
+  });
+
   it("carries next between auth screens", () => {
     expect(withNext("/auth/sign-in", "/ada/x/review")).toBe(
       "/auth/sign-in?next=%2Fada%2Fx%2Freview",

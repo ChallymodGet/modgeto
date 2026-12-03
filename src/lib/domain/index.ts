@@ -9,3 +9,4 @@ export * from "./pricing";
 export * from "./request";
 export * from "./result";
 export * from "./status";
+export * from "./url";

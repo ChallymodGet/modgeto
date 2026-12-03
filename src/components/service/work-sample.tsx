@@ -3,10 +3,13 @@
  * Distinct from Brief examples (§16.4). Not a portfolio CMS (PUB-007).
  */
 import { ArrowUpRight, ImageIcon } from "lucide-react";
+import { safeExternalUrl } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 import type { WorkSample } from "@/types";
 
 export function WorkSampleCard({ sample, className }: { sample: WorkSample; className?: string }) {
+  // Only http(s) links become a link; anything else renders as a plain card (security review M4).
+  const href = safeExternalUrl(sample.externalUrl);
   const body = (
     <>
       <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-subtle">
@@ -33,7 +36,7 @@ export function WorkSampleCard({ sample, className }: { sample: WorkSample; clas
             <p className="text-body-sm text-foreground-secondary">{sample.description}</p>
           )}
         </div>
-        {sample.externalUrl && (
+        {href && (
           <ArrowUpRight
             aria-hidden="true"
             className="mt-0.5 size-4 shrink-0 text-foreground-muted"
@@ -43,9 +46,9 @@ export function WorkSampleCard({ sample, className }: { sample: WorkSample; clas
     </>
   );
 
-  return sample.externalUrl ? (
+  return href ? (
     <a
-      href={sample.externalUrl}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className={cn(

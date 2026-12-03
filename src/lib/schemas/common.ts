@@ -7,6 +7,7 @@ import { z } from "zod";
 import {
   type Currency,
   type UsernameProblem,
+  isSafeExternalUrl,
   normalizeUsername,
   parseMoney,
   percentToBps,
@@ -68,10 +69,11 @@ export const usernameSchema = z
     if (problem) ctx.addIssue({ code: "custom", message: USERNAME_MESSAGES[problem] });
   });
 
+/** http: and https: links only, through the one shared check (security review M4). */
 export const httpUrlSchema = z
   .string()
   .trim()
-  .pipe(z.url({ protocol: /^https?$/, error: "Enter a full link starting with https://." }));
+  .refine(isSafeExternalUrl, { error: "Enter a full link starting with https://." });
 
 /** Text input → minor units (bigint). Never parses through floating point. */
 export const moneyInput = (currency: Currency, { allowZero = false } = {}) =>
