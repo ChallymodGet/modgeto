@@ -133,6 +133,15 @@ describe("notifications for Request events (NOT-002)", () => {
     expect(only.body).toBe("Kemi Adeyemi says they sent ₦150,000.");
   });
 
+  it("opens the new Project when the Creative starts it (docs/05 §24)", () => {
+    const d = get("req-tidewater");
+    const r = applyCreativeCommand(d, { type: "START" }, ctx(d.request.creativeId));
+    if (!r.ok) throw new Error(r.error.code);
+    const [only] = notify(r.value.detail, r.value.events, "CREATIVE");
+    expect(only).toMatchObject({ userId: d.request.clientId, title: "Project started" });
+    expect(only.href).toBe(`/app/client/projects/${r.value.project!.id}`);
+  });
+
   it("never uses banned terminology (CLAUDE.md §12)", () => {
     const d = get("req-bloom");
     const all = notify(

@@ -53,14 +53,30 @@ export function saveResult(result: CommandResult): boolean {
   });
 }
 
-/** Repository Projects plus any started in this browser, newest first. */
+/**
+ * Repository Projects with this browser's changes applied (a Project closed
+ * here replaces its repository copy), plus any started here, newest first.
+ */
 export function useMergedProjects(base: Project[], belongsTo: (p: Project) => boolean): Project[] {
   const value = useRequestStore();
   return useMemo(() => {
-    const local = Object.values(value.projects ?? {}).filter(
+    const saved = value.projects ?? {};
+    const merged = base.map((b) => saved[b.id] ?? b);
+    const local = Object.values(saved).filter(
       (p) => belongsTo(p) && !base.some((b) => b.id === p.id),
     );
-    return [...base, ...local].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+    return [...merged, ...local].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the filter is fixed per screen
   }, [base, value.projects]);
+}
+
+/** One Project: this browser's saved version, else the repository's. */
+export function useMergedProject(base: Project | null, projectId: string): Project | null {
+  return useRequestStore().projects?.[projectId] ?? base;
+}
+
+/** Saves a changed Project. Returns false if the browser refused. */
+export function saveProject(project: Project): boolean {
+  const current = store.read() ?? {};
+  return store.write({ ...current, projects: { ...current.projects, [project.id]: project } });
 }

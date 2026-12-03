@@ -1,14 +1,23 @@
 import type { Metadata } from "next";
-import { PageContainer, PageHeader } from "@/components/layout/page";
-import { ScreenPlaceholder } from "@/components/layout/state-screens";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/layout/route-helpers";
+import { getViewer } from "@/features/auth/viewer";
+import { loadProjectContext } from "@/features/projects/load";
+import { ProjectsList } from "@/features/projects/projects-list";
 
 export const metadata: Metadata = { title: "Projects" };
 
+async function Projects() {
+  const { user } = await getViewer();
+  const id = user.id;
+  const { projects, names } = await loadProjectContext("CLIENT", id);
+  return <ProjectsList actor="CLIENT" viewerId={id} projects={projects} names={names} />;
+}
+
 export default function Page() {
   return (
-    <PageContainer>
-      <PageHeader title="Projects" description="Projects you have started with Creatives." />
-      <ScreenPlaceholder title="Projects" phase="Phase 7.16" source="docs/04 §23" />
-    </PageContainer>
+    <Suspense fallback={<PageSkeleton />}>
+      <Projects />
+    </Suspense>
   );
 }

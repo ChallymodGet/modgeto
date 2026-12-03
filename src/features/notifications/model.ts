@@ -68,7 +68,13 @@ export function notificationsForEvents({
   const creativeHref = `/app/creative/requests/${r.id}`;
   const clientHref = `/app/client/requests/${r.id}`;
   const out: Notification[] = [];
-  const to = (who: Workspace, type: RequestEvent, title: string, body: string) =>
+  const to = (
+    who: Workspace,
+    type: RequestEvent,
+    title: string,
+    body: string,
+    href = who === "CREATIVE" ? creativeHref : clientHref,
+  ) =>
     out.push({
       id: newId(),
       userId: who === "CREATIVE" ? r.creativeId : r.clientId,
@@ -77,7 +83,7 @@ export function notificationsForEvents({
       entityId: r.id,
       title,
       body,
-      href: who === "CREATIVE" ? creativeHref : clientHref,
+      href,
       readAt: null,
       createdAt: now,
     });
@@ -170,7 +176,14 @@ export function notificationsForEvents({
         );
         break;
       case "ProjectStarted":
-        to("CLIENT", event, "Project started", `${names.creative} started ${r.title}.`);
+        // Opens the new Project itself (docs/05 §24: View Active Project).
+        to(
+          "CLIENT",
+          event,
+          "Project started",
+          `${names.creative} started ${r.title}.`,
+          r.projectId ? `/app/client/projects/${r.projectId}` : clientHref,
+        );
         break;
       default:
         // RequestChangesRequested travels with CommercialProposalCreated; the
