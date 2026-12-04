@@ -13,7 +13,7 @@ import { accountStatusLabel, serviceStatusLabel } from "@/lib/domain";
 import type { AuditEvent, Service, User } from "@/types";
 import { AuditList } from "./admin-parts";
 import { isModerationEvent } from "./model";
-import { useMergedAudit, useMergedUsers } from "./simulated-admin";
+import { useMergedAudit, useMergedUsers, useModeratedServices } from "./simulated-admin";
 
 const linkClass =
   "rounded-sm text-label text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
@@ -26,7 +26,9 @@ export function Moderation(props: {
 }) {
   const users = useMergedUsers(props.users).filter((u) => u.accountStatus === "SUSPENDED");
   const audit = useMergedAudit(props.audit).filter(isModerationEvent);
-  const disabled = props.services.filter((s) => s.moderation === "PLATFORM_DISABLED");
+  const disabled = useModeratedServices(props.services).filter(
+    (s) => s.moderation === "PLATFORM_DISABLED",
+  );
 
   return (
     <PageContainer>

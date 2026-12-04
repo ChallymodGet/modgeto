@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
-import { PageContainer, PageHeader } from "@/components/layout/page";
-import { ScreenPlaceholder } from "@/components/layout/state-screens";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/layout/route-helpers";
+import { loadServices } from "@/features/admin/load";
+import { ServicesList } from "@/features/admin/services-list";
 
 export const metadata: Metadata = { title: "Services" };
 
+async function Content() {
+  return <ServicesList {...await loadServices()} />;
+}
+
 export default function Page() {
   return (
-    <PageContainer>
-      <PageHeader title="Services" description="Every Service on the platform." />
-      <ScreenPlaceholder title="Services" phase="Phase 7.18" source="docs/04 §28" />
-    </PageContainer>
+    <Suspense fallback={<PageSkeleton />}>
+      <Content />
+    </Suspense>
   );
 }

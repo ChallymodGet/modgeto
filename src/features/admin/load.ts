@@ -94,3 +94,42 @@ export async function loadModeration() {
   ]);
   return { users, services, audit, names };
 }
+
+export async function loadServices() {
+  const [services, categories, names] = await Promise.all([
+    repositories.admin.listServices(),
+    repositories.admin.listCategories(),
+    loadNames(),
+  ]);
+  return { services, categories, names };
+}
+
+export async function loadServiceDetail(serviceId: string) {
+  const service = (await repositories.admin.listServices()).find((s) => s.id === serviceId);
+  if (!service) return null;
+  const [creative, categories, requests, audit, names] = await Promise.all([
+    repositories.creatives.getByUserId(service.creativeId),
+    repositories.admin.listCategories(),
+    repositories.admin.listRequests(),
+    repositories.admin.listAuditEvents(),
+    loadNames(),
+  ]);
+  return {
+    service,
+    creative,
+    categories,
+    requests: requests.filter((r) => r.serviceId === serviceId),
+    audit: audit.filter((e) => e.entityId === serviceId),
+    names,
+  };
+}
+
+export async function loadCategories() {
+  const [categories, services] = await Promise.all([
+    repositories.admin.listCategories(),
+    repositories.admin.listServices(),
+  ]);
+  const usage: Record<string, number> = {};
+  for (const s of services) if (s.categoryId) usage[s.categoryId] = (usage[s.categoryId] ?? 0) + 1;
+  return { categories, usage };
+}

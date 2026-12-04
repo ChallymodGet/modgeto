@@ -139,6 +139,9 @@ export const fixtureRepositories: Repositories = {
     async listServices() {
       return copy(data.services);
     },
+    async listCategories() {
+      return copy([...data.categories].sort((a, b) => a.displayOrder - b.displayOrder));
+    },
     async listRequests() {
       return copy(requests().sort(newestFirst));
     },

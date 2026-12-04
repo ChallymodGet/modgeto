@@ -12,7 +12,7 @@ import { AttentionItem } from "@/components/notifications/activity";
 import type { AuditEvent, Request, Service, Subscription, User } from "@/types";
 import { AuditList } from "./admin-parts";
 import { needsAttention, platformSnapshot } from "./model";
-import { useMergedAudit, useMergedUsers } from "./simulated-admin";
+import { useMergedAudit, useMergedUsers, useModeratedServices } from "./simulated-admin";
 
 const ICONS: Record<string, React.ReactNode> = {
   "past-due": <CreditCard />,
@@ -40,7 +40,8 @@ export function AdminOverview(props: {
 }) {
   const users = useMergedUsers(props.users);
   const audit = useMergedAudit(props.audit);
-  const input = { ...props, users };
+  const services = useModeratedServices(props.services);
+  const input = { ...props, users, services };
   const attention = needsAttention(input);
   const snapshot = platformSnapshot(input);
 

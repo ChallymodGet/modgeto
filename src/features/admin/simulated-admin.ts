@@ -8,12 +8,15 @@
  */
 import { useMemo } from "react";
 import { createLocalStore } from "@/lib/local-store";
-import type { AccountStatus } from "@/lib/domain";
-import type { AuditEvent, User } from "@/types";
+import type { AccountStatus, ModerationStatus } from "@/lib/domain";
+import type { AuditEvent, Service, ServiceCategory, User } from "@/types";
 import type { AccountResult } from "./model";
 
 type AdminStore = {
   accounts?: Record<string, AccountStatus>;
+  moderation?: Record<string, ModerationStatus>;
+  /** The full list once an Admin has changed it in this browser. */
+  categories?: ServiceCategory[];
   audit?: AuditEvent[];
 };
 
@@ -58,4 +61,32 @@ export function saveAccountResult(result: AccountResult): boolean {
     accounts: { ...current.accounts, [result.user.id]: result.user.accountStatus },
     audit: [...(current.audit ?? []), result.audit],
   });
+}
+
+/** Services with this browser's moderation changes applied. */
+export function useModeratedServices(base: Service[]): Service[] {
+  const { moderation } = useAdminStore();
+  return useMemo(
+    () => base.map((s) => (moderation?.[s.id] ? { ...s, moderation: moderation[s.id] } : s)),
+    [base, moderation],
+  );
+}
+
+/** Saves the new moderation state and its audit event together. */
+export function saveModerationResult(result: { service: Service; audit: AuditEvent }): boolean {
+  const current = store.read() ?? {};
+  return store.write({
+    ...current,
+    moderation: { ...current.moderation, [result.service.id]: result.service.moderation },
+    audit: [...(current.audit ?? []), result.audit],
+  });
+}
+
+export function useCategories(base: ServiceCategory[]): ServiceCategory[] {
+  return useAdminStore().categories ?? base;
+}
+
+export function saveCategories(list: ServiceCategory[]): boolean {
+  const current = store.read() ?? {};
+  return store.write({ ...current, categories: list });
 }

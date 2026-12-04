@@ -35,7 +35,12 @@ import type {
 } from "@/types";
 import { AuditList, Facts, ReasonDialog } from "./admin-parts";
 import { applyAccountCommand, isModerationEvent, userRoles } from "./model";
-import { saveAccountResult, useMergedAudit, useMergedUser } from "./simulated-admin";
+import {
+  saveAccountResult,
+  useMergedAudit,
+  useMergedUser,
+  useModeratedServices,
+} from "./simulated-admin";
 
 type Props = {
   adminId: string;
@@ -77,6 +82,7 @@ function RecordList<T>({
 export function UserDetail(props: Props) {
   const user = useMergedUser(props.user);
   const allAudit = useMergedAudit(props.audit);
+  const services = useModeratedServices(props.services);
   const audit = allAudit.filter((e) => e.entityId === user.id || e.actorUserId === user.id);
   const [dialog, setDialog] = useState<"SUSPEND" | "RESTORE" | null>(null);
   const roles = userRoles({
@@ -223,9 +229,9 @@ export function UserDetail(props: Props) {
         )}
 
         {props.creative && (
-          <Panel id="services" headingLevel="h2" title={`Services (${props.services.length})`}>
+          <Panel id="services" headingLevel="h2" title={`Services (${services.length})`}>
             <RecordList
-              items={props.services}
+              items={services}
               empty="No Services yet."
               render={(s) => (
                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
