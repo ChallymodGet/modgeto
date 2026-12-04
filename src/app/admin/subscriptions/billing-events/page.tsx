@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
-import { PageContainer, PageHeader } from "@/components/layout/page";
-import { ScreenPlaceholder } from "@/components/layout/state-screens";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/layout/route-helpers";
+import { AdminBillingEvents } from "@/features/admin/billing-events";
+import { loadBillingEvents } from "@/features/admin/load";
 
 export const metadata: Metadata = { title: "Billing events" };
 
+async function Content() {
+  return <AdminBillingEvents {...await loadBillingEvents()} />;
+}
+
 export default function Page() {
   return (
-    <PageContainer>
-      <PageHeader
-        title="Billing events"
-        description="Paystack subscription events."
-        back={{ href: "/admin/subscriptions", label: "Subscriptions" }}
-      />
-      <ScreenPlaceholder title="Billing events" phase="Phase 7.18" source="docs/04 §30" />
-    </PageContainer>
+    <Suspense fallback={<PageSkeleton />}>
+      <Content />
+    </Suspense>
   );
 }

@@ -23,6 +23,10 @@ import { formatDateTime } from "@/lib/format";
 import type { AuditEvent } from "@/types";
 import { auditActionLabel } from "./model";
 
+/** Inline link to another Admin record. */
+export const linkClass =
+  "rounded-sm text-label text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+
 export function Facts({ rows }: { rows: [string, ReactNode][] }) {
   return (
     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">

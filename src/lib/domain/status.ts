@@ -151,6 +151,34 @@ export function clientRequestLabel(view: RequestView): StatusLabel {
   }
 }
 
+/**
+ * Neutral, third-person wording for Admin views (docs/04 §29): the Admin is
+ * neither party, so nothing reads as "you" or asks for an action.
+ */
+export function adminRequestLabel(view: RequestView): StatusLabel {
+  const closed = CLOSED_LABELS[view.status];
+  if (closed) return closed;
+  switch (view.status) {
+    case "SUBMITTED":
+      return { label: "Awaiting Creative", intent: "neutral" };
+    case "AWAITING_CLIENT":
+      return view.clientAwaitingReply
+        ? { label: "Awaiting Creative", intent: "neutral" }
+        : { label: "Awaiting Client", intent: "neutral" };
+    case "ACCEPTED":
+    case "AWAITING_TERMS":
+      return { label: "Awaiting terms", intent: "neutral" };
+    case "AWAITING_COMMITMENT":
+      return { label: "Awaiting commitment", intent: "warning" };
+    case "AWAITING_PAYMENT_CONFIRMATION":
+      return { label: "Payment declared", intent: "warning" };
+    case "PARTIALLY_CONFIRMED":
+      return { label: "Partial commitment", intent: "warning" };
+    default:
+      return { label: "Ready to Start", intent: "success" };
+  }
+}
+
 /** Platform disabled overrides the lifecycle in the Creative's own view (docs/08 §15). */
 export function serviceStatusLabel(
   lifecycle: ServiceLifecycle,

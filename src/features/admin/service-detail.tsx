@@ -17,7 +17,7 @@ import { toast } from "@/components/ui/toast";
 import { creativeRequestLabel, serviceStatusLabel } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
 import type { AuditEvent, CreativeProfile, Request, Service, ServiceCategory } from "@/types";
-import { AuditList, Facts, ReasonDialog } from "./admin-parts";
+import { AuditList, Facts, ReasonDialog, linkClass } from "./admin-parts";
 import { PRICING_MODE_WORDS, applyModerationCommand } from "./services-model";
 import {
   saveModerationResult,
@@ -33,9 +33,6 @@ const LIFECYCLE_WORDS: Record<Service["lifecycle"], string> = {
   SUBSCRIPTION_INACTIVE: "Subscription inactive",
   ARCHIVED: "Archived",
 };
-
-const linkClass =
-  "rounded-sm text-label text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function AdminServiceDetail(props: {
   adminId: string;

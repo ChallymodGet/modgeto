@@ -30,7 +30,8 @@ type ClarificationPanelProps = {
   responses: RequestResponse[];
   /** Display names by role, e.g. { CREATIVE: "Ada Okafor", CLIENT: "Kemi Adeyemi" }. */
   names: Record<RequestResponse["authorRole"], string>;
-  viewerRole: RequestResponse["authorRole"];
+  /** ADMIN reads the record as neither party (docs/04 §29). */
+  viewerRole: RequestResponse["authorRole"] | "ADMIN";
   /** Omit to hide the composer, e.g. once terms are agreed or the Request is closed. */
   onSend?: (message: string) => Promise<void> | void;
   composerLabel?: string;
@@ -52,10 +53,12 @@ export function ClarificationPanel({
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-body-sm text-foreground-secondary">
-        Use this to agree the details before the Project starts. Everything here stays on the
-        Request record.
-      </p>
+      {viewerRole !== "ADMIN" && (
+        <p className="text-body-sm text-foreground-secondary">
+          Use this to agree the details before the Project starts. Everything here stays on the
+          Request record.
+        </p>
+      )}
 
       {responses.length === 0 ? (
         <p className="rounded-md bg-surface-subtle px-4 py-3 text-body-sm text-foreground-secondary">

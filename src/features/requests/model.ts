@@ -36,12 +36,13 @@ export type HistoryEntry = { at: string; text: string };
 
 /**
  * The Request's history, newest first, derived from its records so it can't
- * drift from them (docs/04 §10). Wording is for the given viewer.
+ * drift from them (docs/04 §10). Wording is for the given viewer; an Admin
+ * is neither party, so both are named.
  */
 export function requestHistory(
   detail: RequestDetail,
   names: { CREATIVE: string; CLIENT: string },
-  viewer: "CREATIVE" | "CLIENT",
+  viewer: "CREATIVE" | "CLIENT" | "ADMIN",
 ): HistoryEntry[] {
   const you = (role: "CREATIVE" | "CLIENT") => (role === viewer ? "You" : names[role]);
   const { request: r } = detail;

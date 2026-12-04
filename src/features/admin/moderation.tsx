@@ -11,12 +11,9 @@ import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { accountStatusLabel, serviceStatusLabel } from "@/lib/domain";
 import type { AuditEvent, Service, User } from "@/types";
-import { AuditList } from "./admin-parts";
+import { AuditList, linkClass } from "./admin-parts";
 import { isModerationEvent } from "./model";
 import { useMergedAudit, useMergedUsers, useModeratedServices } from "./simulated-admin";
-
-const linkClass =
-  "rounded-sm text-label text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function Moderation(props: {
   users: User[];

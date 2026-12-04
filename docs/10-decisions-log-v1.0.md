@@ -444,6 +444,10 @@ Resolved, not accepted: `cross-spawn` command injection on Windows (GHSA-ghv9-86
 
 docs/04 §25 lists Platform Settings in the Admin workspace but no document defines its contents. In V1 it is a **read-only** page showing platform rules that are already set elsewhere: phone OTP limits (AUTH-004), the 7-day past-due grace period (D-015), the billing markets (D-014), whether preview routes are served (D-040), and links to Capacity Pricing and Categories, which have their own managed pages. It has no switches and no editable values, so no rule is invented here. Any editable platform setting needs its own decision first.
 
+### D-046 Admin Capacity Pricing is read-only in V1 (approved 4 December 2026)
+
+docs/05 §31 and docs/06 §79 describe an Admin flow for scheduling future capacity prices with an effective date. CLAUDE.md §4 and D-001 require prices to match the approved table exactly, and the pricing engine uses that table. In V1 the Admin Capacity Pricing page is **read-only**: it shows the D-001 prices for both markets (1 to 10 Services), marks the two intended discount points (5 Services costs less than 4, and 10 costs less than 9), and lists the effective-dated price records. It has no editing. A price change is a product decision recorded in this log first. It then ships as new effective-dated records that never rewrite past billing events. D-045's link to Capacity Pricing points to this read-only page. Scheduling future prices from the Admin workspace needs its own decision.
+
 ---
 
 ## 6. Tracked Risks

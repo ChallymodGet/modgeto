@@ -70,6 +70,7 @@ export function ProjectDetail({
     if (!base && !mounted) return <PageSkeleton />;
     return (
       <NotFoundScreen
+        headingLevel="h1"
         title="We can't find that Project"
         description="It may belong to another account, or the link may be wrong."
         action={{ href: `/app/${actor.toLowerCase()}/projects`, label: "Go to Projects" }}

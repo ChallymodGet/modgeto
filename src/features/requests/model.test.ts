@@ -51,4 +51,11 @@ describe("requestHistory", () => {
     expect(h.some((e) => e.text === "You confirmed a payment received")).toBe(true);
     expect([...h].sort((a, b) => b.at.localeCompare(a.at))).toEqual(h);
   });
+
+  it("names both people for an Admin, never 'You'", () => {
+    const d = requestDetails.find((x) => x.request.id === "req-tidewater")!;
+    const h = requestHistory(d, { CREATIVE: "Ada", CLIENT: "Priya" }, "ADMIN");
+    expect(h.some((e) => e.text.startsWith("You"))).toBe(false);
+    expect(h.some((e) => e.text === "Ada confirmed a payment received")).toBe(true);
+  });
 });

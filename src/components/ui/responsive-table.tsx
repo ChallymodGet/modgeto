@@ -16,6 +16,8 @@ export type Column<T> = {
   numeric?: boolean;
   /** Leave out of the phone card, e.g. when the title already shows it. */
   hideOnCard?: boolean;
+  /** Take the full card width on phones, e.g. a long status badge. */
+  wideOnCard?: boolean;
 };
 
 export function ResponsiveTable<T>({
@@ -97,7 +99,10 @@ export function ResponsiveTable<T>({
               {rest
                 .filter((c) => !c.hideOnCard)
                 .map((c) => (
-                  <div key={c.key} className="flex min-w-0 flex-col gap-0.5">
+                  <div
+                    key={c.key}
+                    className={cn("flex min-w-0 flex-col gap-0.5", c.wideOnCard && "col-span-2")}
+                  >
                     <dt className="text-caption text-foreground-muted">{c.header}</dt>
                     <dd className="text-body-sm wrap-break-word text-foreground">{c.cell(row)}</dd>
                   </div>

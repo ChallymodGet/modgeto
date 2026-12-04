@@ -151,6 +151,12 @@ export const fixtureRepositories: Repositories = {
     async listSubscriptions() {
       return copy(data.subscriptions);
     },
+    async listBillingEvents() {
+      return copy([...data.billingEvents].sort(newestFirst));
+    },
+    async listCapacityPriceRecords() {
+      return copy(data.capacityPrices);
+    },
     async listAuditEvents() {
       return copy([...data.auditEvents].sort(newestFirst));
     },

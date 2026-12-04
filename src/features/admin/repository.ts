@@ -1,10 +1,12 @@
 import type {
   AuditEvent,
+  CapacityPriceRecord,
   Project,
   Request,
   Service,
   ServiceCategory,
   Subscription,
+  SubscriptionBillingEvent,
   User,
 } from "@/types";
 
@@ -19,6 +21,10 @@ export interface AdminRepository {
   /** Newest started first. */
   listProjects(): Promise<Project[]>;
   listSubscriptions(): Promise<Subscription[]>;
+  /** Every Paystack billing event, newest first. Platform billing only. */
+  listBillingEvents(): Promise<SubscriptionBillingEvent[]>;
+  /** Every capacity price row, past and current (effective-dated, D-046). */
+  listCapacityPriceRecords(): Promise<CapacityPriceRecord[]>;
   /** Newest first. */
   listAuditEvents(): Promise<AuditEvent[]>;
 }

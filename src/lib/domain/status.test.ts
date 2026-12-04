@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { REQUEST_STATUSES } from "./request";
 import {
+  adminRequestLabel,
   availabilityLabel,
   clientRequestGroup,
   clientRequestLabel,
@@ -73,6 +74,7 @@ describe("labels", () => {
       for (const label of [
         creativeRequestLabel({ status, awaitingClientReason: null }).label,
         clientRequestLabel({ status, awaitingClientReason: null }).label,
+        adminRequestLabel({ status, awaitingClientReason: null }).label,
       ]) {
         expect(label).not.toMatch(/\b(paid|order|gig|job|checkout)\b/i);
         expect(label).not.toMatch(/[A-Z_]{4,}/); // no raw enums
@@ -157,5 +159,25 @@ describe("accountStatusLabel (docs/04 §27)", () => {
     }
     expect(accountStatusLabel("SUSPENDED").intent).toBe("danger");
     expect(subscriptionStatusLabel("PAST_DUE")).toEqual({ label: "Past due", intent: "warning" });
+  });
+});
+
+describe("Admin Request language (docs/04 §29)", () => {
+  it("is third-person and asks nothing of the Admin", () => {
+    const quote = {
+      status: "AWAITING_CLIENT" as const,
+      awaitingClientReason: "QUOTE_PROPOSED" as const,
+    };
+    expect(adminRequestLabel(quote).label).toBe("Awaiting Client");
+    expect(adminRequestLabel({ ...quote, clientAwaitingReply: true }).label).toBe(
+      "Awaiting Creative",
+    );
+    expect(adminRequestLabel({ status: "SUBMITTED", awaitingClientReason: null }).label).toBe(
+      "Awaiting Creative",
+    );
+    for (const status of REQUEST_STATUSES) {
+      const { label } = adminRequestLabel({ status, awaitingClientReason: null });
+      expect(label).not.toMatch(/(you|your|review|answer|accept)/i);
+    }
   });
 });
