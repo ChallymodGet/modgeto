@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
-import { PageContainer, PageHeader } from "@/components/layout/page";
-import { ScreenPlaceholder } from "@/components/layout/state-screens";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/layout/route-helpers";
+import { loadModeration } from "@/features/admin/load";
+import { Moderation } from "@/features/admin/moderation";
 
 export const metadata: Metadata = { title: "Moderation" };
 
+async function Content() {
+  return <Moderation {...await loadModeration()} />;
+}
+
 export default function Page() {
   return (
-    <PageContainer>
-      <PageHeader title="Moderation" description="Reports and platform-disabled content." />
-      <ScreenPlaceholder title="Moderation" phase="Phase 7.18" source="docs/04 §31" />
-    </PageContainer>
+    <Suspense fallback={<PageSkeleton />}>
+      <Content />
+    </Suspense>
   );
 }

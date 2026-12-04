@@ -3,8 +3,8 @@
  * D-006, D-007, D-027). Backend enums never reach the UI directly (CLAUDE.md §13).
  * Wording follows the Brand Guidelines: never "Paid" for Ready to Start.
  */
-import type { ServiceLifecycle } from "./capacity";
-import type { ModerationStatus, ProjectStatus } from "./lifecycles";
+import type { ServiceLifecycle, SubscriptionStatus } from "./capacity";
+import type { AccountStatus, ModerationStatus, ProjectStatus } from "./lifecycles";
 import type { Availability } from "./policies";
 import type { AwaitingClientReason, RequestStatus } from "./request";
 
@@ -185,5 +185,35 @@ export function availabilityLabel(availability: Availability): StatusLabel {
       return { label: "Limited availability", intent: "warning" };
     case "UNAVAILABLE":
       return { label: "Unavailable", intent: "neutral" };
+  }
+}
+
+/** Account status for Admin views (docs/03 §71, docs/04 §27). */
+export function accountStatusLabel(status: AccountStatus): StatusLabel {
+  switch (status) {
+    case "PENDING_VERIFICATION":
+      return { label: "Verifying", intent: "warning" };
+    case "ACTIVE":
+      return { label: "Active", intent: "success" };
+    case "SUSPENDED":
+      return { label: "Suspended", intent: "danger" };
+    case "DELETION_PENDING":
+      return { label: "Deletion requested", intent: "neutral" };
+  }
+}
+
+/** Subscription status for Admin views (docs/04 §30). */
+export function subscriptionStatusLabel(status: SubscriptionStatus): StatusLabel {
+  switch (status) {
+    case "FREE":
+      return { label: "Free", intent: "neutral" };
+    case "ACTIVE":
+      return { label: "Active", intent: "success" };
+    case "PAST_DUE":
+      return { label: "Past due", intent: "warning" };
+    case "EXPIRED":
+      return { label: "Expired", intent: "danger" };
+    case "CANCELLED":
+      return { label: "Cancelled", intent: "neutral" };
   }
 }

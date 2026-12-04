@@ -142,6 +142,9 @@ export const fixtureRepositories: Repositories = {
     async listRequests() {
       return copy(requests().sort(newestFirst));
     },
+    async listProjects() {
+      return copy([...data.projects].sort((a, b) => b.startedAt.localeCompare(a.startedAt)));
+    },
     async listSubscriptions() {
       return copy(data.subscriptions);
     },

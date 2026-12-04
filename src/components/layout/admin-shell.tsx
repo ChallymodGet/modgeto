@@ -3,7 +3,7 @@
 import { Menu } from "lucide-react";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Toaster } from "@/components/ui/toast";
@@ -14,8 +14,25 @@ import { ADMIN_HOME, adminNav, isActive } from "./nav-items";
 import { SkipLink } from "./skip-link";
 import { LogoMark, Wordmark } from "./wordmark";
 
-function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
+type SidebarNavProps = { onNavigate?: () => void };
+
+function SidebarNavWithPath(props: SidebarNavProps) {
+  return <SidebarNavView {...props} pathname={usePathname()} />;
+}
+
+/**
+ * The current path is request data, so it streams in under Suspense (as in
+ * the Creative and Client shells). Until it arrives no item is marked current.
+ */
+function SidebarNav(props: SidebarNavProps) {
+  return (
+    <Suspense fallback={<SidebarNavView {...props} pathname="" />}>
+      <SidebarNavWithPath {...props} />
+    </Suspense>
+  );
+}
+
+function SidebarNavView({ onNavigate, pathname }: SidebarNavProps & { pathname: string }) {
   return (
     <nav aria-label="Admin workspace">
       <ul className="flex flex-col gap-1">

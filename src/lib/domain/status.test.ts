@@ -6,6 +6,8 @@ import {
   clientRequestLabel,
   creativeRequestGroup,
   creativeRequestLabel,
+  accountStatusLabel,
+  subscriptionStatusLabel,
   projectStatusLabel,
   serviceStatusLabel,
 } from "./status";
@@ -145,5 +147,15 @@ describe("every remaining label", () => {
     }
     expect(availabilityLabel("AVAILABLE").intent).toBe("success");
     expect(availabilityLabel("UNAVAILABLE").intent).toBe("neutral");
+  });
+});
+
+describe("accountStatusLabel (docs/04 §27)", () => {
+  it("never exposes the raw enum", () => {
+    for (const s of ["PENDING_VERIFICATION", "ACTIVE", "SUSPENDED", "DELETION_PENDING"] as const) {
+      expect(accountStatusLabel(s).label).not.toMatch(/_/);
+    }
+    expect(accountStatusLabel("SUSPENDED").intent).toBe("danger");
+    expect(subscriptionStatusLabel("PAST_DUE")).toEqual({ label: "Past due", intent: "warning" });
   });
 });

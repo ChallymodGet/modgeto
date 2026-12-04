@@ -440,6 +440,10 @@ Two findings from the 7.13 quality review are accepted until the stated expiry. 
 
 Resolved, not accepted: `cross-spawn` command injection on Windows (GHSA-ghv9-86vm-4v8m, Critical), reached through the `shadcn` CLI. Fixed on 3 December 2026 by refreshing the lockfile to 7.1.2, inside the range `execa` declares.
 
+### D-045 Admin Platform Settings in V1 (approved 3 December 2026, resolves roadmap Q11)
+
+docs/04 §25 lists Platform Settings in the Admin workspace but no document defines its contents. In V1 it is a **read-only** page showing platform rules that are already set elsewhere: phone OTP limits (AUTH-004), the 7-day past-due grace period (D-015), the billing markets (D-014), whether preview routes are served (D-040), and links to Capacity Pricing and Categories, which have their own managed pages. It has no switches and no editable values, so no rule is invented here. Any editable platform setting needs its own decision first.
+
 ---
 
 ## 6. Tracked Risks

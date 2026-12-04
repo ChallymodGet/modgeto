@@ -125,7 +125,7 @@ function SectionNavigation({ label, items, currentHref, className }: SectionNavi
                   />
                 )}
                 {item.count !== undefined && (
-                  <span className="text-caption font-medium text-current tabular-nums opacity-80">
+                  <span className="text-caption font-medium text-current tabular-nums">
                     {item.count}
                   </span>
                 )}

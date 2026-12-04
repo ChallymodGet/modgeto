@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
-import { PageContainer, PageHeader } from "@/components/layout/page";
-import { ScreenPlaceholder } from "@/components/layout/state-screens";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/layout/route-helpers";
+import { loadUserRows } from "@/features/admin/load";
+import { UsersList } from "@/features/admin/users-list";
 
 export const metadata: Metadata = { title: "Users" };
 
+async function Users() {
+  return <UsersList rows={await loadUserRows()} />;
+}
+
 export default function Page() {
   return (
-    <PageContainer>
-      <PageHeader title="Users" description="Creatives, Clients and suspended accounts." />
-      <ScreenPlaceholder title="Users" phase="Phase 7.18" source="docs/04 §27" />
-    </PageContainer>
+    <Suspense fallback={<PageSkeleton />}>
+      <Users />
+    </Suspense>
   );
 }
