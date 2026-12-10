@@ -16,6 +16,8 @@ update public.profiles set account_status = 'ACTIVE';
 insert into public.admin_users (user_id) values ('00000000-0000-0000-0000-0000000000d1');
 insert into public.creative_profiles (user_id, username, display_name, professional_title, introduction)
 values ('00000000-0000-0000-0000-0000000000a1', 'ada', 'Ada Okafor', 'Designer', 'Hello');
+-- Two published Services need paid capacity (8d-1).
+update public.creative_subscriptions set status = 'ACTIVE', market = 'NG', published_service_limit = 2;
 insert into public.services (id, creative_id, name, slug, currency, pricing_mode, base_amount_minor,
                              lifecycle, published_at, terms_content)
 values

@@ -8,6 +8,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   CURRENCIES,
+  capacityPrice,
+  type Market,
   PRICING_MODES,
   QUESTION_TYPES,
   REQUEST_STATUSES,
@@ -47,6 +49,17 @@ describe("database mirrors the domain", () => {
 
   it("allows exactly the domain Request statuses", () => {
     expect(enumValues("request_status")).toEqual([...REQUEST_STATUSES]);
+  });
+
+  it("stores exactly the approved D-001 capacity prices", () => {
+    const block = sql.slice(sql.indexOf("insert into public.capacity_prices"));
+    const rows = [...block.slice(0, block.indexOf(";")).matchAll(/\((\d+), '(NG|INTL)', (\d+)\)/g)];
+    expect(rows).toHaveLength(20);
+    for (const [, limit, market, amount] of rows) {
+      expect(BigInt(amount), `${market} ${limit}`).toBe(
+        capacityPrice(Number(limit), market as Market).amountMinor,
+      );
+    }
   });
 
   it("keeps Paystack out of Client Project payment records (CLAUDE.md §4)", () => {
