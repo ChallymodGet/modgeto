@@ -6,7 +6,13 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CURRENCIES, PRICING_MODES, QUESTION_TYPES, RESERVED_USERNAMES } from "@/lib/domain";
+import {
+  CURRENCIES,
+  PRICING_MODES,
+  QUESTION_TYPES,
+  REQUEST_STATUSES,
+  RESERVED_USERNAMES,
+} from "@/lib/domain";
 
 const dir = join(process.cwd(), "supabase", "migrations");
 const sql = readdirSync(dir)
@@ -37,6 +43,10 @@ describe("database mirrors the domain", () => {
   it("allows exactly the domain pricing modes and Brief question types", () => {
     expect(enumValues("pricing_mode")).toEqual([...PRICING_MODES]);
     expect(enumValues("brief_question_type")).toEqual([...QUESTION_TYPES]);
+  });
+
+  it("allows exactly the domain Request statuses", () => {
+    expect(enumValues("request_status")).toEqual([...REQUEST_STATUSES]);
   });
 
   it("enables row level security on every table it creates", () => {

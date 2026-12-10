@@ -452,6 +452,14 @@ docs/05 §31 and docs/06 §79 describe an Admin flow for scheduling future capac
 
 PROF-003 says old links keep redirecting after a username change "for a defined retention period". When a Creative changes their username, the old username redirects to the new one for **12 months** from the change, and nobody else can claim it during that time. After 12 months it is released: it stops redirecting and becomes available again, subject to the normal username rules and the reserved list (D-021). The redirect covers the profile and every Service path under it. Redirects are temporary (307), because browsers cache permanent redirects indefinitely and the username can be claimed by someone else once it is released.
 
+### D-048 Request writes go through server-only database functions (approved 10 December 2026)
+
+Submitting a Request, proposals, agreement, terms acceptance, clarification notes, payment records, Start Project and Close Project each change several tables at once, and Supabase's API cannot group separate writes into one transaction. Each action is therefore a PostgreSQL function that runs as one transaction. Only the server (service role) may call them. A Server Action first checks the person and builds prices and snapshots with the tested domain code (`src/lib/domain`), then calls the function. The function re-checks the essentials itself: that the actor is the right participant with an active account, that the Request is in a status that allows the action, amounts and currency, idempotency, and one Project per Request. Signed-in people read their own Requests through row level security but never write these tables directly, so no price or snapshot can be forged through the API.
+
+### D-049 Draft configuration storage (approved 10 December 2026)
+
+docs/03 §03Q suggests six draft tables. A Client's unsubmitted configuration is instead **one row per Client and Service**, holding the selection and Brief answers as two JSON documents in the domain shapes (`Selection`, `Answers`). Drafts change on every autosave and are fully re-validated by the pricing and Brief rules at submission, so splitting them into tables adds no protection. Brief file uploads are linked to drafts when asset storage arrives. Guests own their drafts through anonymous sign-in (D-024).
+
 ---
 
 ## 6. Tracked Risks
