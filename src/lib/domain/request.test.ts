@@ -207,6 +207,19 @@ describe("payments (D-028, docs/03 §85)", () => {
     expect(t.events).toEqual(["PaymentNotReceived"]);
   });
 
+  it("Not received keeps an open proposal with the Client (D-030)", () => {
+    const t = run(awaitingCommitment, [
+      ["CLIENT", { type: "DECLARE_PAYMENT" }],
+      ["CREATIVE", { type: "SEND_PROPOSAL", kind: "CHANGES" }],
+      ["CREATIVE", { type: "MARK_NOT_RECEIVED" }],
+    ]);
+    expect(t.state).toMatchObject({
+      status: "AWAITING_CLIENT",
+      awaitingClientReason: "CHANGES_PROPOSED",
+      pendingDeclarations: 0,
+    });
+  });
+
   it("the Creative may record an undeclared payment; confirmations must be above zero", () => {
     const t = run(awaitingCommitment, [
       [

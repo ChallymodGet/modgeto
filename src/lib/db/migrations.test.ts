@@ -49,6 +49,14 @@ describe("database mirrors the domain", () => {
     expect(enumValues("request_status")).toEqual([...REQUEST_STATUSES]);
   });
 
+  it("keeps Paystack out of Client Project payment records (CLAUDE.md §4)", () => {
+    const blocks = [...sql.matchAll(/create table public\.(project_\w+) \(([\s\S]*?)\r?\n\);/g)];
+    expect(blocks.map((b) => b[1])).toContain("project_payment_confirmations");
+    for (const [, name, body] of blocks) {
+      expect(body.toLowerCase(), `${name} mentions Paystack`).not.toContain("paystack");
+    }
+  });
+
   it("enables row level security on every table it creates", () => {
     const tables = [...sql.matchAll(/create table public\.(\w+)/g)].map((m) => m[1]);
     expect(tables.length).toBeGreaterThan(0);

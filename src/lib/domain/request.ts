@@ -325,11 +325,12 @@ export function transitionRequest(
       if (state.pendingDeclarations === 0) {
         return err("NO_PENDING_DECLARATION", "There is no declaration waiting for confirmation.");
       }
-      return ok(
-        settle(state, { ...state, pendingDeclarations: state.pendingDeclarations - 1 }, [
-          "PaymentNotReceived",
-        ]),
-      );
+      const resolved = { ...state, pendingDeclarations: state.pendingDeclarations - 1 };
+      // An open proposal keeps the Request with the Client (D-027, D-030).
+      if (status === "AWAITING_CLIENT") {
+        return ok({ state: resolved, events: ["PaymentNotReceived"] });
+      }
+      return ok(settle(state, resolved, ["PaymentNotReceived"]));
     }
 
     case "RECORD_ADJUSTMENT": {
