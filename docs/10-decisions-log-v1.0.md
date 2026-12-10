@@ -448,6 +448,10 @@ docs/04 §25 lists Platform Settings in the Admin workspace but no document defi
 
 docs/05 §31 and docs/06 §79 describe an Admin flow for scheduling future capacity prices with an effective date. CLAUDE.md §4 and D-001 require prices to match the approved table exactly, and the pricing engine uses that table. In V1 the Admin Capacity Pricing page is **read-only**: it shows the D-001 prices for both markets (1 to 10 Services), marks the two intended discount points (5 Services costs less than 4, and 10 costs less than 9), and lists the effective-dated price records. It has no editing. A price change is a product decision recorded in this log first. It then ships as new effective-dated records that never rewrite past billing events. D-045's link to Capacity Pricing points to this read-only page. Scheduling future prices from the Admin workspace needs its own decision.
 
+### D-047 Username change redirects (approved 4 December 2026, resolves roadmap Q9)
+
+PROF-003 says old links keep redirecting after a username change "for a defined retention period". When a Creative changes their username, the old username redirects to the new one for **12 months** from the change, and nobody else can claim it during that time. After 12 months it is released: it stops redirecting and becomes available again, subject to the normal username rules and the reserved list (D-021). The redirect covers the profile and every Service path under it. Redirects are temporary (307), because browsers cache permanent redirects indefinitely and the username can be claimed by someone else once it is released.
+
 ---
 
 ## 6. Tracked Risks

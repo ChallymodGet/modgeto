@@ -7,3 +7,6 @@ pnpm-lock.yaml
 node_modules/
 next-env.d.ts
 coverage/
+
+# Managed by the Supabase CLI
+supabase/config.jsonc
