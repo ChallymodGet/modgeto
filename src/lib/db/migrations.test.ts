@@ -6,7 +6,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CURRENCIES, RESERVED_USERNAMES } from "@/lib/domain";
+import { CURRENCIES, PRICING_MODES, QUESTION_TYPES, RESERVED_USERNAMES } from "@/lib/domain";
 
 const dir = join(process.cwd(), "supabase", "migrations");
 const sql = readdirSync(dir)
@@ -24,10 +24,19 @@ describe("database mirrors the domain", () => {
     expect(reserved).toHaveLength(RESERVED_USERNAMES.size);
   });
 
+  const enumValues = (name: string) => {
+    const m = sql.match(new RegExp(String.raw`create type public\.${name} as enum \(([^)]*)\)`));
+    expect(m, `enum ${name} missing`).not.toBeNull();
+    return [...m![1].matchAll(/'([A-Z_]+)'/g)].map((x) => x[1]);
+  };
+
   it("allows exactly the domain currencies", () => {
-    const m = sql.match(/create type public\.currency as enum \(([^)]*)\)/);
-    expect(m).not.toBeNull();
-    expect([...m![1].matchAll(/'([A-Z]+)'/g)].map((x) => x[1])).toEqual([...CURRENCIES]);
+    expect(enumValues("currency")).toEqual([...CURRENCIES]);
+  });
+
+  it("allows exactly the domain pricing modes and Brief question types", () => {
+    expect(enumValues("pricing_mode")).toEqual([...PRICING_MODES]);
+    expect(enumValues("brief_question_type")).toEqual([...QUESTION_TYPES]);
   });
 
   it("enables row level security on every table it creates", () => {
