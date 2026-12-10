@@ -348,7 +348,8 @@ export function validateUsername(input: string): UsernameProblem | null {
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
-const ALLOWED_MIME: ReadonlySet<string> = new Set([
+/** Every file type the platform accepts, except SVG (see validateFile). */
+export const ALLOWED_MIME_TYPES: ReadonlySet<string> = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
@@ -379,5 +380,5 @@ export function validateFile(
   if (file.sizeBytes > MAX_FILE_BYTES) return "TOO_LARGE";
   const mime = file.mimeType.toLowerCase();
   if (mime === "image/svg+xml") return purpose === "CREATIVE_PUBLIC" ? null : "TYPE_NOT_ALLOWED";
-  return ALLOWED_MIME.has(mime) ? null : "TYPE_NOT_ALLOWED";
+  return ALLOWED_MIME_TYPES.has(mime) ? null : "TYPE_NOT_ALLOWED";
 }

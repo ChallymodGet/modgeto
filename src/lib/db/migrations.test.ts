@@ -7,8 +7,10 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  ALLOWED_MIME_TYPES,
   CURRENCIES,
   capacityPrice,
+  MAX_FILE_BYTES,
   type Market,
   PRICING_MODES,
   QUESTION_TYPES,
@@ -60,6 +62,15 @@ describe("database mirrors the domain", () => {
         capacityPrice(Number(limit), market as Market).amountMinor,
       );
     }
+  });
+
+  it("accepts exactly the domain file types and size limit (D-018)", () => {
+    const m = sql.match(/check \(mime_type in \(([\s\S]*?)\)\)/);
+    expect(m, "file type allowlist missing").not.toBeNull();
+    const types = [...m![1].matchAll(/'([^']+)'/g)].map((x) => x[1]);
+    expect(new Set(types)).toEqual(new Set([...ALLOWED_MIME_TYPES, "image/svg+xml"]));
+    expect(types).toHaveLength(ALLOWED_MIME_TYPES.size + 1);
+    expect(sql).toContain(`check (size_bytes between 1 and ${MAX_FILE_BYTES})`);
   });
 
   it("keeps Paystack out of Client Project payment records (CLAUDE.md §4)", () => {
