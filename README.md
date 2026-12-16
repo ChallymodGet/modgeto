@@ -15,8 +15,8 @@ Rules that matter most: don't invent features; don't change product rules to sim
 
 ## Where the build is (16 Dec 2026)
 
-- **Done and committed:** Phases 0–7 (UI on typed fixtures, domain logic with tests) and Phase 8a–8d-2 (Supabase schema, RLS, server-only transactional functions, pgTAP tests). Last commit: `0659182` (8d-2).
-- **Done, not yet committed:** Phase 8e-1 (see the ROADMAP row), plus a code cleanup:
+- **Done and committed:** Phases 0–7 (UI on typed fixtures, domain logic with tests) and Phase 8a–8d-2 (Supabase schema, RLS, server-only transactional functions, pgTAP tests).
+- **Done and committed (`be808d6`):** Phase 8e-1 (see the ROADMAP row), plus a code cleanup:
   - D-050: Start Project waits until every declared payment is answered (domain + migration `20261210000006`).
   - `@supabase/supabase-js`, generated types (`src/types/database.ts`), server-only anon client (`src/lib/supabase/public-client.ts`).
   - `src/features/data/supabase-repositories.ts`: with `DATA_SOURCE=supabase`, the public profile and Service pages read from Supabase; everything else stays on fixtures.
@@ -26,7 +26,6 @@ Rules that matter most: don't invent features; don't change product rules to sim
 
 ## Waiting on the owner
 
-- Commit and push the 8e-1 work (only on an explicit "commit and push").
 - D-044 accepted risk #1 expires "Phase 8"; the fix now lands in 8e-2 (after Phase 9). Proposed: restate the expiry as "8e-2, before any real Creative or Client data". Not changed yet.
 - Open questions Q6, Q7, Q8, Q10, Q12 (ROADMAP), and account deletion with Request history.
 
