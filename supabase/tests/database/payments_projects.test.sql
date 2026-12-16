@@ -2,6 +2,8 @@
 -- Run with `pnpm db:test` (local Supabase). Function calls run as the server would.
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Start empty: the local seed (supabase/seed.sql) comes back on rollback.
+truncate auth.users, public.service_categories cascade;
 select plan(43);
 
 -- People, Services and agreed Requests ------------------------------------------

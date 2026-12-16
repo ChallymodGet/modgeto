@@ -301,7 +301,10 @@ export function transitionRequest(
     }
 
     case "CONFIRM_PAYMENT": {
-      if (!PAYMENT_STATUSES.includes(status)) return notAllowed();
+      // Ready to Start still lets the Creative answer a waiting declaration (D-050).
+      const answersWaiting =
+        status === "READY_TO_START" && action.resolvesDeclaration && state.pendingDeclarations > 0;
+      if (!PAYMENT_STATUSES.includes(status) && !answersWaiting) return notAllowed();
       if (action.amountMinor <= 0n) {
         return err("INVALID_AMOUNT", "Confirm the amount actually received, above zero.");
       }
@@ -356,6 +359,13 @@ export function transitionRequest(
       if (status !== "READY_TO_START") return notAllowed();
       if (participants.clientSuspended) {
         return err("ACCOUNT_SUSPENDED", "A Project cannot start while a participant is suspended.");
+      }
+      // Every payment the Client declared is answered first (D-050).
+      if (state.pendingDeclarations > 0) {
+        return err(
+          "PAYMENT_AWAITING_ANSWER",
+          "Confirm the amount received, or mark it not received, before starting the Project.",
+        );
       }
       return ok({
         state: { ...state, status: "CONVERTED_TO_PROJECT", awaitingClientReason: null },

@@ -194,6 +194,8 @@ export function CreativeRequestDetail({
       label: r.requiredCommitmentMinor ? "Commitment confirmed" : "No commitment required",
       done: !r.requiredCommitmentMinor || r.confirmedMinor >= r.requiredCommitmentMinor,
     },
+    // A waiting declaration is answered before Start Project (D-050).
+    ...(pending.length > 0 ? [{ label: "Declared payments answered", done: false }] : []),
   ];
 
   return (

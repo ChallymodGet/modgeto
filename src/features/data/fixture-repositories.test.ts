@@ -7,6 +7,14 @@ describe("fixture repositories", () => {
     expect(await repo.creatives.getByUsername("nobody")).toBeNull();
   });
 
+  it("gives public pages the Creative and their account status only", async () => {
+    const found = await repo.creatives.getPublicByUsername(" ADA ");
+    expect(found?.creative.userId).toBe("u-ada");
+    expect(found?.accountStatus).toBe("ACTIVE");
+    expect(Object.keys(found ?? {}).sort()).toEqual(["accountStatus", "creative"]);
+    expect(await repo.creatives.getPublicByUsername("nobody")).toBeNull();
+  });
+
   it("lists only Published and Unavailable, unmoderated Services publicly, in order", async () => {
     const slugs = (await repo.services.listPublicByCreative("u-ada")).map((s) => s.slug);
     expect(slugs).toEqual([

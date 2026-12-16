@@ -1,4 +1,4 @@
-/** Notifications, assets, audit and admin records (docs/03 §62–69, D-019, D-025). */
+/** Notifications, audit and admin records (docs/03 §62–69, D-019, D-025). */
 import type { ID, Timestamp } from "./identity";
 
 export type NotificationEntity = "REQUEST" | "PROJECT" | "SERVICE" | "SUBSCRIPTION";
@@ -15,31 +15,6 @@ export type Notification = {
   body: string;
   href: string;
   readAt: Timestamp | null;
-  createdAt: Timestamp;
-};
-
-export type AssetVisibility = "PUBLIC" | "PRIVATE";
-export type AssetCategory =
-  | "PROFILE_IMAGE"
-  | "SERVICE_COVER"
-  | "WORK_SAMPLE"
-  | "BRIEF_VISUAL_EXAMPLE"
-  | "CLIENT_BRIEF_UPLOAD"
-  | "PAYMENT_EVIDENCE"
-  | "CLARIFICATION_ATTACHMENT";
-/** Private files are scanned before they can be downloaded (D-018). */
-export type AssetSecurityStatus = "PENDING_SCAN" | "CLEAN" | "BLOCKED";
-
-/** Metadata for a file stored in Cloudflare R2 (docs/03 §65). */
-export type Asset = {
-  id: ID;
-  ownerUserId: ID;
-  originalFilename: string;
-  mimeType: string;
-  sizeBytes: number;
-  visibility: AssetVisibility;
-  category: AssetCategory;
-  securityStatus: AssetSecurityStatus;
   createdAt: Timestamp;
 };
 

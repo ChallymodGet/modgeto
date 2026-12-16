@@ -2,7 +2,7 @@
  * Shared system states (docs/04 §45, docs/06 §9). Public unavailable states
  * never reveal private reasons such as a Creative's subscription (CLAUDE.md §12).
  */
-import { Construction, FileQuestion, Lock, PauseCircle } from "lucide-react";
+import { FileQuestion, Lock, PauseCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -76,27 +76,5 @@ export function ResourceUnavailableScreen({
         actions={action && <ButtonLink href={action.href}>{action.label}</ButtonLink>}
       />
     </Centered>
-  );
-}
-
-/**
- * Development placeholder for routes whose screen is built in a later phase
- * (D-026 order). Only reachable where preview routes are enabled (D-040).
- */
-export function ScreenPlaceholder({
-  title,
-  phase,
-  source,
-}: {
-  title: string;
-  phase: string;
-  source: string;
-}) {
-  return (
-    <EmptyState
-      icon={<Construction />}
-      title={`${title} is built in ${phase}`}
-      description={`The route and shell are ready. Screen specification: ${source}.`}
-    />
   );
 }

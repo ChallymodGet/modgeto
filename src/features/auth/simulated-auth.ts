@@ -127,15 +127,6 @@ export function subscribeIdentity(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function signOut() {
-  try {
-    window.sessionStorage.removeItem(KEY);
-  } catch {
-    // ignore
-  }
-  notify();
-}
-
 export async function resendVerificationEmail(): Promise<AuthResult> {
   await delay(400);
   return { ok: true };

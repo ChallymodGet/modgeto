@@ -36,7 +36,7 @@ export async function generateMetadata({
 async function Detail({ username, slug }: { username: string; slug: string }) {
   const data = await load(username, slug);
   if (!data) notFound();
-  const { creative, user, service } = data;
+  const { creative, accountStatus, service } = data;
 
   if (!service || !isPubliclyVisible(service)) {
     const others = await repositories.services.listPublicByCreative(creative.userId);
@@ -50,7 +50,7 @@ async function Detail({ username, slug }: { username: string; slug: string }) {
 
   // The reason stays internal; the page only knows whether Requests are open (CLAUDE.md §12).
   const blocked = newRequestBlock({
-    creativeAccountOperational: user.accountStatus === "ACTIVE",
+    creativeAccountOperational: accountStatus === "ACTIVE",
     moderation: service.moderation,
     availability: creative.availability,
     lifecycle: service.lifecycle,

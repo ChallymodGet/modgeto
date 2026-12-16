@@ -4,3 +4,5 @@
 *.jpg binary
 *.ico binary
 *.woff2 binary
+# Generated from the fixtures and compared byte for byte by a Vitest file snapshot.
+supabase/seed.sql text eol=lf

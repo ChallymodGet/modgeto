@@ -31,13 +31,6 @@ export const signInSchema = z.object({
   password: z.string().min(1, { error: "Enter your password." }),
 });
 
-export const otpSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, { error: "Enter the 6-digit code." }),
-});
-
 /** AUTH-007: the same reply whether or not the email has an account (no enumeration). */
 export const forgotPasswordSchema = z.object({ email: emailSchema });
 

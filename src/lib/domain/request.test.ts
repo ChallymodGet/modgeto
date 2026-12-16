@@ -262,6 +262,57 @@ describe("payments (D-028, docs/03 §85)", () => {
     ]).state;
     expect(declared.status).toBe("AWAITING_PAYMENT_CONFIRMATION");
   });
+
+  describe("a declaration still waiting at Ready to Start (D-050)", () => {
+    // Two declarations; confirming the first covers the commitment.
+    const readyWithWaiting = run(awaitingCommitment, [
+      ["CLIENT", { type: "DECLARE_PAYMENT" }],
+      ["CLIENT", { type: "DECLARE_PAYMENT" }],
+      [
+        "CREATIVE",
+        { type: "CONFIRM_PAYMENT", amountMinor: NGN(150_000), resolvesDeclaration: true },
+      ],
+    ]).state;
+
+    it("blocks Start Project until the waiting declaration is answered", () => {
+      expect(readyWithWaiting).toMatchObject({ status: "READY_TO_START", pendingDeclarations: 1 });
+      expect(attempt(readyWithWaiting, "CREATIVE", { type: "START_PROJECT" })).toBe(
+        "PAYMENT_AWAITING_ANSWER",
+      );
+      expect(availableRequestActions(readyWithWaiting, "CREATIVE")).not.toContain("START_PROJECT");
+    });
+
+    it("lets the Creative confirm it, then start", () => {
+      const t = run(readyWithWaiting, [
+        [
+          "CREATIVE",
+          { type: "CONFIRM_PAYMENT", amountMinor: NGN(20_000), resolvesDeclaration: true },
+        ],
+      ]);
+      expect(t.state).toMatchObject({
+        status: "READY_TO_START",
+        pendingDeclarations: 0,
+        confirmedMinor: NGN(170_000),
+      });
+      expect(attempt(t.state, "CREATIVE", { type: "START_PROJECT" })).toBe("ok");
+    });
+
+    it("lets the Creative mark it not received, then start", () => {
+      const t = run(readyWithWaiting, [["CREATIVE", { type: "MARK_NOT_RECEIVED" }]]);
+      expect(t.state).toMatchObject({ status: "READY_TO_START", pendingDeclarations: 0 });
+      expect(attempt(t.state, "CREATIVE", { type: "START_PROJECT" })).toBe("ok");
+    });
+
+    it("still refuses a new confirmation that answers no declaration", () => {
+      expect(
+        attempt(readyWithWaiting, "CREATIVE", {
+          type: "CONFIRM_PAYMENT",
+          amountMinor: NGN(1),
+          resolvesDeclaration: false,
+        }),
+      ).not.toBe("ok");
+    });
+  });
 });
 
 describe("changes after Ready to Start (D-030)", () => {

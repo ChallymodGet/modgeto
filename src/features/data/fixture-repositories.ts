@@ -26,6 +26,16 @@ export const fixtureRepositories: Repositories = {
       const normalized = username.trim().toLowerCase();
       return copy(data.creatives.find((c) => c.username === normalized) ?? null);
     },
+    async getPublicByUsername(username) {
+      const normalized = username.trim().toLowerCase();
+      const creative = data.creatives.find((c) => c.username === normalized);
+      const user = creative && data.users.find((u) => u.id === creative.userId);
+      if (!creative || !user) return null;
+      if (user.accountStatus === "SUSPENDED" || user.accountStatus === "DELETION_PENDING") {
+        return null;
+      }
+      return copy({ creative, accountStatus: user.accountStatus });
+    },
     async getByUserId(userId) {
       return copy(data.creatives.find((c) => c.userId === userId) ?? null);
     },

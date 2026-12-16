@@ -4,13 +4,7 @@ import { repositories } from "@/features/data";
 
 /** A Creative whose profile can be shown publicly, or null (no private reason is exposed). */
 export async function loadPublicCreative(username: string) {
-  const creative = await repositories.creatives.getByUsername(username);
-  if (!creative) return null;
-  const user = await repositories.users.getById(creative.userId);
-  if (!user || user.accountStatus === "SUSPENDED" || user.accountStatus === "DELETION_PENDING") {
-    return null;
-  }
-  return { creative, user };
+  return repositories.creatives.getPublicByUsername(username);
 }
 
 export async function loadPublicProfile(username: string) {

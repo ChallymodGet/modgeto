@@ -13,12 +13,12 @@ export const metadata: Metadata = { title: "Configure your Project", robots: { i
 async function Configure({ username, slug }: { username: string; slug: string }) {
   const found = await loadPublicCreative(username);
   if (!found) notFound();
-  const { creative, user } = found;
+  const { creative, accountStatus } = found;
   const base = `/${creative.username}/${slug}`;
   const service = await repositories.services.getBySlug(creative.userId, slug);
   if (!service || !isPubliclyVisible(service)) redirect(base);
   const blocked = newRequestBlock({
-    creativeAccountOperational: user.accountStatus === "ACTIVE",
+    creativeAccountOperational: accountStatus === "ACTIVE",
     moderation: service.moderation,
     availability: creative.availability,
     lifecycle: service.lifecycle,

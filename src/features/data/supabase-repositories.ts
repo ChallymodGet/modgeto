@@ -1,0 +1,392 @@
+/**
+ * Supabase repositories (Phase 8e-1). The public reads, the Creative profile and
+ * the Service pages from Service detail to Submitted, come from the database
+ * through the anon client, so row level security decides what a visitor sees.
+ * Everything that needs a signed-in person stays on the fixtures until sign-in
+ * (Phase 9) and 8e-2.
+ */
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { BriefQuestion, BriefSection, Modifier, RevisionPolicy } from "@/lib/domain";
+import { type PublicClient, publicClient } from "@/lib/supabase/public-client";
+import type { CreativeProfile, Service } from "@/types";
+import type { Database } from "@/types/database";
+import { fixtureRepositories as fixtures } from "./fixture-repositories";
+import type { Repositories } from "./index";
+
+type Tables = Database["public"]["Tables"];
+type Row<T extends keyof Tables> = Tables[T]["Row"];
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const iso = (t: string) => new Date(t).toISOString();
+const big = (n: number) => BigInt(n);
+const opt = <T>(v: T | null): T | undefined => (v === null ? undefined : v);
+const byOrder = <T extends { display_order: number }>(a: T, b: T) =>
+  a.display_order - b.display_order;
+
+/** Throws on a database error, so a failed read is never shown as "not found". */
+function must<T>(result: { data: T | null; error: { message: string } | null }): T {
+  if (result.error) throw new Error(`Supabase read failed: ${result.error.message}`);
+  return result.data as T;
+}
+
+function modifier(
+  kind: Row<"service_charges">["modifier_kind"] | null,
+  amount: number | null,
+  bps: number | null,
+): Modifier | null {
+  if (kind === "FIXED" && amount !== null) return { kind: "FIXED", amountMinor: big(amount) };
+  if (kind === "PERCENT" && bps !== null) return { kind: "PERCENT", bps };
+  return null;
+}
+
+function revisionPolicy(
+  kind: Row<"services">["revision_kind"],
+  count: number | null,
+): RevisionPolicy {
+  if (kind === "FIXED") return { kind: "FIXED", count: count ?? 0 };
+  if (kind === "UNLIMITED") return { kind: "UNLIMITED" };
+  return { kind: "NONE" };
+}
+
+// ---------------------------------------------------------------------------
+// Creatives
+// ---------------------------------------------------------------------------
+
+async function loadCreative(
+  db: PublicClient,
+  row: Row<"creative_profiles">,
+): Promise<CreativeProfile> {
+  const [disciplines, links, defaults] = await Promise.all([
+    db.from("creative_disciplines").select("*").eq("creative_id", row.user_id),
+    db.from("creative_links").select("*").eq("creative_id", row.user_id),
+    db.rpc("public_commercial_defaults", { creative: row.user_id }),
+  ]);
+  const d = must(defaults)[0];
+  return {
+    userId: row.user_id,
+    username: row.username,
+    displayName: row.display_name,
+    professionalTitle: row.professional_title,
+    introduction: row.introduction,
+    about: row.about,
+    location: row.location,
+    // Images arrive with file storage (Phase 10).
+    avatarUrl: null,
+    disciplines: must(disciplines).map((x) => x.discipline),
+    availability: row.availability,
+    availabilityNote: row.availability_note,
+    defaultCurrency: d?.default_currency ?? "NGN",
+    defaultCommitmentBps: d?.default_commitment_bps ?? null,
+    selectedFreeServiceId: row.selected_free_service_id,
+    links: must(links)
+      .sort(byOrder)
+      .map((l) => ({
+        id: l.id,
+        type: l.type,
+        label: l.label,
+        url: l.url,
+        displayOrder: l.display_order,
+      })),
+    createdAt: iso(row.created_at),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Services: one query per child table for all Services at once
+// ---------------------------------------------------------------------------
+
+async function loadServices(db: PublicClient, rows: Row<"services">[]): Promise<Service[]> {
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.id);
+  // Child rows are cast to their table's row type; the table name is generic here.
+  const untyped: SupabaseClient = db;
+  const child = async <T extends keyof Tables>(table: T) =>
+    must(await untyped.from(table).select("*").in("service_id", ids)) as Row<T>[];
+
+  const [
+    packages,
+    packageAddons,
+    deliverables,
+    addons,
+    groups,
+    options,
+    quantityRules,
+    dependencies,
+    deliveryOptions,
+    charges,
+    paymentMethods,
+    samples,
+    sections,
+    questions,
+    choices,
+    visuals,
+  ] = await Promise.all([
+    child("service_packages"),
+    child("service_package_addons"),
+    child("service_deliverables"),
+    child("service_addons"),
+    child("service_option_groups"),
+    child("service_options"),
+    child("service_quantity_rules"),
+    child("service_dependencies"),
+    child("service_delivery_options"),
+    child("service_charges"),
+    child("service_payment_methods"),
+    child("service_work_samples"),
+    child("brief_sections"),
+    child("brief_questions"),
+    child("brief_question_choices"),
+    child("brief_visual_examples"),
+  ]);
+
+  const of = <T extends { service_id: string }>(list: T[], id: string) =>
+    list.filter((x) => x.service_id === id);
+
+  return rows.map((s): Service => {
+    const svcAddons = of(addons, s.id).sort(byOrder);
+    const addonOrder = new Map(svcAddons.map((a, i) => [a.id, i]));
+    const svcQuestions = of(questions, s.id);
+
+    const question = (q: Row<"brief_questions">): BriefQuestion => {
+      const qChoices = choices
+        .filter((c) => c.question_id === q.id)
+        .sort(byOrder)
+        .map((c) => ({ id: c.id, label: c.label }));
+      const qVisuals = visuals
+        .filter((v) => v.question_id === q.id)
+        .sort(byOrder)
+        .map((v) => ({ id: v.id, label: v.label ?? "" }));
+      return {
+        id: q.id,
+        type: q.type,
+        label: q.label,
+        description: opt(q.description),
+        guidance: opt(q.guidance),
+        required: q.required,
+        choices: qChoices.length > 0 ? qChoices : undefined,
+        visualExamples: q.type === "VISUAL_SELECTION" ? qVisuals : undefined,
+        allowMultiple: q.type === "VISUAL_SELECTION" ? q.allow_multiple : undefined,
+        condition:
+          q.condition_source_question_id && q.condition_equals !== null
+            ? { sourceQuestionId: q.condition_source_question_id, equals: q.condition_equals }
+            : undefined,
+      };
+    };
+
+    const briefSections: BriefSection[] = of(sections, s.id)
+      .sort(byOrder)
+      .map((sec) => ({
+        id: sec.id,
+        title: sec.title,
+        intro: opt(sec.intro),
+        questions: svcQuestions
+          .filter((q) => q.section_id === sec.id)
+          .sort(byOrder)
+          .map(question),
+      }));
+
+    return {
+      id: s.id,
+      creativeId: s.creative_id,
+      categoryId: s.category_id,
+      name: s.name,
+      slug: s.slug,
+      shortDescription: s.short_description ?? "",
+      detailedDescription: s.detailed_description,
+      coverImageUrl: null,
+      currency: s.currency,
+      pricingMode: s.pricing_mode,
+      baseAmountMinor: s.base_amount_minor === null ? null : big(s.base_amount_minor),
+      packages: of(packages, s.id)
+        .sort(byOrder)
+        .map((p) => {
+          const eligible = packageAddons
+            .filter((x) => x.package_id === p.id)
+            .map((x) => x.addon_id)
+            .sort((a, b) => (addonOrder.get(a) ?? 0) - (addonOrder.get(b) ?? 0));
+          return {
+            id: p.id,
+            name: p.name,
+            amountMinor: big(p.amount_minor),
+            eligibleAddOnIds: p.limits_addons ? eligible : undefined,
+            description: p.description,
+            recommended: p.recommended,
+            turnaround: { value: p.turnaround_value, unit: p.turnaround_unit },
+            revisions: revisionPolicy(p.revision_kind, p.revision_count),
+            displayOrder: p.display_order,
+          };
+        }),
+      deliverables: of(deliverables, s.id)
+        .sort(byOrder)
+        .map((d) => ({
+          id: d.id,
+          packageId: d.package_id,
+          name: d.name,
+          description: d.description,
+          displayOrder: d.display_order,
+        })),
+      quantityRules: of(quantityRules, s.id)
+        .sort(byOrder)
+        .map((q) => ({
+          id: q.id,
+          unitName: q.unit_name,
+          unitAmountMinor: big(q.unit_amount_minor),
+          minimum: q.minimum,
+          maximum: opt(q.maximum),
+          defaultQuantity: q.default_quantity,
+        })),
+      addOns: svcAddons.map((a) => ({
+        id: a.id,
+        name: a.name,
+        amountMinor: big(a.amount_minor),
+        allowsQuantity: a.allows_quantity,
+        minimumQuantity: opt(a.minimum_quantity),
+        maximumQuantity: opt(a.maximum_quantity),
+        active: a.active,
+        description: a.description,
+        displayOrder: a.display_order,
+      })),
+      optionGroups: of(groups, s.id)
+        .sort(byOrder)
+        .map((g) => ({
+          id: g.id,
+          label: g.label,
+          selectionMode: g.selection_mode,
+          required: g.required,
+          options: options
+            .filter((o) => o.option_group_id === g.id)
+            .sort(byOrder)
+            .map((o) => ({
+              id: o.id,
+              label: o.label,
+              priceModifierMinor: big(o.price_modifier_minor),
+            })),
+        })),
+      deliveryOptions: of(deliveryOptions, s.id)
+        .sort(byOrder)
+        .map((d) => ({
+          id: d.id,
+          label: d.label,
+          isStandard: d.is_standard,
+          modifier: modifier(d.modifier_kind, d.modifier_amount_minor, d.modifier_bps),
+          turnaround: { value: d.turnaround_value, unit: d.turnaround_unit },
+        })),
+      dependencies: of(dependencies, s.id)
+        .sort((a, b) => a.id.localeCompare(b.id))
+        .map((d) => ({
+          prerequisite: { type: d.prerequisite_type, id: d.prerequisite_id },
+          dependent: { type: d.dependent_type, id: d.dependent_id },
+        })),
+      charges: of(charges, s.id)
+        .sort(byOrder)
+        .map((c) => ({
+          id: c.id,
+          label: c.label,
+          modifier: modifier(c.modifier_kind, c.modifier_amount_minor, c.modifier_bps) ?? {
+            kind: "FIXED",
+            amountMinor: 0n,
+          },
+        })),
+      revisions: {
+        policy: revisionPolicy(s.revision_kind, s.revision_count),
+        additionalRevisionAmountMinor:
+          s.additional_revision_amount_minor === null
+            ? null
+            : big(s.additional_revision_amount_minor),
+      },
+      terms: {
+        content: s.terms_content ?? "",
+        version: s.terms_version,
+        updatedAt: iso(s.terms_updated_at),
+      },
+      brief: { intro: opt(s.brief_intro), sections: briefSections },
+      commitment:
+        s.commitment_mode === "CUSTOM" && s.commitment_bps !== null
+          ? { mode: "CUSTOM", bps: s.commitment_bps }
+          : s.commitment_mode === "NONE"
+            ? { mode: "NONE" }
+            : { mode: "CREATIVE_DEFAULT", defaultBps: null },
+      // Private to the Creative (PAY-003): a visitor's read returns none.
+      paymentMethodIds: of(paymentMethods, s.id).map((m) => m.payment_method_id),
+      workSamples: of(samples, s.id)
+        .sort(byOrder)
+        .map((w) => ({
+          id: w.id,
+          title: w.title,
+          description: w.description,
+          imageUrl: null,
+          externalUrl: w.external_url,
+          displayOrder: w.display_order,
+        })),
+      lifecycle: s.lifecycle,
+      moderation: s.moderation,
+      displayOrder: s.display_order,
+      createdAt: iso(s.created_at),
+      updatedAt: iso(s.updated_at),
+      publishedAt: s.published_at === null ? null : iso(s.published_at),
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Repositories
+// ---------------------------------------------------------------------------
+
+export function createSupabaseRepositories(): Repositories {
+  const db = publicClient;
+  return {
+    ...fixtures,
+
+    creatives: {
+      ...fixtures.creatives,
+      async getPublicByUsername(username) {
+        // Row level security returns only Creatives whose account is active.
+        const row = must(
+          await db()
+            .from("creative_profiles")
+            .select("*")
+            .eq("username", username.trim().toLowerCase())
+            .maybeSingle(),
+        );
+        if (!row) return null;
+        return { creative: await loadCreative(db(), row), accountStatus: "ACTIVE" };
+      },
+    },
+
+    services: {
+      ...fixtures.services,
+      async listPublicByCreative(creativeId) {
+        if (!UUID.test(creativeId)) return [];
+        const rows = must(
+          await db()
+            .from("services")
+            .select("*")
+            .eq("creative_id", creativeId)
+            .in("lifecycle", ["PUBLISHED", "UNAVAILABLE"])
+            .eq("moderation", "NORMAL")
+            .order("display_order"),
+        );
+        return loadServices(db(), rows);
+      },
+      async getBySlug(creativeId, slug) {
+        if (!UUID.test(creativeId)) return null;
+        const row = must(
+          await db()
+            .from("services")
+            .select("*")
+            .eq("creative_id", creativeId)
+            .eq("slug", slug)
+            .maybeSingle(),
+        );
+        return row ? ((await loadServices(db(), [row]))[0] ?? null) : null;
+      },
+      async getById(serviceId) {
+        // Requests made in this browser can still point at fixture Services (8e-2).
+        if (!UUID.test(serviceId)) return fixtures.services.getById(serviceId);
+        const row = must(await db().from("services").select("*").eq("id", serviceId).maybeSingle());
+        return row ? ((await loadServices(db(), [row]))[0] ?? null) : null;
+      },
+    },
+  };
+}

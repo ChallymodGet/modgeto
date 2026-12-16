@@ -20,18 +20,6 @@ import type {
 import type { ID, PaymentMethodType, Timestamp } from "./identity";
 import type { Turnaround } from "./service";
 
-/** Mutable until submission; Guests persist through anonymous sign-in (D-024). */
-export type DraftConfiguration = {
-  id: ID;
-  serviceId: ID;
-  clientUserId: ID;
-  selection: Selection;
-  answers: Answers;
-  /** Service.updatedAt when last validated, to detect material changes (CFG-007). */
-  validatedAgainstServiceAt: Timestamp;
-  updatedAt: Timestamp;
-};
-
 // ---------------------------------------------------------------------------
 // Snapshots: captured at submission and never edited (SRV-008, D-009)
 // ---------------------------------------------------------------------------

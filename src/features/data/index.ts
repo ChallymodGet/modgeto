@@ -1,6 +1,8 @@
 /**
  * The single data-access entry point for screens and Server Actions.
- * Fixtures until Phase 8, then Supabase behind the same interfaces (D-022).
+ * Fixtures by default. DATA_SOURCE=supabase reads public pages from Supabase
+ * (Phase 8e-1); the rest moves over with sign-in (Phase 9, 8e-2). Same
+ * interfaces either way (D-022).
  */
 import "server-only";
 import type { AdminRepository } from "@/features/admin/repository";
@@ -12,6 +14,7 @@ import type { RequestRepository } from "@/features/requests/repository";
 import type { ServiceRepository } from "@/features/services/repository";
 import type { SubscriptionRepository } from "@/features/subscriptions/repository";
 import { fixtureRepositories } from "./fixture-repositories";
+import { createSupabaseRepositories } from "./supabase-repositories";
 
 export type Repositories = {
   users: UserRepository;
@@ -24,4 +27,5 @@ export type Repositories = {
   admin: AdminRepository;
 };
 
-export const repositories: Repositories = fixtureRepositories;
+export const repositories: Repositories =
+  process.env.DATA_SOURCE === "supabase" ? createSupabaseRepositories() : fixtureRepositories;

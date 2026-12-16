@@ -460,6 +460,10 @@ Submitting a Request, proposals, agreement, terms acceptance, clarification note
 
 docs/03 §03Q suggests six draft tables. A Client's unsubmitted configuration is instead **one row per Client and Service**, holding the selection and Brief answers as two JSON documents in the domain shapes (`Selection`, `Answers`). Drafts change on every autosave and are fully re-validated by the pricing and Brief rules at submission, so splitting them into tables adds no protection. Brief file uploads are linked to drafts when asset storage arrives. Guests own their drafts through anonymous sign-in (D-024).
 
+### D-050 Declared payments are answered before Start Project (approved 10 December 2026)
+
+docs/03 §50 does not say what happens to a payment the Client declared but the Creative has not yet answered when the Request becomes Ready to Start. This happens when the Client declares twice and confirming the first payment covers the commitment. **Start Project is blocked until every declared payment is answered.** While the Request is Ready to Start, the Creative may still confirm the amount actually received for a waiting declaration (which records the extra amount) or mark it not received with a note. A new confirmation that answers no declaration is not allowed once the Request is Ready to Start. No Client payment claim is left unanswered on a Project. The Creative Request page shows "Declared payments answered" on the readiness checklist and offers Confirm Amount Received instead of Start Project until then. This is enforced in the domain (`transitionRequest`) and in the database (`start_project`, `confirm_payment`).
+
 ---
 
 ## 6. Tracked Risks
