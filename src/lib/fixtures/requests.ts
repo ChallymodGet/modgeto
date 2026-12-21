@@ -213,7 +213,7 @@ const seeds: Seed[] = [
         note: "I haven't received this transfer yet. Could you check the account number?",
       },
       { do: "declare", amount: NGN(100_000), methodId: "pm-ada-bank", reference: "TRF-10044" },
-      { do: "confirm", amount: NGN(100_000), ofDeclaration: true },
+      { do: "confirm", amount: NGN(100_000) },
     ],
   },
   // READY_TO_START
@@ -232,7 +232,7 @@ const seeds: Seed[] = [
     steps: [
       { do: "accept" },
       { do: "declare", amount: NGN(280_000), methodId: "pm-ada-paypal", reference: "PP-5521-AX" },
-      { do: "confirm", amount: NGN(280_000), ofDeclaration: true },
+      { do: "confirm", amount: NGN(280_000) },
     ],
   },
   // CONVERTED_TO_PROJECT → Active Project
@@ -255,7 +255,7 @@ const seeds: Seed[] = [
       { do: "acceptProposal" },
       { do: "acceptTerms" },
       { do: "declare", amount: NGN(168_000), methodId: "pm-ada-bank" },
-      { do: "confirm", amount: NGN(168_000), ofDeclaration: true },
+      { do: "confirm", amount: NGN(168_000) },
       { do: "start" },
     ],
   },
@@ -271,7 +271,7 @@ const seeds: Seed[] = [
     steps: [
       { do: "accept" },
       { do: "declare", amount: NGN(350_000), methodId: "pm-ada-bank" },
-      { do: "confirm", amount: NGN(350_000), ofDeclaration: true },
+      { do: "confirm", amount: NGN(350_000) },
       { do: "start" },
       { do: "close" },
     ],

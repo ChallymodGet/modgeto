@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { services, subscriptions } from "@/lib/fixtures";
+import type { Result } from "@/lib/domain";
 import type { Subscription } from "@/types";
 import {
   type ChangePlan,
@@ -20,6 +21,10 @@ const svc = (creativeId: string) =>
 const now = "2026-12-03T10:00:00.000Z";
 let n = 0;
 const newId = (p: string) => `${p}-${++n}`;
+const value = <T>(r: Result<T>): T => {
+  if (!r.ok) throw new Error(r.error.code);
+  return r.value;
+};
 const pay = (plan: ChangePlan) => {
   if (plan.kind !== "PAY") throw new Error(`expected PAY, got ${plan.kind}`);
   return plan;
@@ -118,14 +123,16 @@ describe("confirmPayment and downgrades", () => {
         market: "NG",
       }),
     );
-    const { subscription, event } = confirmPayment({
-      subscription: sub("u-tunde"),
-      creativeId: "u-tunde",
-      plan,
-      now,
-      reference: "ref_test",
-      newId,
-    });
+    const { subscription, event } = value(
+      confirmPayment({
+        subscription: sub("u-tunde"),
+        creativeId: "u-tunde",
+        plan,
+        now,
+        reference: "ref_test",
+        newId,
+      }),
+    );
     expect(subscription).toMatchObject({
       status: "ACTIVE",
       market: "NG",
@@ -143,25 +150,89 @@ describe("confirmPayment and downgrades", () => {
 
   it("never changes an existing market", () => {
     const plan = pay(
-      planChange({ subscription: sub("u-mira"), services: svc("u-mira"), target: 5, market: "NG" }),
+      planChange({ subscription: sub("u-sola"), services: svc("u-sola"), target: 5, market: "NG" }),
     );
     expect(
+      value(
+        confirmPayment({
+          subscription: sub("u-sola"),
+          creativeId: "u-sola",
+          plan,
+          now,
+          reference: "r",
+          newId,
+        }),
+      ).subscription.market,
+    ).toBe("INTL");
+  });
+
+  it("recovers a past-due payment at the same capacity, paying for the missed period (docs/03 §76)", () => {
+    const mira = sub("u-mira");
+    const plan = pay(
+      planChange({
+        subscription: mira,
+        services: svc("u-mira"),
+        target: mira.publishedServiceLimit,
+        market: "INTL",
+      }),
+    );
+    expect(plan.reason).toBe("RECOVER");
+    const { subscription, event } = value(
       confirmPayment({
-        subscription: sub("u-mira"),
+        subscription: mira,
         creativeId: "u-mira",
         plan,
         now,
         reference: "r",
         newId,
-      }).subscription.market,
-    ).toBe("INTL");
+      }),
+    );
+    expect(subscription).toMatchObject({
+      status: "ACTIVE",
+      publishedServiceLimit: mira.publishedServiceLimit,
+      pastDueSince: null,
+      currentPeriodStart: mira.currentPeriodEnd,
+    });
+    expect(event.type).toBe("PAYMENT_SUCCEEDED");
+  });
+
+  it("asks a past-due Creative to recover before changing capacity", () => {
+    const mira = sub("u-mira");
+    for (const target of [1, mira.publishedServiceLimit + 1]) {
+      expect(
+        planChange({ subscription: mira, services: svc("u-mira"), target, market: "INTL" }).kind,
+      ).toBe("RECOVER_FIRST");
+    }
+  });
+
+  it("refuses an upgrade payment while past due, through the domain rules", () => {
+    const mira = sub("u-mira");
+    const result = confirmPayment({
+      subscription: mira,
+      creativeId: "u-mira",
+      plan: {
+        kind: "PAY",
+        reason: "UPGRADE",
+        target: 5,
+        market: "INTL",
+        price: pay(planChange({ subscription: null, services: [], target: 5, market: "INTL" }))
+          .price,
+        reactivate: [],
+      },
+      now,
+      reference: "r",
+      newId,
+    });
+    expect(result.ok).toBe(false);
   });
 
   it("schedules a downgrade, and down to 1 ends the paid subscription at period end", () => {
     const ada = sub("u-ada");
     const plan = planChange({ subscription: ada, services: svc("u-ada"), target: 1, market: "NG" });
     if (plan.kind !== "DOWNGRADE") throw new Error(plan.kind);
-    const { subscription, event } = schedulePlanDowngrade({ subscription: ada, plan, now, newId });
+    const { subscription, event } = value(
+      schedulePlanDowngrade({ subscription: ada, plan, now, newId }),
+    );
     expect(subscription).toMatchObject({
       scheduledServiceLimit: 1,
       cancelAtPeriodEnd: true,

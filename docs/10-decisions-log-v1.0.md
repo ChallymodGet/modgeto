@@ -464,6 +464,10 @@ docs/03 §03Q suggests six draft tables. A Client's unsubmitted configuration is
 
 docs/03 §50 does not say what happens to a payment the Client declared but the Creative has not yet answered when the Request becomes Ready to Start. This happens when the Client declares twice and confirming the first payment covers the commitment. **Start Project is blocked until every declared payment is answered.** While the Request is Ready to Start, the Creative may still confirm the amount actually received for a waiting declaration (which records the extra amount) or mark it not received with a note. A new confirmation that answers no declaration is not allowed once the Request is Ready to Start. No Client payment claim is left unanswered on a Project. The Creative Request page shows "Declared payments answered" on the readiness checklist and offers Confirm Amount Received instead of Start Project until then. This is enforced in the domain (`transitionRequest`) and in the database (`start_project`, `confirm_payment`).
 
+### D-051 Past due recovers at the same capacity (approved 21 December 2026)
+
+docs/03 §76 says a past-due subscription either recovers to `ACTIVE` or expires, but not what paying while past due does to capacity and the billing period. **Paying while past due is a recovery: it pays the overdue month at the current capacity, and the period runs from the missed renewal date.** A different capacity cannot be chosen until the payment is recovered; the Subscription screen says so. Every subscription status change on the screen goes through the domain rules (`applySubscriptionEvent`, `scheduleDowngrade`), so the screen cannot reach a state the rules refuse.
+
 ---
 
 ## 6. Tracked Risks

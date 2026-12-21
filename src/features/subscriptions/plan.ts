@@ -6,10 +6,16 @@
 import {
   type Market,
   type Money,
+  type Result,
   type ServiceLifecycle,
+  type SubscriptionState,
+  FREE_SUBSCRIPTION,
   allocateCapacity,
+  applySubscriptionEvent,
   capacityPrice,
   effectiveCapacity,
+  ok,
+  scheduleDowngrade,
   usedCapacity,
 } from "@/lib/domain";
 import type { Subscription, SubscriptionBillingEvent } from "@/types";
@@ -22,10 +28,13 @@ export type PlanService = {
 
 export type ChangePlan =
   | { kind: "NONE" }
-  /** Paid now through Paystack: first upgrade, larger capacity, or renewal (D-015). */
+  /**
+   * Paid now through Paystack: first upgrade, larger capacity, renewal after
+   * expiry or cancellation, or recovery of an overdue payment (D-015).
+   */
   | {
       kind: "PAY";
-      reason: "UPGRADE" | "RENEW";
+      reason: "UPGRADE" | "RENEW" | "RECOVER";
       target: number;
       market: Market;
       price: Money;
@@ -43,7 +52,20 @@ export type ChangePlan =
       needsAllocation: boolean;
       /** D-016's choice, used until the Creative makes their own. */
       defaultKeep: string[];
-    };
+    }
+  /** Past due: the overdue payment must be recovered before capacity can change (docs/03 §76). */
+  | { kind: "RECOVER_FIRST" };
+
+/** The fields the domain subscription rules work on (lib/domain `applySubscriptionEvent`). */
+function stateOf(s: Subscription | null): SubscriptionState {
+  if (!s) return FREE_SUBSCRIPTION;
+  return {
+    status: s.status,
+    publishedServiceLimit: s.publishedServiceLimit,
+    scheduledServiceLimit: s.scheduledServiceLimit,
+    pastDueSince: s.pastDueSince ? new Date(s.pastDueSince) : null,
+  };
+}
 
 /** The capacity in force right now (D-015: past-due grace keeps it; expiry drops to 1). */
 export function currentCapacity(s: Subscription | null): number {
@@ -91,7 +113,16 @@ export function planChange({
   const status = subscription?.status ?? "FREE";
   const current = currentCapacity(subscription);
   const price = capacityPrice(target, market);
-  const lapsed = status === "PAST_DUE" || status === "EXPIRED" || status === "CANCELLED";
+
+  // Past due recovers at the same capacity; any other change waits until then (docs/03 §76).
+  if (status === "PAST_DUE") {
+    if (target === current) {
+      return { kind: "PAY", reason: "RECOVER", target, market, price, reactivate: [] };
+    }
+    return { kind: "RECOVER_FIRST" };
+  }
+
+  const lapsed = status === "EXPIRED" || status === "CANCELLED";
 
   // Paying again at any paid size restores the subscription (SUB-007).
   if (target > 1 && (lapsed || target > current)) {
@@ -134,7 +165,10 @@ const addMonth = (iso: string) => {
 
 /**
  * Applies a payment once Paystack has confirmed it, never on browser return
- * alone (docs/06 §72). Starts a new monthly cycle at the full price (D-015).
+ * alone (docs/06 §72). The status change goes through the domain rules: an
+ * upgrade or renewal starts a new monthly cycle at the full price (D-015); a
+ * recovered overdue payment keeps the capacity and pays for the period that
+ * started on the missed renewal date.
  */
 export function confirmPayment({
   subscription,
@@ -150,7 +184,7 @@ export function confirmPayment({
   now: string;
   reference: string;
   newId: (prefix: string) => string;
-}): { subscription: Subscription; event: SubscriptionBillingEvent } {
+}): Result<{ subscription: Subscription; event: SubscriptionBillingEvent }> {
   const base: Subscription = subscription ?? {
     id: newId("sub"),
     creativeId,
@@ -167,28 +201,36 @@ export function confirmPayment({
     createdAt: now,
     updatedAt: now,
   };
+  const recovering = plan.reason === "RECOVER";
+  const state = applySubscriptionEvent(
+    stateOf(base),
+    recovering ? { type: "PAYMENT_RECOVERED" } : { type: "PAYMENT_VERIFIED", limit: plan.target },
+    "SYSTEM",
+  );
+  if (!state.ok) return state;
   const firstPaid = base.market === null;
+  const periodStart = recovering ? (base.currentPeriodEnd ?? now) : now;
   const next: Subscription = {
     ...base,
     // Chosen once at the first upgrade; later changes need Admin support (D-014).
     market: base.market ?? plan.market,
-    status: "ACTIVE",
-    publishedServiceLimit: plan.target,
-    scheduledServiceLimit: null,
+    status: state.value.status,
+    publishedServiceLimit: state.value.publishedServiceLimit,
+    scheduledServiceLimit: state.value.scheduledServiceLimit,
     pastDueSince: null,
-    currentPeriodStart: now,
-    currentPeriodEnd: addMonth(now),
+    currentPeriodStart: periodStart,
+    currentPeriodEnd: addMonth(periodStart),
     cancelAtPeriodEnd: false,
     updatedAt: now,
   };
-  return {
+  return ok({
     subscription: next,
     event: {
       id: newId("be"),
       subscriptionId: next.id,
       type: firstPaid
         ? "SUBSCRIPTION_CREATED"
-        : plan.reason === "RENEW"
+        : plan.reason !== "UPGRADE"
           ? "PAYMENT_SUCCEEDED"
           : "SUBSCRIPTION_UPGRADED",
       publishedServiceLimit: plan.target,
@@ -196,7 +238,7 @@ export function confirmPayment({
       paystackReference: reference,
       occurredAt: now,
     },
-  };
+  });
 }
 
 /** Schedules a smaller capacity for the end of the period (D-015). */
@@ -210,11 +252,13 @@ export function schedulePlanDowngrade({
   plan: Extract<ChangePlan, { kind: "DOWNGRADE" }>;
   now: string;
   newId: (prefix: string) => string;
-}): { subscription: Subscription; event: SubscriptionBillingEvent } {
-  return {
+}): Result<{ subscription: Subscription; event: SubscriptionBillingEvent }> {
+  const state = scheduleDowngrade(stateOf(subscription), plan.target);
+  if (!state.ok) return state;
+  return ok({
     subscription: {
       ...subscription,
-      scheduledServiceLimit: plan.target,
+      scheduledServiceLimit: state.value.scheduledServiceLimit,
       // Down to the free capacity means the paid subscription stops at period end.
       cancelAtPeriodEnd: plan.target === 1,
       updatedAt: now,
@@ -228,7 +272,7 @@ export function schedulePlanDowngrade({
       paystackReference: null,
       occurredAt: now,
     },
-  };
+  });
 }
 
 export function cancelScheduledChange(subscription: Subscription, now: string): Subscription {

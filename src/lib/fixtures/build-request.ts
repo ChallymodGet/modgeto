@@ -1,30 +1,37 @@
 /**
- * Builds fixture Requests by running real steps through the domain engine, so
- * every fixture is a state the product can actually reach.
+ * Builds fixture Requests by running each step through the product's own
+ * Request commands (`features/requests/request-actions`), so every fixture is a
+ * state the product can actually reach and its records match what the app
+ * writes. Only the Request's starting point and the clock are fixture-specific.
  */
 import {
   type Answers,
   type BasisPoints,
   type ChargeConfig,
   type Discount,
-  type RequestAction,
+  type Result,
   type Selection,
-  calculateProposalTotals,
   submittedRequest,
-  transitionRequest,
   unwrap,
 } from "@/lib/domain";
+import { closeProjectCommand } from "@/features/projects/model";
+import {
+  type ClientCommand,
+  type CommandContext,
+  type CommandResult,
+  type CreativeCommand,
+  applyClientCommand,
+  applyCreativeCommand,
+  currentTerms,
+  openProposal,
+} from "@/features/requests/request-actions";
 import { buildRequestSnapshot } from "@/features/requests/snapshot";
 import type {
-  CommercialAgreement,
-  CommercialProposal,
   CreativeProfile,
-  PaymentDeclaration,
   Project,
   RequestDetail,
   RequestSnapshot,
   Service,
-  TermsSnapshot,
   Turnaround,
 } from "@/types";
 import { daysAgo, daysFromNow, plusHours } from "./time";
@@ -32,8 +39,8 @@ import { daysAgo, daysFromNow, plusHours } from "./time";
 export type Step =
   | { do: "accept" }
   | { do: "clarify"; message: string }
+  /** The Client's reply to a clarification, or a question about an open proposal. */
   | { do: "clientNote"; message: string }
-  | { do: "creativeNote"; message: string }
   | {
       do: "propose";
       kind: "CHANGES" | "QUOTE";
@@ -49,7 +56,8 @@ export type Step =
   | { do: "rejectProposal" }
   | { do: "acceptTerms" }
   | { do: "declare"; amount: bigint; methodId: string; reference?: string }
-  | { do: "confirm"; amount: bigint; ofDeclaration: boolean }
+  /** Confirms the oldest payment the Client declared and is still waiting for an answer. */
+  | { do: "confirm"; amount: bigint }
   | { do: "notReceived"; note: string }
   | { do: "start" }
   | { do: "close" }
@@ -72,7 +80,7 @@ export type RequestSeed = {
 export type BuiltRequest = { detail: RequestDetail; project: Project | null };
 
 /** Fixtures use the product's own snapshot builder, and must be complete. */
-export function buildSnapshot(
+function buildSnapshot(
   service: Service,
   creative: CreativeProfile,
   selection: Selection,
@@ -81,30 +89,45 @@ export function buildSnapshot(
   return unwrap(buildRequestSnapshot(service, creative, selection, answers));
 }
 
+const METHOD_LABELS = { PAYPAL: "PayPal", BANK_TRANSFER: "Bank transfer (Naira)" } as const;
+
 export function buildRequest(seed: RequestSeed): BuiltRequest {
   const snapshot = buildSnapshot(seed.service, seed.creative, seed.selection, seed.answers);
   const submittedAt = daysAgo(seed.submittedDaysAgo);
-  const terms: TermsSnapshot = snapshot.terms;
-  const currency = seed.service.currency;
   const creativeId = seed.creative.userId;
 
-  let state = submittedRequest(snapshot.price.priceState);
   let clock = submittedAt;
   let seq = 0;
-  const nextId = (prefix: string) => `${prefix}-${seed.id}-${++seq}`;
-  const tick = () => (clock = plusHours(clock, 5));
+  // Project ids stay `prj-<request>` so other fixtures (audit events) can point at them.
+  const newId = (prefix: string) =>
+    prefix === "proj" ? `prj-${seed.id}` : `${prefix}-${seed.id}-${++seq}`;
 
-  const detail: RequestDetail = {
-    request: undefined as never,
+  let detail: RequestDetail = {
+    request: {
+      ...submittedRequest(snapshot.price.priceState),
+      id: seed.id,
+      reference: seed.reference,
+      serviceId: seed.service.id,
+      creativeId,
+      clientId: seed.clientId,
+      title: seed.title,
+      snapshot,
+      idempotencyKey: `idem-${seed.id}`,
+      submittedAt,
+      updatedAt: submittedAt,
+      closedAt: null,
+      closureReason: null,
+      projectId: null,
+    },
     proposals: [],
     agreement: null,
     termsAcceptances: [
       {
-        id: nextId("ta"),
+        id: newId("terms"),
         requestId: seed.id,
         clientId: seed.clientId,
         kind: "SUBMISSION",
-        terms,
+        terms: snapshot.terms,
         acceptedAt: submittedAt,
       },
     ],
@@ -114,279 +137,109 @@ export function buildRequest(seed: RequestSeed): BuiltRequest {
     adjustments: [],
   };
   let project: Project | null = null;
-  let closedAt: string | null = null;
-  let closureReason: string | null = null;
 
-  const act = (action: RequestAction, actor: "CREATIVE" | "CLIENT") => {
-    const result = transitionRequest(state, action, actor);
+  const ctx = (userId: string): CommandContext => ({ now: clock, userId, newId });
+  const apply = (label: string, result: Result<CommandResult>) => {
     if (!result.ok) {
-      throw new Error(`Fixture ${seed.reference}: ${action.type} failed with ${result.error.code}`);
+      throw new Error(`Fixture ${seed.reference}: ${label} failed with ${result.error.code}`);
     }
-    state = result.value.state;
+    detail = result.value.detail;
+    if (result.value.project) project = result.value.project;
   };
-  const openProposal = () => detail.proposals.find((p) => p.status === "PROPOSED");
-  const respond = (
-    role: "CREATIVE" | "CLIENT",
-    type: RequestDetail["responses"][number]["type"],
-    message: string,
-  ) =>
-    detail.responses.push({
-      id: nextId("rr"),
-      requestId: seed.id,
-      proposalId: openProposal()?.id ?? null,
-      authorUserId: role === "CREATIVE" ? creativeId : seed.clientId,
-      authorRole: role,
-      type,
-      message,
-      attachmentIds: [],
-      createdAt: clock,
-    });
+  const creative = (command: CreativeCommand) =>
+    apply(command.type, applyCreativeCommand(detail, command, ctx(creativeId)));
+  const client = (command: ClientCommand) =>
+    apply(command.type, applyClientCommand(detail, command, ctx(seed.clientId)));
+  const pending = () => {
+    const declaration = detail.declarations.find((d) => d.resolution === "PENDING");
+    if (!declaration) throw new Error(`Fixture ${seed.reference}: no declared payment to answer`);
+    return declaration;
+  };
 
   for (const step of seed.steps) {
-    tick();
+    clock = plusHours(clock, 5);
     switch (step.do) {
-      case "accept": {
-        const required = snapshot.commitment.amountMinor;
-        act({ type: "ACCEPT_REQUEST", requiredCommitmentMinor: required }, "CREATIVE");
-        detail.agreement = {
-          id: nextId("ag"),
-          requestId: seed.id,
-          proposalId: null,
-          scope: snapshot.scope,
-          currency,
-          agreedPriceMinor: snapshot.price.total!.amountMinor,
-          turnaround: snapshot.scope.turnaround,
-          commitmentBps: snapshot.commitment.bps,
-          commitmentAmountMinor: required,
-          agreedAt: clock,
-        };
+      case "accept":
+        creative({ type: "ACCEPT" });
         break;
-      }
       case "clarify":
-        act({ type: "REQUEST_CLARIFICATION" }, "CREATIVE");
-        respond("CREATIVE", "CREATIVE_CLARIFICATION", step.message);
+        creative({ type: "ASK", message: step.message });
         break;
       case "clientNote":
-        if (
-          state.status === "AWAITING_CLIENT" &&
-          state.awaitingClientReason === "CLARIFICATION_REQUESTED"
-        ) {
-          act({ type: "RESPOND_TO_CLARIFICATION" }, "CLIENT");
-        }
-        respond("CLIENT", "CLIENT_CLARIFICATION", step.message);
-        break;
-      case "creativeNote":
-        respond("CREATIVE", "CREATIVE_CLARIFICATION", step.message);
+        client(
+          openProposal(detail)
+            ? { type: "ASK_ABOUT_PROPOSAL", message: step.message }
+            : { type: "REPLY", message: step.message },
+        );
         break;
       case "propose": {
-        const previous = openProposal();
-        if (previous) previous.status = "SUPERSEDED";
-        act({ type: "SEND_PROPOSAL", kind: step.kind }, "CREATIVE");
-        const totals = unwrap(
-          calculateProposalTotals({
-            currency,
+        const terms = currentTerms(detail);
+        creative({
+          type: "PROPOSE",
+          proposal: {
+            kind: step.kind,
+            scope: terms.scope,
             subtotalMinor: step.subtotal,
             discount: step.discount ?? null,
             charges: step.charges ?? [],
             commitmentBps: step.commitmentBps,
-          }),
-        );
-        const proposal: CommercialProposal = {
-          id: nextId("cp"),
-          requestId: seed.id,
-          version: detail.proposals.length + 1,
-          kind: step.kind,
-          proposedByUserId: creativeId,
-          scope: snapshot.scope,
-          currency,
-          subtotalMinor: step.subtotal,
-          discount: step.discount ?? null,
-          charges: step.charges ?? [],
-          totalMinor: totals.total.amountMinor,
-          commitmentBps: step.commitmentBps,
-          commitmentAmountMinor: totals.commitment?.amountMinor ?? null,
-          turnaround: step.turnaround ?? snapshot.scope.turnaround,
-          note: step.note ?? null,
-          validUntil: step.validForDays === undefined ? null : daysFromNow(step.validForDays),
-          status: "PROPOSED",
-          createdAt: clock,
-          respondedAt: null,
-        };
-        detail.proposals.push(proposal);
-        if (step.note)
-          respond(
-            "CREATIVE",
-            step.kind === "CHANGES" ? "CHANGE_REQUEST_NOTE" : "PROPOSAL_NOTE",
-            step.note,
-          );
-        break;
-      }
-      case "acceptProposal": {
-        const proposal = openProposal()!;
-        act(
-          {
-            type: "ACCEPT_PROPOSAL",
-            requiredCommitmentMinor: proposal.commitmentAmountMinor,
-            proposalExpired: false,
+            turnaround: step.turnaround ?? terms.turnaround,
+            note: step.note ?? null,
+            validUntil: step.validForDays === undefined ? null : daysFromNow(step.validForDays),
           },
-          "CLIENT",
-        );
-        proposal.status = "ACCEPTED";
-        proposal.respondedAt = clock;
-        detail.agreement = {
-          id: nextId("ag"),
-          requestId: seed.id,
-          proposalId: proposal.id,
-          scope: proposal.scope,
-          currency,
-          agreedPriceMinor: proposal.totalMinor,
-          turnaround: proposal.turnaround,
-          commitmentBps: proposal.commitmentBps,
-          commitmentAmountMinor: proposal.commitmentAmountMinor,
-          agreedAt: clock,
-        };
-        break;
-      }
-      case "rejectProposal": {
-        const proposal = openProposal()!;
-        act({ type: "REJECT_PROPOSAL" }, "CLIENT");
-        proposal.status = "REJECTED";
-        proposal.respondedAt = clock;
-        break;
-      }
-      case "acceptTerms":
-        act({ type: "ACCEPT_TERMS" }, "CLIENT");
-        detail.termsAcceptances.push({
-          id: nextId("ta"),
-          requestId: seed.id,
-          clientId: seed.clientId,
-          kind: "FINAL",
-          terms,
-          acceptedAt: clock,
         });
+        break;
+      }
+      case "acceptProposal":
+        client({ type: "ACCEPT_PROPOSAL" });
+        break;
+      case "rejectProposal":
+        client({ type: "REJECT_PROPOSAL", note: null });
+        break;
+      case "acceptTerms":
+        client({ type: "ACCEPT_TERMS" });
         break;
       case "declare": {
-        act({ type: "DECLARE_PAYMENT" }, "CLIENT");
-        const declaration: PaymentDeclaration = {
-          id: nextId("pd"),
-          requestId: seed.id,
-          clientId: seed.clientId,
-          paymentMethod: {
-            id: step.methodId,
-            type: step.methodId.endsWith("paypal") ? "PAYPAL" : "BANK_TRANSFER",
-            label: step.methodId.endsWith("paypal") ? "PayPal" : "Bank transfer (Naira)",
-          },
-          declaredAmountMinor: step.amount,
-          currency,
+        const type = step.methodId.endsWith("paypal") ? "PAYPAL" : "BANK_TRANSFER";
+        client({
+          type: "DECLARE_PAYMENT",
+          method: { id: step.methodId, type, label: METHOD_LABELS[type] },
+          amountMinor: step.amount,
           paidOn: clock.slice(0, 10),
           reference: step.reference ?? null,
-          evidenceAssetId: null,
-          resolution: "PENDING",
-          resolutionNote: null,
-          declaredAt: clock,
-          resolvedAt: null,
-        };
-        detail.declarations.push(declaration);
-        break;
-      }
-      case "confirm": {
-        const pending = step.ofDeclaration
-          ? detail.declarations.find((d) => d.resolution === "PENDING")
-          : undefined;
-        act(
-          {
-            type: "CONFIRM_PAYMENT",
-            amountMinor: step.amount,
-            resolvesDeclaration: step.ofDeclaration,
-          },
-          "CREATIVE",
-        );
-        if (pending) {
-          pending.resolution = "CONFIRMED";
-          pending.resolvedAt = clock;
-        }
-        detail.confirmations.push({
-          id: nextId("pc"),
-          requestId: seed.id,
-          declarationId: pending?.id ?? null,
-          creativeId,
-          confirmedAmountMinor: step.amount,
-          currency,
-          confirmedAt: clock,
         });
         break;
       }
-      case "notReceived": {
-        const pending = detail.declarations.find((d) => d.resolution === "PENDING")!;
-        act({ type: "MARK_NOT_RECEIVED" }, "CREATIVE");
-        pending.resolution = "NOT_RECEIVED";
-        pending.resolutionNote = step.note;
-        pending.resolvedAt = clock;
+      case "confirm":
+        creative({
+          type: "CONFIRM_PAYMENT",
+          declarationId: pending().id,
+          amountMinor: step.amount,
+        });
         break;
-      }
-      case "start": {
-        act({ type: "START_PROJECT" }, "CREATIVE");
-        const agreement: CommercialAgreement = detail.agreement!;
-        const confirmed = detail.confirmations.reduce((sum, c) => sum + c.confirmedAmountMinor, 0n);
-        project = {
-          id: `prj-${seed.id}`,
-          requestId: seed.id,
-          creativeId,
-          clientId: seed.clientId,
-          title: seed.title,
-          service: snapshot.service,
-          agreement,
-          brief: snapshot.brief,
-          paymentSummary: {
-            currency,
-            projectTotalMinor: agreement.agreedPriceMinor,
-            requiredCommitmentMinor: agreement.commitmentAmountMinor,
-            totalConfirmedMinor: confirmed,
-            outstandingBalanceMinor: agreement.agreedPriceMinor - confirmed,
-          },
-          agreedTimeline: agreement.turnaround,
-          status: "ACTIVE",
-          startedAt: clock,
-          completedAt: null,
-        };
-        closedAt = clock;
+      case "notReceived":
+        creative({ type: "NOT_RECEIVED", declarationId: pending().id, note: step.note });
         break;
-      }
+      case "start":
+        creative({ type: "START" });
+        break;
       case "close": {
         // TS narrows `project` to null across loop iterations; widen it explicitly.
         const started = project as Project | null;
         if (!started) throw new Error(`Fixture ${seed.reference}: close before start`);
-        project = { ...started, status: "COMPLETED", completedAt: clock };
+        project = unwrap(
+          closeProjectCommand(started, { actor: "CREATIVE", userId: creativeId, now: clock }),
+        ).project;
         break;
       }
       case "decline":
-        act({ type: "DECLINE" }, "CREATIVE");
-        closedAt = clock;
-        closureReason = step.reason ?? null;
+        creative({ type: "DECLINE", reason: step.reason ?? null });
         break;
       case "withdraw":
-        act({ type: "WITHDRAW" }, "CLIENT");
-        closedAt = clock;
-        closureReason = step.reason ?? null;
+        client({ type: "WITHDRAW", reason: step.reason ?? null });
         break;
     }
   }
 
-  detail.request = {
-    ...state,
-    id: seed.id,
-    reference: seed.reference,
-    serviceId: seed.service.id,
-    creativeId,
-    clientId: seed.clientId,
-    title: seed.title,
-    snapshot,
-    idempotencyKey: `idem-${seed.id}`,
-    submittedAt,
-    updatedAt: clock,
-    closedAt,
-    closureReason,
-    projectId: project?.id ?? null,
-  };
   return { detail, project };
 }

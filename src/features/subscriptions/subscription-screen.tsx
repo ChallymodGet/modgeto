@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { FormFieldset } from "@/components/ui/form-field";
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
-import { toast } from "@/components/ui/toast";
+import { toast, toastSaved } from "@/components/ui/toast";
 import { useCreativeProfile } from "@/features/creative-profile/simulated-profile";
 import { saveService, useMergedServices } from "@/features/services/simulated-services";
 import {
@@ -159,13 +159,22 @@ export function SubscriptionScreen({
         reference: pending.reference,
         newId,
       });
+      if (!result.ok) {
+        // The rules refused the change (for example, the subscription moved on meanwhile).
+        store.patch({ pending: undefined });
+        toast.error("We couldn't apply this payment.", {
+          description:
+            "Your subscription changed while you were paying. Check it below, and contact Modgeto support if you were charged.",
+        });
+        return;
+      }
       // Bring back Services that were inactive for lack of capacity (SUB-007).
       for (const id of pending.plan.reactivate) {
         const s = services.find((x) => x.id === id);
         if (s) saveService(serviceStoreRef, { ...s, lifecycle: "PUBLISHED", updatedAt: now });
       }
-      store.patch({ subscription: result.subscription, pending: undefined });
-      addEvent(store, result.event);
+      store.patch({ subscription: result.value.subscription, pending: undefined });
+      addEvent(store, result.value.event);
       setJustConfirmed(true);
       toast.success(
         `Payment confirmed. You can now publish ${pending.plan.target} Services.`,
@@ -199,11 +208,15 @@ export function SubscriptionScreen({
     if (plan.kind !== "DOWNGRADE" || !subscription || keepProblem) return;
     const now = new Date().toISOString();
     const result = schedulePlanDowngrade({ subscription, plan, now, newId });
+    if (!result.ok) {
+      toast.error(result.error.message);
+      return;
+    }
     store.patch({
-      subscription: result.subscription,
+      subscription: result.value.subscription,
       scheduledKeep: plan.needsAllocation ? keepIds : undefined,
     });
-    addEvent(store, result.event);
+    addEvent(store, result.value.event);
     toast.success(
       plan.target === 1
         ? `Your paid capacity ends on ${plan.effectiveAt ? formatDate(plan.effectiveAt) : "the end of this period"}.`
@@ -357,8 +370,10 @@ export function SubscriptionScreen({
                 <div className="flex flex-col gap-3 rounded-lg bg-surface-subtle p-4">
                   <p className="text-body-sm text-foreground">
                     <span className="font-semibold">{formatMoney(plan.price)} a month</span> for{" "}
-                    {plan.target} Services, starting today. A new monthly billing period starts when
-                    Paystack confirms your payment.
+                    {plan.target} Services
+                    {plan.reason === "RECOVER"
+                      ? ". This pays your overdue month, and your Services stay published once Paystack confirms it."
+                      : ", starting today. A new monthly billing period starts when Paystack confirms your payment."}
                   </p>
                   {plan.reactivate.length > 0 && (
                     <p className="text-body-sm text-foreground-secondary">
@@ -376,9 +391,20 @@ export function SubscriptionScreen({
                     disabled={Boolean(pending)}
                   >
                     <TrendingUp aria-hidden="true" />
-                    {plan.reason === "RENEW" ? "Renew with Paystack" : "Continue to Paystack"}
+                    {plan.reason === "RENEW"
+                      ? "Renew with Paystack"
+                      : plan.reason === "RECOVER"
+                        ? "Pay with Paystack"
+                        : "Continue to Paystack"}
                   </Button>
                 </div>
+              )}
+
+              {plan.kind === "RECOVER_FIRST" && (
+                <Callout tone="warning">
+                  Pay the overdue amount first. You can change your capacity once your subscription
+                  is up to date.
+                </Callout>
               )}
 
               {plan.kind === "DOWNGRADE" && (
@@ -452,9 +478,10 @@ export function SubscriptionScreen({
               <RadioGroup
                 value={freeServiceId ?? ""}
                 onValueChange={(v) => {
-                  const ok = saveProfile({ selectedFreeServiceId: v as string });
-                  if (ok) toast.success(`${byId(v as string)?.name} is your free Service.`);
-                  else toast.error("Couldn't save. Try again.");
+                  toastSaved(
+                    saveProfile({ selectedFreeServiceId: v as string }),
+                    `${byId(v as string)?.name} is your free Service.`,
+                  );
                 }}
               >
                 {capacityServices.map((s) => (
