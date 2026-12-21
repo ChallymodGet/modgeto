@@ -9,7 +9,7 @@
  * Project payments.
  */
 import { useMemo } from "react";
-import { createLocalStore } from "@/lib/local-store";
+import { createKeyedLocalStore } from "@/lib/local-store";
 import type { Subscription, SubscriptionBillingEvent } from "@/types";
 import type { ChangePlan } from "./plan";
 
@@ -23,17 +23,7 @@ type Store = {
 };
 
 const EMPTY: Store = {};
-const stores = new Map<string, ReturnType<typeof createLocalStore<Store>>>();
-
-export function subscriptionStore(creativeId: string) {
-  const key = `mg-sim-subscription:${creativeId}`;
-  let store = stores.get(key);
-  if (!store) {
-    store = createLocalStore<Store>(key);
-    stores.set(key, store);
-  }
-  return store;
-}
+const subscriptionStore = createKeyedLocalStore<Store>("mg-sim-subscription");
 
 export function useSubscriptionState(base: Subscription | null, creativeId: string) {
   const store = subscriptionStore(creativeId);
@@ -60,10 +50,6 @@ export function useBillingEvents(base: SubscriptionBillingEvent[], creativeId: s
 }
 
 type S = ReturnType<typeof subscriptionStore>;
-
-export function patchStore(store: S, patch: Partial<Store>): boolean {
-  return store.write({ ...(store.read() ?? {}), ...patch });
-}
 
 export function addEvent(store: S, event: SubscriptionBillingEvent): boolean {
   const current = store.read() ?? {};

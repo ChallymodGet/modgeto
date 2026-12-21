@@ -23,7 +23,7 @@ type AdminStore = {
 const EMPTY: AdminStore = {};
 const store = createLocalStore<AdminStore>("mg-sim-admin");
 
-export function useAdminStore() {
+function useAdminStore() {
   return store.useValue() ?? EMPTY;
 }
 

@@ -3,6 +3,7 @@
  * grouping and search for the listings. Admins inspect these records; they
  * never act on them for either participant.
  */
+import { matchesQuery } from "@/lib/collections";
 import type { Project, Request } from "@/types";
 
 export type RequestGroup = "ALL" | "NEGOTIATING" | "PAYMENT" | "READY" | "CLOSED";
@@ -13,14 +14,6 @@ export const REQUEST_GROUP_LABELS: Record<RequestGroup, string> = {
   PAYMENT: "Payment",
   READY: "Ready to Start",
   CLOSED: "Closed",
-};
-
-export const REQUEST_GROUP_SLUGS: Record<RequestGroup, string> = {
-  ALL: "all",
-  NEGOTIATING: "negotiating",
-  PAYMENT: "payment",
-  READY: "ready",
-  CLOSED: "closed",
 };
 
 export function requestGroup(r: Pick<Request, "status">): Exclude<RequestGroup, "ALL"> {
@@ -51,12 +44,14 @@ export function searchRequests(
   query: string,
   names: Record<string, string>,
 ): Request[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return list;
   return list.filter((r) =>
-    [r.title, r.reference, r.snapshot.service.name, names[r.creativeId], names[r.clientId]].some(
-      (v) => v?.toLowerCase().includes(q),
-    ),
+    matchesQuery(query, [
+      r.title,
+      r.reference,
+      r.snapshot.service.name,
+      names[r.creativeId],
+      names[r.clientId],
+    ]),
   );
 }
 
@@ -66,12 +61,6 @@ export const PROJECT_GROUP_LABELS: Record<ProjectGroup, string> = {
   ALL: "All",
   ACTIVE: "Active",
   COMPLETED: "Completed",
-};
-
-export const PROJECT_GROUP_SLUGS: Record<ProjectGroup, string> = {
-  ALL: "all",
-  ACTIVE: "active",
-  COMPLETED: "completed",
 };
 
 export function inProjectGroup(p: Pick<Project, "status">, group: ProjectGroup): boolean {
@@ -84,11 +73,7 @@ export function searchAdminProjects(
   query: string,
   names: Record<string, string>,
 ): Project[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return list;
   return list.filter((p) =>
-    [p.title, p.service.name, names[p.creativeId], names[p.clientId]].some((v) =>
-      v?.toLowerCase().includes(q),
-    ),
+    matchesQuery(query, [p.title, p.service.name, names[p.creativeId], names[p.clientId]]),
   );
 }

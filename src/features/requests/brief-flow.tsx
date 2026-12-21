@@ -12,6 +12,7 @@ import { BriefProgress, BriefSection } from "@/components/brief/brief-layout";
 import { ConditionalQuestion, QuestionRenderer } from "@/components/brief/questions";
 import { ConfigurationShell } from "@/components/layout/flow-shells";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { toPricingConfig } from "@/features/services/model";
 import {
   type AnswerValue,
@@ -20,8 +21,9 @@ import {
   validateSelection,
 } from "@/lib/domain";
 import type { Service } from "@/types";
-import { configurationSteps, initialSelection } from "./configuration-steps";
-import { saveDraft, useDraft } from "./draft-store";
+import { configurationSteps, flowSteps, initialSelection } from "./configuration-steps";
+import { patchDraft, useDraft } from "./draft-store";
+import { FlowHeader, FlowSummaryCard } from "./flow-parts";
 import { MobilePriceBar, PriceSummary } from "./price-summary";
 import { simulatedUpload } from "./simulated-upload";
 
@@ -68,12 +70,7 @@ export function BriefFlow({
     answers?: typeof answers;
     files?: Record<string, { name: string; sizeBytes: number }>;
   }) => {
-    saveDraft(service.id, {
-      selection,
-      answers: patch.answers ?? answers,
-      files: patch.files ?? draft?.files,
-      validatedAgainstServiceAt: draft?.validatedAgainstServiceAt ?? service.updatedAt,
-    });
+    patchDraft(service, patch);
     setSaved(true);
   };
 
@@ -89,11 +86,7 @@ export function BriefFlow({
   };
 
   // ---------------------------------------------------------------- navigation
-  const shellSteps = [
-    ...steps.map((s) => ({ label: s.label, href: `${configureHref}?step=${s.id}` })),
-    { label: "Brief", href: briefHref },
-    { label: "Review", href: reviewHref },
-  ];
+  const shellSteps = flowSteps(steps, { configureHref, briefHref, reviewHref });
   const sectionHref = (i: number) => `${briefHref}?section=${sections[i].id}`;
   const goToSection = (i: number) => {
     setErrors({});
@@ -162,9 +155,9 @@ export function BriefFlow({
               />
             </div>
           )}
-          <div className="rounded-xl bg-surface p-6 shadow-sm">
+          <FlowSummaryCard>
             <PriceSummary creativeName={creativeName} {...summaryInput} />
-          </div>
+          </FlowSummaryCard>
         </div>
       }
       mobileBar={
@@ -177,9 +170,9 @@ export function BriefFlow({
       }
     >
       <div ref={contentRef} className="flex flex-col gap-8">
-        <header className="flex flex-col gap-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-label text-foreground-secondary">{service.name} · Project Brief</p>
+        <FlowHeader
+          eyebrow={`${service.name} · Project Brief`}
+          eyebrowAside={
             <p
               aria-live="polite"
               className="flex items-center gap-1 text-caption text-foreground-secondary"
@@ -191,20 +184,23 @@ export function BriefFlow({
                 </>
               )}
             </p>
-          </div>
-          <h1 className="text-h2 text-foreground">Tell {firstName} about your Project</h1>
-        </header>
+          }
+          title={`Tell ${firstName} about your Project`}
+        />
 
         {configIncomplete && (
-          <div className="flex flex-col gap-3 rounded-lg border border-warning-border bg-warning-subtle p-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-body-sm text-foreground">
-              Some choices for this Service still need finishing before you can submit.
-            </p>
-            <ButtonLink href={configureHref} variant="secondary" size="sm">
-              <Settings2 aria-hidden="true" />
-              Finish configuring
-            </ButtonLink>
-          </div>
+          <Callout
+            tone="warning"
+            className="text-foreground"
+            action={
+              <ButtonLink href={configureHref} variant="secondary" size="sm">
+                <Settings2 aria-hidden="true" />
+                Finish configuring
+              </ButtonLink>
+            }
+          >
+            <p>Some choices for this Service still need finishing before you can submit.</p>
+          </Callout>
         )}
 
         {sections.length > 1 && (

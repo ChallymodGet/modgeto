@@ -5,25 +5,19 @@
  * search by Service or Creative. Read-only list; moderation happens on the
  * Service's detail page. Table on desktop, cards on phones (docs/06 §77).
  */
-import { Package, Search, Tags } from "lucide-react";
-import NextLink from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Package, Tags } from "lucide-react";
 import { useState } from "react";
-import { PageContainer, PageHeader, SectionLayout } from "@/components/layout/page";
 import { ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
-import { type Column, ResponsiveTable } from "@/components/ui/responsive-table";
+import { type Column } from "@/components/ui/responsive-table";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { serviceStatusLabel } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
 import type { Service, ServiceCategory } from "@/types";
+import { AdminListScreen, RecordCell, useGroupFilter } from "./admin-list";
 import {
   type ServiceGroup,
   PRICING_MODE_WORDS,
   SERVICE_GROUP_LABELS,
-  SERVICE_GROUP_SLUGS,
   inServiceGroup,
   searchServices,
 } from "./services-model";
@@ -43,35 +37,23 @@ export function ServicesList({
 }) {
   const services = useModeratedServices(base);
   const categories = useCategories(baseCategories);
-  const params = useSearchParams();
-  const slug = params.get("group");
-  const group = ORDER.find((g) => SERVICE_GROUP_SLUGS[g] === slug) ?? "ALL";
+  const filter = useGroupFilter(ORDER, BASE);
+  const { group } = filter;
   const [query, setQuery] = useState("");
   const creative = (s: Service) => names[s.creativeId] ?? "Unknown Creative";
   const category = (s: Service) => categories.find((c) => c.id === s.categoryId)?.name ?? "None";
-  const href = (g: ServiceGroup) =>
-    g === "ALL" ? BASE : `${BASE}?group=${SERVICE_GROUP_SLUGS[g]}`;
   const shown = searchServices(
     services.filter((s) => inServiceGroup(s, group)),
     query,
     creative,
   ).sort((a, b) => a.name.localeCompare(b.name));
-  const searching = query.trim().length > 0;
 
   const columns: Column<Service>[] = [
     {
       key: "name",
       header: "Service",
       cell: (s) => (
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <NextLink
-            href={`${BASE}/${s.id}`}
-            className="w-fit rounded-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            {s.name}
-          </NextLink>
-          <span className="text-caption text-foreground-secondary">By {creative(s)}</span>
-        </div>
+        <RecordCell href={`${BASE}/${s.id}`} title={s.name} detail={`By ${creative(s)}`} />
       ),
     },
     { key: "category", header: "Category", cell: category },
@@ -85,67 +67,41 @@ export function ServicesList({
   ];
 
   return (
-    <PageContainer>
-      <PageHeader
-        title="Services"
-        description="Every Service on the platform."
-        actions={
+    <AdminListScreen
+      header={{
+        title: "Services",
+        description: "Every Service on the platform.",
+        actions: (
           <ButtonLink href={`${BASE}/categories`} variant="secondary">
             <Tags aria-hidden="true" />
             Categories
           </ButtonLink>
-        }
-      />
-      <SectionLayout
-        label="Service groups"
-        items={ORDER.map((g) => ({
-          href: href(g),
-          label: SERVICE_GROUP_LABELS[g],
-          count: services.filter((s) => inServiceGroup(s, g)).length,
-        }))}
-        currentHref={href(group)}
-      >
-        <div className="flex flex-col gap-5">
-          <FormField label="Search Services" hideLabel className="sm:max-w-sm">
-            <div className="relative">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-foreground-muted"
-              />
-              <Input
-                type="search"
-                placeholder="Service or Creative"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-          </FormField>
-          <p role="status" className="sr-only">
-            {shown.length} {shown.length === 1 ? "Service" : "Services"}
-          </p>
-          {shown.length === 0 ? (
-            <EmptyState
-              headingLevel="h2"
-              icon={searching ? <Search /> : <Package />}
-              title={searching ? "No Services match" : "No Services here"}
-              description={
-                searching
-                  ? "Try another Service or Creative name."
-                  : "Services in this group appear here."
-              }
-            />
-          ) : (
-            <ResponsiveTable
-              caption={`${SERVICE_GROUP_LABELS[group]} Services`}
-              columns={columns}
-              rows={shown}
-              rowKey={(s) => s.id}
-              breakpoint="lg"
-            />
-          )}
-        </div>
-      </SectionLayout>
-    </PageContainer>
+        ),
+      }}
+      groupsLabel="Service groups"
+      filter={filter}
+      labels={SERVICE_GROUP_LABELS}
+      count={(g) => services.filter((s) => inServiceGroup(s, g)).length}
+      search={{
+        label: "Search Services",
+        placeholder: "Service or Creative",
+        query,
+        onQueryChange: setQuery,
+      }}
+      noun={["Service", "Services"]}
+      empty={{
+        icon: <Package />,
+        title: "No Services here",
+        description: "Services in this group appear here.",
+      }}
+      noMatch={{
+        title: "No Services match",
+        description: "Try another Service or Creative name.",
+      }}
+      caption={`${SERVICE_GROUP_LABELS[group]} Services`}
+      columns={columns}
+      rows={shown}
+      rowKey={(s) => s.id}
+    />
   );
 }

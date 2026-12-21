@@ -12,8 +12,7 @@ import { useMemo, useState } from "react";
 import { PageContainer, PageHeader, SectionLayout } from "@/components/layout/page";
 import { RequestCard } from "@/components/request/request-summaries";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import {
   type ClientRequestGroup,
   type CreativeRequestGroup,
@@ -23,6 +22,8 @@ import {
   clientRequestGroup,
   creativeRequestGroup,
 } from "@/lib/domain";
+import { matchesQuery } from "@/lib/collections";
+import type { Participant } from "@/lib/domain";
 import type { RequestDetail } from "@/types";
 import { requestView } from "./model";
 import { useMergedRequests } from "./simulated-requests";
@@ -30,7 +31,7 @@ import { useMergedRequests } from "./simulated-requests";
 type Empty = { title: string; description: string };
 
 type ListConfig<G extends string> = {
-  actor: "CREATIVE" | "CLIENT";
+  actor: Participant;
   base: string;
   title: string;
   description: string;
@@ -46,7 +47,7 @@ type ListConfig<G extends string> = {
 };
 
 /** URL slug ↔ group. The Dashboard links use these slugs. */
-export const GROUP_SLUGS: Record<CreativeRequestGroup, string> = {
+const GROUP_SLUGS: Record<CreativeRequestGroup, string> = {
   NEW: "new",
   AWAITING_CLIENT: "awaiting-client",
   AWAITING_PAYMENT: "payment",
@@ -54,7 +55,7 @@ export const GROUP_SLUGS: Record<CreativeRequestGroup, string> = {
   CLOSED: "closed",
 };
 
-export const CLIENT_GROUP_SLUGS: Record<ClientRequestGroup, string> = {
+const CLIENT_GROUP_SLUGS: Record<ClientRequestGroup, string> = {
   ACTION_REQUIRED: "action",
   AWAITING_CREATIVE: "awaiting-creative",
   AWAITING_PAYMENT_CONFIRMATION: "payment",
@@ -169,16 +170,13 @@ function RequestsList<G extends string>({
   const counts = Object.fromEntries(
     config.order.map((g) => [g, details.filter((d) => groupOf(d) === g).length]),
   ) as Record<G, number>;
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   const fallback = config.actor === "CREATIVE" ? "Client" : "Creative";
   const name = (d: RequestDetail) => names[config.personId(d)] ?? fallback;
   const shown = details.filter(
     (d) =>
       (group ? groupOf(d) === group : groupOf(d) !== config.closed) &&
-      (!q ||
-        d.request.title.toLowerCase().includes(q) ||
-        d.request.reference.toLowerCase().includes(q) ||
-        name(d).toLowerCase().includes(q)),
+      matchesQuery(query, [d.request.title, d.request.reference, name(d)]),
   );
   const items = [
     { href: config.base, label: "All open", count: details.length - counts[config.closed] },
@@ -200,21 +198,13 @@ function RequestsList<G extends string>({
       >
         <div className="flex flex-col gap-5">
           {details.length > 0 && (
-            <FormField label="Search Requests" hideLabel className="sm:max-w-sm">
-              <div className="relative">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-foreground-muted"
-                />
-                <Input
-                  type="search"
-                  placeholder={config.searchHint}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="pl-9"
-                />
-              </div>
-            </FormField>
+            <SearchInput
+              label="Search Requests"
+              placeholder={config.searchHint}
+              value={query}
+              onValueChange={setQuery}
+              className="sm:max-w-sm"
+            />
           )}
           <p role="status" className="sr-only">
             {shown.length} {shown.length === 1 ? "Request" : "Requests"}

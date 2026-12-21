@@ -5,13 +5,15 @@
  * product decision first; it then ships as new rows that never rewrite past
  * billing events.
  */
-import { Info, TrendingDown } from "lucide-react";
+import { TrendingDown } from "lucide-react";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
+import { servicesCount } from "@/lib/format";
+import { Callout } from "@/components/ui/callout";
 import { Badge } from "@/components/ui/badge";
-import { formatMoney, money } from "@/lib/domain";
-import { formatDate } from "@/lib/format";
+
+import { formatDate, formatAmount } from "@/lib/format";
 import type { CapacityPriceRecord } from "@/types";
-import { pricePeriods, priceTable, servicesCount } from "./subscriptions-model";
+import { pricePeriods, priceTable } from "./subscriptions-model";
 
 export function AdminCapacityPricing({
   records,
@@ -24,7 +26,7 @@ export function AdminCapacityPricing({
   const rows = priceTable(records, now);
   const periods = pricePeriods(records, now);
   const price = (minor: bigint | null, currency: "NGN" | "USD") =>
-    minor === null ? "Not set" : minor === 0n ? "Free" : formatMoney(money(minor, currency));
+    minor === null ? "Not set" : minor === 0n ? "Free" : formatAmount(minor, currency);
 
   return (
     <PageContainer>
@@ -34,11 +36,10 @@ export function AdminCapacityPricing({
         back={{ href: "/admin/subscriptions", label: "Subscriptions" }}
       />
       <div className="flex flex-col gap-6">
-        <p className="flex items-start gap-2 rounded-lg bg-surface-subtle px-4 py-3 text-body-sm text-foreground-secondary">
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-foreground-muted" />
+        <Callout>
           Read-only in V1. Prices change only through a recorded product decision, and a change adds
           new dated prices without touching past billing.
-        </p>
+        </Callout>
 
         <Panel
           id="prices"

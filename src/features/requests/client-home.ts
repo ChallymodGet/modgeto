@@ -4,14 +4,15 @@
  * scope changes, proposal or quote, terms, commitment payment. Pure, so the
  * order and wording are tested.
  */
-import { type StatusIntent, formatMoney, isClosed, money } from "@/lib/domain";
+import { type StatusIntent, isClosed } from "@/lib/domain";
+import { formatAmount } from "@/lib/format";
 import type { RequestDetail } from "@/types";
 import { clientAwaitingReply, requestHistory } from "./model";
 import { openProposal } from "./request-actions";
 
 export type ClientAttentionKind = "CHANGES" | "QUOTE" | "QUESTION" | "TERMS" | "PAYMENT";
 
-export type ClientAttention = {
+type ClientAttention = {
   kind: ClientAttentionKind;
   requestId: string;
   title: string;
@@ -77,7 +78,7 @@ export function clientAttention(
           expired ? `${name}'s quote has expired` : `Quote from ${name}`,
           expired
             ? `For ${r.title}. Ask ${name} to renew it before you accept.`
-            : `For ${r.title}: ${formatMoney(money(proposal.totalMinor, proposal.currency))}. Review it before you accept.`,
+            : `For ${r.title}: ${formatAmount(proposal.totalMinor, proposal.currency)}. Review it before you accept.`,
           "Review quote",
           expired ? "warning" : "info",
         );
@@ -110,7 +111,7 @@ export function clientAttention(
         lastNotReceived ? `${name} hasn't received your payment` : "Commitment payment due",
         lastNotReceived
           ? `For ${r.title}. Check the details and send it again, or contact ${name}.`
-          : `${formatMoney(money(due > 0n ? due : 0n, r.snapshot.service.currency))} for ${r.title}, paid directly to ${name}.`,
+          : `${formatAmount(due > 0n ? due : 0n, r.snapshot.service.currency)} for ${r.title}, paid directly to ${name}.`,
         "See payment details",
         lastNotReceived ? "warning" : "info",
       );

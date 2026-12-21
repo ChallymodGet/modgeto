@@ -11,6 +11,21 @@ import {
 } from "@/lib/domain";
 import type { Turnaround, TurnaroundUnit } from "@/types";
 
+/** Choices for currency pickers. */
+export const CURRENCY_OPTIONS: readonly { value: Currency; label: string }[] = [
+  { value: "NGN", label: "Nigerian naira (₦)" },
+  { value: "USD", label: "US dollar ($)" },
+  { value: "GBP", label: "British pound (£)" },
+  { value: "EUR", label: "Euro (€)" },
+];
+
+/** Choices for turnaround-unit pickers. */
+export const TURNAROUND_UNIT_OPTIONS: readonly { value: TurnaroundUnit; label: string }[] = [
+  { value: "BUSINESS_DAYS", label: "Business days" },
+  { value: "CALENDAR_DAYS", label: "Calendar days" },
+  { value: "WEEKS", label: "Weeks" },
+];
+
 const UNIT_WORDS: Record<TurnaroundUnit, [string, string]> = {
   BUSINESS_DAYS: ["business day", "business days"],
   CALENDAR_DAYS: ["day", "days"],
@@ -52,13 +67,33 @@ export function formatModifier(modifier: Modifier | null, currency: Currency): s
   if (modifier.kind === "PERCENT")
     return modifier.bps === 0 ? "Included" : `+${formatPercent(modifier.bps)}`;
   if (modifier.amountMinor === 0n) return "Included";
-  return formatMoney(money(modifier.amountMinor, currency), { signed: true });
+  return formatSignedAmount(modifier.amountMinor, currency);
+}
+
+/** An amount in minor units: "₦80,000". Pass `{ signed: true }` for "+₦80,000" / "−₦20,000". */
+export function formatAmount(
+  amountMinor: bigint,
+  currency: Currency,
+  options?: Parameters<typeof formatMoney>[1],
+): string {
+  return formatMoney(money(amountMinor, currency), options);
 }
 
 /** A signed amount in minor units: "+₦80,000", "−₦20,000". */
 export function formatSignedAmount(amountMinor: bigint, currency: Currency): string {
-  return formatMoney(money(amountMinor, currency), { signed: true });
+  return formatAmount(amountMinor, currency, { signed: true });
 }
+
+/** "1 Service", "3 Services". */
+export function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/** "Service" or "Services" for a count. */
+export const serviceWord = (n: number) => (n === 1 ? "Service" : "Services");
+
+/** "1 Service", "5 Services". */
+export const servicesCount = (n: number) => plural(n, "Service", "Services");
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const DATE_TIME = new Intl.DateTimeFormat("en-GB", {

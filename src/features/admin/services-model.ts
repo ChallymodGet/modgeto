@@ -3,6 +3,7 @@
  * Pure, so Phase 8 Server Actions run the same rules. Admins inspect and
  * moderate Services; they never edit a Creative's Service (docs/04 §28).
  */
+import { matchesQuery } from "@/lib/collections";
 import { type Result, err, ok, transitionModeration } from "@/lib/domain";
 import type { AuditEvent, Service, ServiceCategory } from "@/types";
 
@@ -14,12 +15,6 @@ export const SERVICE_GROUP_LABELS: Record<ServiceGroup, string> = {
   ALL: "All",
   PUBLISHED: "Published",
   DISABLED: "Platform disabled",
-};
-
-export const SERVICE_GROUP_SLUGS: Record<ServiceGroup, string> = {
-  ALL: "all",
-  PUBLISHED: "published",
-  DISABLED: "disabled",
 };
 
 export function inServiceGroup(s: Service, group: ServiceGroup): boolean {
@@ -38,11 +33,7 @@ export function searchServices(
   query: string,
   creativeName: (s: Service) => string,
 ) {
-  const q = query.trim().toLowerCase();
-  if (!q) return list;
-  return list.filter(
-    (s) => s.name.toLowerCase().includes(q) || creativeName(s).toLowerCase().includes(q),
-  );
+  return list.filter((s) => matchesQuery(query, [s.name, creativeName(s)]));
 }
 
 export const PRICING_MODE_WORDS: Record<Service["pricingMode"], string> = {

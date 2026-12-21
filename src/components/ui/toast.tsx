@@ -42,4 +42,13 @@ function Toaster() {
   );
 }
 
-export { Toaster, toast };
+/** The one wording for a save the browser or server refused. */
+const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
+
+/** Confirms a save, or shows the standard failure message when `ok` is false. */
+function toastSaved(ok: boolean, message: string) {
+  if (ok) toast.success(message);
+  else toast.error(SAVE_FAILED);
+}
+
+export { SAVE_FAILED, Toaster, toast, toastSaved };

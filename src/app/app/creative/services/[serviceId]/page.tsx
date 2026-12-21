@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton, ResolveParams } from "@/components/layout/route-helpers";
-import { getViewer } from "@/features/auth/viewer";
+import { getCreativeViewer } from "@/features/auth/viewer";
 import { repositories } from "@/features/data";
 import { ServiceBuilder } from "@/features/services/service-builder";
 import { isLocalId } from "@/features/services/builder-model";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Service Builder" };
 
 async function Builder({ serviceId }: { serviceId: string }) {
-  const creative = (await getViewer()).creative!;
+  const creative = (await getCreativeViewer()).creative;
   const [base, creativeServices, categories, paymentMethods, subscription] = await Promise.all([
     isLocalId(serviceId) ? null : repositories.services.getById(serviceId),
     repositories.services.listByCreative(creative.userId),
@@ -30,7 +31,7 @@ async function Builder({ serviceId }: { serviceId: string }) {
       categories={categories}
       paymentMethods={paymentMethods}
       subscription={subscription}
-      siteUrl={process.env.SITE_URL ?? "https://modgeto.vercel.app"}
+      siteUrl={SITE_URL}
     />
   );
 }

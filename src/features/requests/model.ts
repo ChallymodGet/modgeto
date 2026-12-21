@@ -32,6 +32,20 @@ export function requestView(
   };
 }
 
+/**
+ * Where the Request's terms acceptance stands. The submission acknowledgement
+ * counts as final acceptance when nothing changed since (CLAUDE.md §4), so
+ * `acceptedAt` falls back to it only once final terms are marked accepted.
+ */
+export function termsAcceptanceState(detail: Pick<RequestDetail, "request" | "termsAcceptances">) {
+  const finalAcceptance = detail.termsAcceptances.findLast((t) => t.kind === "FINAL");
+  const submissionAck = detail.termsAcceptances.find((t) => t.kind === "SUBMISSION");
+  const acceptedAt =
+    finalAcceptance?.acceptedAt ??
+    (detail.request.finalTermsAccepted ? submissionAck?.acceptedAt : null);
+  return { finalAcceptance, submissionAck, acceptedAt };
+}
+
 export type HistoryEntry = { at: string; text: string };
 
 /**

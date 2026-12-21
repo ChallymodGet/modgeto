@@ -1,6 +1,8 @@
 /** In-memory repositories over the fixtures. Replaced by Supabase in Phase 8. */
 import * as data from "@/lib/fixtures";
 import type { Repositories } from "./index";
+import { isPubliclyVisible } from "@/features/services/model";
+import { byDisplayOrder } from "@/lib/collections";
 
 /** Callers get copies, so a screen can never mutate shared fixture data. */
 const copy = <T>(value: T): T => structuredClone(value);
@@ -46,22 +48,13 @@ export const fixtureRepositories: Repositories = {
 
   services: {
     async listByCreative(creativeId) {
-      return copy(
-        data.services
-          .filter((s) => s.creativeId === creativeId)
-          .sort((a, b) => a.displayOrder - b.displayOrder),
-      );
+      return copy(data.services.filter((s) => s.creativeId === creativeId).sort(byDisplayOrder));
     },
     async listPublicByCreative(creativeId) {
       return copy(
         data.services
-          .filter(
-            (s) =>
-              s.creativeId === creativeId &&
-              (s.lifecycle === "PUBLISHED" || s.lifecycle === "UNAVAILABLE") &&
-              s.moderation === "NORMAL",
-          )
-          .sort((a, b) => a.displayOrder - b.displayOrder),
+          .filter((s) => s.creativeId === creativeId && isPubliclyVisible(s))
+          .sort(byDisplayOrder),
       );
     },
     async getBySlug(creativeId, slug) {
@@ -73,9 +66,7 @@ export const fixtureRepositories: Repositories = {
       return copy(data.services.find((s) => s.id === serviceId) ?? null);
     },
     async listCategories() {
-      return copy(
-        data.categories.filter((c) => c.active).sort((a, b) => a.displayOrder - b.displayOrder),
-      );
+      return copy(data.categories.filter((c) => c.active).sort(byDisplayOrder));
     },
   },
 
@@ -150,7 +141,7 @@ export const fixtureRepositories: Repositories = {
       return copy(data.services);
     },
     async listCategories() {
-      return copy([...data.categories].sort((a, b) => a.displayOrder - b.displayOrder));
+      return copy([...data.categories].sort(byDisplayOrder));
     },
     async listRequests() {
       return copy(requests().sort(newestFirst));

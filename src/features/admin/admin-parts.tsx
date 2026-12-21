@@ -1,10 +1,10 @@
 "use client";
 
-/** Pieces shared by Admin screens: audit lists, fact rows and the reason dialog. */
+/** Pieces shared by Admin screens: record links, audit lists and the reason dialog. */
 import { zodResolver } from "@hookform/resolvers/zod";
 import NextLink from "next/link";
-import type { ReactNode } from "react";
-import { Controller, useForm } from "react-hook-form";
+import type { ComponentProps } from "react";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,26 +17,29 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FormField } from "@/components/ui/form-field";
+import { ControlledField } from "@/components/ui/controlled-field";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { AuditEvent } from "@/types";
 import { auditActionLabel } from "./model";
 
-/** Inline link to another Admin record. */
-export const linkClass =
-  "rounded-sm text-label text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
-
-export function Facts({ rows }: { rows: [string, ReactNode][] }) {
+/**
+ * Inline link to another Admin record. Defaults to label text; pass
+ * `className` for a list title or a caption-sized link.
+ */
+export function AdminLink({
+  className = "text-label text-foreground",
+  ...props
+}: ComponentProps<typeof NextLink>) {
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex min-w-0 flex-col gap-0.5">
-          <dt className="text-caption text-foreground-muted">{k}</dt>
-          <dd className="text-body-sm font-medium wrap-break-word text-foreground">{v}</dd>
-        </div>
-      ))}
-    </dl>
+    <NextLink
+      className={cn(
+        "rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+        className,
+      )}
+      {...props}
+    />
   );
 }
 
@@ -68,12 +71,7 @@ export function AuditList({
       {events.map((e) => (
         <li key={e.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <NextLink
-              href={`/admin/audit/${e.id}`}
-              className="rounded-sm text-label text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
-              {auditActionLabel(e.action)}
-            </NextLink>
+            <AdminLink href={`/admin/audit/${e.id}`}>{auditActionLabel(e.action)}</AdminLink>
             <time dateTime={e.occurredAt} className="text-caption text-foreground-secondary">
               {formatDateTime(e.occurredAt)}
             </time>
@@ -138,20 +136,15 @@ export function ReasonDialog({
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <Controller
+            <ControlledField
               control={form.control}
               name="reason"
-              render={({ field, fieldState }) => (
-                <FormField
-                  label="Reason"
-                  required
-                  description="Recorded in the audit log with your name."
-                  error={fieldState.error?.message}
-                >
-                  <Textarea {...field} rows={3} maxLength={500} />
-                </FormField>
-              )}
-            />
+              label="Reason"
+              required
+              description="Recorded in the audit log with your name."
+            >
+              {(field) => <Textarea {...field} rows={3} maxLength={500} />}
+            </ControlledField>
           </DialogBody>
           <DialogFooter>
             <DialogClose render={<Button variant="secondary">Cancel</Button>} />

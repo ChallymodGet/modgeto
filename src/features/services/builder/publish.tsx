@@ -15,6 +15,7 @@ import {
   PackageSelector,
   QuantityControl,
 } from "@/components/service/configuration";
+import { Panel } from "@/components/layout/page";
 import { Button, ButtonLink } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,15 +26,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { PriceSummary } from "@/features/requests/price-summary";
 import { initialSelection } from "@/features/requests/configuration-steps";
 import {
@@ -44,11 +36,11 @@ import {
 } from "@/lib/domain";
 import type { SectionProgress } from "@/components/ui/section-navigation";
 import type { CreativeProfile, Service } from "@/types";
-import { BriefPreview } from "./brief-builder";
-import { BuilderBlock } from "./builder-fields";
-import { SECTION_META } from "./builder-model";
-import { serviceCommitmentBps } from "./model";
-import { ServiceDetail } from "./service-detail";
+import { SECTION_META } from "../builder-model";
+import { serviceCommitmentBps } from "../model";
+import { ServiceDetail } from "../service-detail";
+import { BriefPreview } from "./brief";
+import { BuilderSheet } from "./preview-sheet";
 
 type Preview = "page" | "configuration" | "brief" | null;
 
@@ -76,83 +68,72 @@ function ConfigurationPreview({
     service.deliveryOptions.length < 2;
 
   return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent size="lg">
-        <SheetHeader>
-          <SheetTitle>Configuration preview</SheetTitle>
-          <SheetDescription>
-            The choices Clients make, with the live price. Nothing is saved.
-          </SheetDescription>
-        </SheetHeader>
-        <SheetBody className="flex flex-col gap-8">
-          {nothingToChoose && (
-            <p className="text-body-sm text-foreground-secondary">
-              There&apos;s nothing to choose: Clients go straight to the Brief.
-            </p>
-          )}
-          {service.pricingMode === "PACKAGE" && service.packages.length > 0 && (
-            <PackageSelector
-              packages={service.packages}
-              deliverables={service.deliverables}
-              currency={service.currency}
-              value={selection.packageId ?? null}
-              onValueChange={(packageId) => setSelection((s) => ({ ...s, packageId }))}
-            />
-          )}
-          {service.quantityRules.map((rule) => (
-            <QuantityControl
-              key={rule.id}
-              rule={rule}
-              currency={service.currency}
-              value={selection.quantities?.[rule.id] ?? rule.defaultQuantity}
-              onValueChange={(q) =>
-                setSelection((s) => ({ ...s, quantities: { ...s.quantities, [rule.id]: q } }))
-              }
-            />
-          ))}
-          {addOns.length > 0 && (
-            <AddOnSelector
-              addOns={addOns}
-              currency={service.currency}
-              value={{ ...selection.addOns }}
-              onValueChange={(value) => setSelection((s) => ({ ...s, addOns: value }))}
-            />
-          )}
-          {service.optionGroups.map((group) => (
-            <OptionGroup
-              key={group.id}
-              group={group}
-              currency={service.currency}
-              value={selection.options?.[group.id] ?? []}
-              onValueChange={(ids) =>
-                setSelection((s) => ({ ...s, options: { ...s.options, [group.id]: ids } }))
-              }
-            />
-          ))}
-          {service.deliveryOptions.length > 1 && (
-            <DeliveryOptionSelector
-              options={service.deliveryOptions}
-              currency={service.currency}
-              value={selection.deliveryOptionId ?? null}
-              onValueChange={(id) => setSelection((s) => ({ ...s, deliveryOptionId: id }))}
-            />
-          )}
-          <div className="rounded-xl border border-border p-5">
-            <PriceSummary
-              service={service}
-              selection={selection}
-              commitmentBps={serviceCommitmentBps(service, creative)}
-              creativeName={creative.displayName}
-            />
-          </div>
-        </SheetBody>
-        <SheetFooter>
-          <Button variant="secondary" onClick={onClose}>
-            Close preview
-          </Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+    <BuilderSheet
+      title="Configuration preview"
+      description="The choices Clients make, with the live price. Nothing is saved."
+      onClose={onClose}
+    >
+      {nothingToChoose && (
+        <p className="text-body-sm text-foreground-secondary">
+          There&apos;s nothing to choose: Clients go straight to the Brief.
+        </p>
+      )}
+      {service.pricingMode === "PACKAGE" && service.packages.length > 0 && (
+        <PackageSelector
+          packages={service.packages}
+          deliverables={service.deliverables}
+          currency={service.currency}
+          value={selection.packageId ?? null}
+          onValueChange={(packageId) => setSelection((s) => ({ ...s, packageId }))}
+        />
+      )}
+      {service.quantityRules.map((rule) => (
+        <QuantityControl
+          key={rule.id}
+          rule={rule}
+          currency={service.currency}
+          value={selection.quantities?.[rule.id] ?? rule.defaultQuantity}
+          onValueChange={(q) =>
+            setSelection((s) => ({ ...s, quantities: { ...s.quantities, [rule.id]: q } }))
+          }
+        />
+      ))}
+      {addOns.length > 0 && (
+        <AddOnSelector
+          addOns={addOns}
+          currency={service.currency}
+          value={{ ...selection.addOns }}
+          onValueChange={(value) => setSelection((s) => ({ ...s, addOns: value }))}
+        />
+      )}
+      {service.optionGroups.map((group) => (
+        <OptionGroup
+          key={group.id}
+          group={group}
+          currency={service.currency}
+          value={selection.options?.[group.id] ?? []}
+          onValueChange={(ids) =>
+            setSelection((s) => ({ ...s, options: { ...s.options, [group.id]: ids } }))
+          }
+        />
+      ))}
+      {service.deliveryOptions.length > 1 && (
+        <DeliveryOptionSelector
+          options={service.deliveryOptions}
+          currency={service.currency}
+          value={selection.deliveryOptionId ?? null}
+          onValueChange={(id) => setSelection((s) => ({ ...s, deliveryOptionId: id }))}
+        />
+      )}
+      <div className="rounded-xl border border-border p-5">
+        <PriceSummary
+          service={service}
+          selection={selection}
+          commitmentBps={serviceCommitmentBps(service, creative)}
+          creativeName={creative.displayName}
+        />
+      </div>
+    </BuilderSheet>
   );
 }
 
@@ -166,34 +147,27 @@ function PagePreview({
   onClose: () => void;
 }) {
   return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent size="lg" className="md:max-w-none">
-        <SheetHeader>
-          <SheetTitle>Service page preview</SheetTitle>
-          <SheetDescription>How the public page will look. Links are not live.</SheetDescription>
-        </SheetHeader>
-        <SheetBody className="bg-background p-0">
-          <div inert>
-            <ServiceDetail
-              creative={creative}
-              service={service}
-              configureHref={null}
-              commitmentBps={serviceCommitmentBps(service, creative)}
-              preview
-            />
-          </div>
-        </SheetBody>
-        <SheetFooter>
-          <Button variant="secondary" onClick={onClose}>
-            Close preview
-          </Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+    <BuilderSheet
+      title="Service page preview"
+      description="How the public page will look. Links are not live."
+      onClose={onClose}
+      className="md:max-w-none"
+      bodyClassName="bg-background p-0"
+    >
+      <div inert>
+        <ServiceDetail
+          creative={creative}
+          service={service}
+          configureHref={null}
+          commitmentBps={serviceCommitmentBps(service, creative)}
+          preview
+        />
+      </div>
+    </BuilderSheet>
   );
 }
 
-export type PublishActions = {
+type PublishActions = {
   publish: () => void;
   publishChanges: () => void;
   discardChanges: () => void;
@@ -262,7 +236,7 @@ export function PublishSection({
   return (
     <>
       {/* The action that fits the Service's state */}
-      <BuilderBlock title={live ? "Changes" : "Publish"}>
+      <Panel title={live ? "Changes" : "Publish"}>
         {disabled ? (
           <p className="text-body-sm text-foreground-secondary">
             Modgeto has disabled this Service, so it can&apos;t be published. Check your email for
@@ -337,7 +311,7 @@ export function PublishSection({
             </Button>
           </>
         )}
-      </BuilderBlock>
+      </Panel>
 
       {/* Readiness checklist (docs/06 §58) */}
       <section
@@ -400,7 +374,7 @@ export function PublishSection({
       </section>
 
       {/* Previews (SRV-006) */}
-      <BuilderBlock
+      <Panel
         title="Preview"
         description={
           service.brief.sections.length > 0
@@ -424,7 +398,7 @@ export function PublishSection({
             </Button>
           )}
         </div>
-      </BuilderBlock>
+      </Panel>
 
       {preview === "page" && (
         <PagePreview service={service} creative={creative} onClose={() => setPreview(null)} />

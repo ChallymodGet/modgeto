@@ -25,11 +25,14 @@ export async function loadUserRows(): Promise<UserRow[]> {
 }
 
 /** Everyone's display name for audit and record views: Creative name if they have one. */
-export async function loadNames(): Promise<Record<string, string>> {
-  const rows = await loadUserRows();
+function namesOf(rows: UserRow[]): Record<string, string> {
   return Object.fromEntries(
     rows.map((r) => [r.user.id, r.creative?.displayName ?? r.user.fullName]),
   );
+}
+
+async function loadNames(): Promise<Record<string, string>> {
+  return namesOf(await loadUserRows());
 }
 
 export async function loadOverview() {
@@ -49,9 +52,7 @@ export async function loadOverview() {
     activeProjects: projects.filter((p) => p.status === "ACTIVE").length,
     subscriptions,
     audit,
-    names: Object.fromEntries(
-      rows.map((r) => [r.user.id, r.creative?.displayName ?? r.user.fullName]),
-    ),
+    names: namesOf(rows),
   };
 }
 

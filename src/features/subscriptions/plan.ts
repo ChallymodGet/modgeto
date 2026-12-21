@@ -200,7 +200,7 @@ export function confirmPayment({
 }
 
 /** Schedules a smaller capacity for the end of the period (D-015). */
-export function scheduleDowngrade({
+export function schedulePlanDowngrade({
   subscription,
   plan,
   now,

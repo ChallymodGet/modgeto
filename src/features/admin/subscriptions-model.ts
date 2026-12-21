@@ -4,6 +4,7 @@
  * subscription billing only; never mixed with Client Project payments.
  * Everything here is read-only in V1.
  */
+import { matchesQuery } from "@/lib/collections";
 import { MAX_CAPACITY, MIN_CAPACITY, type Market } from "@/lib/domain";
 import type {
   BillingEventType,
@@ -30,28 +31,12 @@ export const SUBSCRIPTION_GROUP_LABELS: Record<SubscriptionGroup, string> = {
   EXPIRED: "Expired",
 };
 
-export const SUBSCRIPTION_GROUP_SLUGS: Record<SubscriptionGroup, string> = {
-  ALL: "all",
-  ACTIVE: "active",
-  PAST_DUE: "past-due",
-  EXPIRED: "expired",
-};
-
 export function inSubscriptionGroup(s: Pick<Subscription, "status">, g: SubscriptionGroup) {
   return g === "ALL" || s.status === g;
 }
 
 export function searchSubscriptions(rows: SubscriptionRow[], query: string): SubscriptionRow[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return rows;
-  return rows.filter((r) =>
-    [r.name, r.username, r.email].some((v) => v?.toLowerCase().includes(q)),
-  );
-}
-
-/** "1 Service", "5 Services". */
-export function servicesCount(n: number): string {
-  return `${n} ${n === 1 ? "Service" : "Services"}`;
+  return rows.filter((r) => matchesQuery(query, [r.name, r.username, r.email]));
 }
 
 export const MARKET_WORDS: Record<Market, string> = {
@@ -76,13 +61,6 @@ export const BILLING_GROUP_LABELS: Record<BillingGroup, string> = {
   PAYMENTS: "Payments",
   FAILED: "Failed payments",
   CHANGES: "Changes",
-};
-
-export const BILLING_GROUP_SLUGS: Record<BillingGroup, string> = {
-  ALL: "all",
-  PAYMENTS: "payments",
-  FAILED: "failed",
-  CHANGES: "changes",
 };
 
 export function inBillingGroup(e: Pick<SubscriptionBillingEvent, "type">, g: BillingGroup) {

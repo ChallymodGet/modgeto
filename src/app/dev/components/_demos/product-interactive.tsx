@@ -35,6 +35,7 @@ import type {
   TermsSnapshot,
 } from "@/types";
 import { Specimen } from "./section";
+import type { Participant } from "@/lib/domain";
 
 // ------------------------------------------------------------------ Configuration
 
@@ -234,7 +235,7 @@ export function NegotiationDemo({
   terms,
 }: {
   responses: RequestResponse[];
-  names: Record<"CREATIVE" | "CLIENT", string>;
+  names: Record<Participant, string>;
   terms: TermsSnapshot;
 }) {
   const [thread, setThread] = useState(responses);

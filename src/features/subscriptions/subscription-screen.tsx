@@ -18,6 +18,7 @@ import {
   SubscriptionStatus,
 } from "@/components/subscription/subscription";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import {
   Dialog,
   DialogBody,
@@ -39,11 +40,11 @@ import {
   consumesCapacity,
   formatMoney,
   graceEndsAt,
-  money,
   usedCapacity,
   validateKeepChoice,
 } from "@/lib/domain";
-import { formatDate } from "@/lib/format";
+import { formatAmount, formatDate, serviceWord, servicesCount } from "@/lib/format";
+import { newId } from "@/lib/id";
 import type {
   BillingEventType,
   CreativeProfile,
@@ -58,14 +59,9 @@ import {
   confirmPayment,
   currentCapacity,
   planChange,
-  scheduleDowngrade,
+  schedulePlanDowngrade,
 } from "./plan";
-import {
-  addEvent,
-  patchStore,
-  useBillingEvents,
-  useSubscriptionState,
-} from "./simulated-subscription";
+import { addEvent, useBillingEvents, useSubscriptionState } from "./simulated-subscription";
 
 const EVENT_LABEL: Record<BillingEventType, string> = {
   SUBSCRIPTION_CREATED: "Subscription started",
@@ -79,7 +75,6 @@ const EVENT_LABEL: Record<BillingEventType, string> = {
 
 /** How long the simulated Paystack webhook takes to confirm. */
 const SIMULATED_CONFIRMATION_MS = 2500;
-const newId = (p: string) => `${p}-${crypto.randomUUID().slice(0, 8)}`;
 
 export function SubscriptionScreen({
   creative: baseCreative,
@@ -169,7 +164,7 @@ export function SubscriptionScreen({
         const s = services.find((x) => x.id === id);
         if (s) saveService(serviceStoreRef, { ...s, lifecycle: "PUBLISHED", updatedAt: now });
       }
-      patchStore(store, { subscription: result.subscription, pending: undefined });
+      store.patch({ subscription: result.subscription, pending: undefined });
       addEvent(store, result.event);
       setJustConfirmed(true);
       toast.success(
@@ -189,7 +184,7 @@ export function SubscriptionScreen({
   const startCheckout = () => {
     if (plan.kind !== "PAY") return;
     // Browser return alone never activates capacity: record it as pending.
-    const ok = patchStore(store, {
+    const ok = store.patch({
       pending: {
         plan,
         reference: `ref_${crypto.randomUUID().slice(0, 12)}`,
@@ -203,8 +198,8 @@ export function SubscriptionScreen({
   const schedule = () => {
     if (plan.kind !== "DOWNGRADE" || !subscription || keepProblem) return;
     const now = new Date().toISOString();
-    const result = scheduleDowngrade({ subscription, plan, now, newId });
-    patchStore(store, {
+    const result = schedulePlanDowngrade({ subscription, plan, now, newId });
+    store.patch({
       subscription: result.subscription,
       scheduledKeep: plan.needsAllocation ? keepIds : undefined,
     });
@@ -218,7 +213,7 @@ export function SubscriptionScreen({
 
   const keepCurrent = () => {
     if (!subscription) return;
-    patchStore(store, {
+    store.patch({
       subscription: cancelScheduledChange(subscription, new Date().toISOString()),
       scheduledKeep: undefined,
     });
@@ -259,15 +254,18 @@ export function SubscriptionScreen({
         )}
 
         {justConfirmed && returnTo && !pending && (
-          <div className="flex flex-col gap-3 rounded-xl border border-success-border bg-success-subtle p-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-body-sm text-foreground">
-              Capacity added. You can publish your Service now.
-            </p>
-            <ButtonLink href={returnTo} size="sm">
-              <ArrowLeft aria-hidden="true" />
-              Back to your Service
-            </ButtonLink>
-          </div>
+          <Callout
+            tone="success"
+            className="text-foreground"
+            action={
+              <ButtonLink href={returnTo} size="sm">
+                <ArrowLeft aria-hidden="true" />
+                Back to your Service
+              </ButtonLink>
+            }
+          >
+            <p>Capacity added. You can publish your Service now.</p>
+          </Callout>
         )}
 
         {/* Overview (docs/06 §69) */}
@@ -321,7 +319,7 @@ export function SubscriptionScreen({
           id="change"
           headingLevel="h2"
           title="Change capacity"
-          description={`You currently have ${used} active ${used === 1 ? "Service" : "Services"}. Choose how many Services you want to keep active.`}
+          description={`You currently have ${used} active ${serviceWord(used)}. Choose how many Services you want to keep active.`}
         >
           {!subscription?.market && (
             <FormFieldset
@@ -500,14 +498,13 @@ export function SubscriptionScreen({
                       {EVENT_LABEL[e.type]}
                     </span>
                     <span className="text-caption text-foreground-secondary">
-                      {formatDate(e.occurredAt)} · {e.publishedServiceLimit}{" "}
-                      {e.publishedServiceLimit === 1 ? "Service" : "Services"}
+                      {formatDate(e.occurredAt)} · {servicesCount(e.publishedServiceLimit)}
                       {e.paystackReference ? ` · Ref ${e.paystackReference}` : ""}
                     </span>
                   </div>
                   {e.amountMinor !== null && currency && (
                     <span className="text-body-sm font-medium text-foreground tabular-nums">
-                      {formatMoney(money(e.amountMinor, currency))}
+                      {formatAmount(e.amountMinor, currency)}
                     </span>
                   )}
                 </li>

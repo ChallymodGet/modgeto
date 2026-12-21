@@ -6,11 +6,11 @@
  * profile. Saves are SIMULATED in this browser until Phase 9.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { Panel } from "@/components/layout/page";
-import { FormField } from "@/components/ui/form-field";
+import { ControlledField } from "@/components/ui/controlled-field";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/components/ui/toast";
+import { toastSaved } from "@/components/ui/toast";
 import { SaveRow } from "@/features/creative-profile/profile-fields";
 import { accountNameSchema } from "@/lib/schemas";
 import { useMounted } from "@/lib/use-mounted";
@@ -57,19 +57,12 @@ function NameForm({ initial, onSave }: { initial: string; onSave: (name: string)
       noValidate
       className="flex max-w-md flex-col gap-5"
       onSubmit={form.handleSubmit((v) => {
-        if (onSave(v.fullName)) toast.success("Name saved.");
-        else toast.error("Couldn't save. Check your connection and try again.");
+        toastSaved(onSave(v.fullName), "Name saved.");
       })}
     >
-      <Controller
-        control={form.control}
-        name="fullName"
-        render={({ field, fieldState }) => (
-          <FormField label="Full name" required error={fieldState.error?.message}>
-            <Input {...field} autoComplete="name" maxLength={100} />
-          </FormField>
-        )}
-      />
+      <ControlledField control={form.control} name="fullName" label="Full name" required>
+        {(field) => <Input {...field} autoComplete="name" maxLength={100} />}
+      </ControlledField>
       <SaveRow dirty={form.formState.isDirty}>Save name</SaveRow>
     </form>
   );

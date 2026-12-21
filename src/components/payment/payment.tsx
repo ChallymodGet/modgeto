@@ -8,7 +8,7 @@
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, CircleAlert, CircleCheck, Copy, Landmark, ShieldCheck, Undo2 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { MoneyDisplay } from "@/components/service/price";
 import { Button } from "@/components/ui/button";
@@ -19,8 +19,8 @@ import { SelectionCard, SelectionCardGroup } from "@/components/ui/selection-car
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { type Currency, formatMoney, money } from "@/lib/domain";
-import { formatDate } from "@/lib/format";
+import { type Currency, type Participant } from "@/lib/domain";
+import { formatDate, formatAmount } from "@/lib/format";
 import {
   notReceivedSchema,
   paymentConfirmationSchema,
@@ -34,22 +34,27 @@ import type {
   PaymentMethod,
 } from "@/types";
 
-const fmt = (amountMinor: bigint, currency: Currency) => formatMoney(money(amountMinor, currency));
-
-/** The one sentence every payment surface carries. */
+/**
+ * The one sentence every payment surface carries. `children` replaces the
+ * default wording where a surface needs its own; it must still say Modgeto
+ * does not collect Client Project payments (CLAUDE.md §12).
+ */
 export function ExternalPaymentNote({
   className,
   audience = "CLIENT",
+  children,
 }: {
   className?: string;
-  audience?: "CLIENT" | "CREATIVE";
+  audience?: Participant;
+  children?: ReactNode;
 }) {
   return (
     <p className={cn("flex items-start gap-2 text-body-sm text-foreground-secondary", className)}>
       <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-foreground-muted" />
-      {audience === "CLIENT"
-        ? "Modgeto does not collect Client Project payments. You pay the Creative directly."
-        : "Modgeto does not collect Client Project payments. Clients pay you directly."}
+      {children ??
+        (audience === "CLIENT"
+          ? "Modgeto does not collect Client Project payments. You pay the Creative directly."
+          : "Modgeto does not collect Client Project payments. Clients pay you directly.")}
     </p>
   );
 }
@@ -296,7 +301,7 @@ export function PaymentConfirmationForm({
         <div className="flex flex-col gap-0.5">
           <dt className="text-caption text-foreground-secondary">Declared</dt>
           <dd className="font-semibold text-foreground tabular-nums">
-            {fmt(declaration.declaredAmountMinor, currency)}
+            {formatAmount(declaration.declaredAmountMinor, currency)}
           </dd>
         </div>
         <div className="flex flex-col gap-0.5">
@@ -450,7 +455,7 @@ export function PaymentRecord({
                 )}
               </div>
               <p className="text-body-sm font-medium text-foreground tabular-nums">
-                {fmt(e.item.declaredAmountMinor, e.item.currency)} declared
+                {formatAmount(e.item.declaredAmountMinor, e.item.currency)} declared
               </p>
             </>
           )}
@@ -463,7 +468,7 @@ export function PaymentRecord({
                 </p>
               </div>
               <p className="text-body-sm font-medium text-foreground tabular-nums">
-                {fmt(e.item.confirmedAmountMinor, e.item.currency)} received
+                {formatAmount(e.item.confirmedAmountMinor, e.item.currency)} received
               </p>
             </>
           )}
@@ -477,7 +482,7 @@ export function PaymentRecord({
                 <p className="text-body-sm text-foreground-secondary">{e.item.reason}</p>
               </div>
               <p className="text-body-sm font-medium text-foreground tabular-nums">
-                {formatMoney(money(e.item.amountMinor, e.item.currency), { signed: true })}
+                {formatAmount(e.item.amountMinor, e.item.currency, { signed: true })}
               </p>
             </>
           )}
@@ -511,8 +516,11 @@ export function CommitmentProgress({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-body-sm text-foreground">
-          <span className="font-semibold tabular-nums">{fmt(confirmedMinor, currency)}</span> of{" "}
-          <span className="tabular-nums">{fmt(requiredMinor, currency)}</span> commitment confirmed
+          <span className="font-semibold tabular-nums">
+            {formatAmount(confirmedMinor, currency)}
+          </span>{" "}
+          of <span className="tabular-nums">{formatAmount(requiredMinor, currency)}</span>{" "}
+          commitment confirmed
         </p>
         <p
           className={cn(
@@ -520,7 +528,7 @@ export function CommitmentProgress({
             met ? "font-medium text-success-text" : "text-foreground-secondary",
           )}
         >
-          {met ? "Commitment met" : `${fmt(remaining, currency)} to go`}
+          {met ? "Commitment met" : `${formatAmount(remaining, currency)} to go`}
         </p>
       </div>
       <div
@@ -529,7 +537,7 @@ export function CommitmentProgress({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={clamped}
-        aria-valuetext={`${fmt(confirmedMinor, currency)} of ${fmt(requiredMinor, currency)}`}
+        aria-valuetext={`${formatAmount(confirmedMinor, currency)} of ${formatAmount(requiredMinor, currency)}`}
         className="h-2 overflow-hidden rounded-full bg-surface-subtle"
       >
         <div

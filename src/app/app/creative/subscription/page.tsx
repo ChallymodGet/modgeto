@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/layout/route-helpers";
-import { getViewer } from "@/features/auth/viewer";
+import { getCreativeViewer } from "@/features/auth/viewer";
 import { safeNext } from "@/features/auth/policy";
 import { repositories } from "@/features/data";
 import { SubscriptionScreen } from "@/features/subscriptions/subscription-screen";
@@ -13,7 +13,7 @@ async function Subscription({
 }: {
   searchParams: PageProps<"/app/creative/subscription">["searchParams"];
 }) {
-  const creative = (await getViewer()).creative!;
+  const creative = (await getCreativeViewer()).creative;
   const params = await searchParams;
   const raw = typeof params.returnTo === "string" ? params.returnTo : null;
   // Same-site only (security review M1); anything else is dropped.

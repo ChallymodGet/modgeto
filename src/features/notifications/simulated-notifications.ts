@@ -20,11 +20,7 @@ const EMPTY: Store = {};
 const store = createLocalStore<Store>("mg-sim-notifications");
 
 /** Repository notifications plus ones created here, with read state applied, newest first. */
-export function mergeNotifications(
-  base: Notification[],
-  value: Store,
-  userId: string,
-): Notification[] {
+function mergeNotifications(base: Notification[], value: Store, userId: string): Notification[] {
   const created = (value.created ?? []).filter(
     (n) => n.userId === userId && !base.some((b) => b.id === n.id),
   );

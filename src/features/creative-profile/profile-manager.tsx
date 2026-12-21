@@ -24,16 +24,9 @@ import { z } from "zod";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
 import { Avatar } from "@/components/ui/avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { FormField } from "@/components/ui/form-field";
+import { ControlledField } from "@/components/ui/controlled-field";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Sheet,
   SheetBody,
@@ -44,9 +37,16 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/components/ui/toast";
-import { creativeLinkSchema, creativeProfileSchema } from "@/lib/schemas";
-import { optionalText } from "@/lib/schemas/common";
+import { TextLink } from "@/components/ui/text-link";
+import { toastSaved } from "@/components/ui/toast";
+import { byDisplayOrder } from "@/lib/collections";
+import {
+  availabilitySchema,
+  creativeLinkSchema,
+  creativeProfileSchema,
+  optionalText,
+} from "@/lib/schemas";
+import { displayUrl } from "@/lib/site";
 import type {
   CreativeLinkType,
   CreativeProfile,
@@ -56,14 +56,21 @@ import type {
 } from "@/types";
 import { isPubliclyVisible } from "@/features/services/model";
 import { setOrder, useMergedServices } from "@/features/services/simulated-services";
-import { AvailabilityRadio, DisciplineCheckboxes, LINK_TYPES, SaveRow } from "./profile-fields";
+import {
+  AvailabilityNoteField,
+  AvailabilityRadio,
+  DisciplineCheckboxes,
+  IntroductionField,
+  LinkTypeSelect,
+  LocationField,
+  ProfessionalTitleField,
+  SaveRow,
+} from "./profile-fields";
 import { CreativePublicProfile } from "./public-profile";
 import { ShareLink } from "./share-link";
 import { useMounted } from "@/lib/use-mounted";
 import { useCreativeProfile } from "./simulated-profile";
-
-const saved = (ok: boolean, message: string) =>
-  ok ? toast.success(message) : toast.error("Couldn't save. Check your connection and try again.");
+import { plural } from "@/lib/format";
 
 // ------------------------------------------------------------- public info
 
@@ -112,77 +119,24 @@ function PublicInformation({
           </p>
         </div>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <Controller
-            control={form.control}
-            name="displayName"
-            render={({ field, fieldState }) => (
-              <FormField label="Display name" required error={fieldState.error?.message}>
-                <Input {...field} autoComplete="name" maxLength={60} />
-              </FormField>
-            )}
-          />
-          <Controller
-            control={form.control}
-            name="professionalTitle"
-            render={({ field, fieldState }) => (
-              <FormField
-                label="Professional title"
-                required
-                description="For example: Brand and UI Designer."
-                error={fieldState.error?.message}
-              >
-                <Input {...field} maxLength={80} />
-              </FormField>
-            )}
-          />
+          <ControlledField control={form.control} name="displayName" label="Display name" required>
+            {(field) => <Input {...field} autoComplete="name" maxLength={60} />}
+          </ControlledField>
+          <ProfessionalTitleField control={form.control} name="professionalTitle" maxLength={80} />
         </div>
-        <Controller
-          control={form.control}
-          name="introduction"
-          render={({ field, fieldState }) => (
-            <FormField
-              label="Short introduction"
-              required
-              description="One or two sentences about who you help and how."
-              error={fieldState.error?.message}
-            >
-              <Textarea {...field} rows={3} maxLength={160} showCount />
-            </FormField>
-          )}
-        />
-        <Controller
+        <IntroductionField control={form.control} name="introduction" />
+        <ControlledField
           control={form.control}
           name="about"
-          render={({ field, fieldState }) => (
-            <FormField
-              label="About"
-              optional
-              description="A little more about how you work."
-              error={fieldState.error?.message}
-            >
-              <Textarea {...field} value={field.value ?? ""} rows={4} maxLength={600} showCount />
-            </FormField>
+          label="About"
+          optional
+          description="A little more about how you work."
+        >
+          {(field) => (
+            <Textarea {...field} value={field.value ?? ""} rows={4} maxLength={600} showCount />
           )}
-        />
-        <Controller
-          control={form.control}
-          name="location"
-          render={({ field, fieldState }) => (
-            <FormField
-              label="Location"
-              optional
-              description="City and country."
-              error={fieldState.error?.message}
-            >
-              <Input
-                {...field}
-                value={field.value ?? ""}
-                autoComplete="address-level2"
-                className="sm:max-w-sm"
-              />
-            </FormField>
-          )}
-        />
+        </ControlledField>
+        <LocationField control={form.control} name="location" inputClassName="sm:max-w-sm" />
         <Controller
           control={form.control}
           name="disciplines"
@@ -197,11 +151,6 @@ function PublicInformation({
 }
 
 // ------------------------------------------------------------- availability
-
-const availabilitySchema = z.object({
-  availability: z.enum(["AVAILABLE", "LIMITED", "UNAVAILABLE"]),
-  availabilityNote: optionalText(120),
-});
 
 function AvailabilityPanel({
   creative,
@@ -240,20 +189,7 @@ function AvailabilityPanel({
           )}
         />
         {availability === "LIMITED" && (
-          <Controller
-            control={form.control}
-            name="availabilityNote"
-            render={({ field, fieldState }) => (
-              <FormField
-                label="Note for Clients"
-                optional
-                description="For example: Booking projects that start from December."
-                error={fieldState.error?.message}
-              >
-                <Input {...field} value={field.value ?? ""} maxLength={120} />
-              </FormField>
-            )}
-          />
+          <AvailabilityNoteField control={form.control} name="availabilityNote" />
         )}
         <SaveRow dirty={form.formState.isDirty}>Save availability</SaveRow>
       </form>
@@ -278,7 +214,7 @@ function LinksPanel({
     resolver: zodResolver(linksSchema),
     defaultValues: {
       links: [...creative.links]
-        .sort((a, b) => a.displayOrder - b.displayOrder)
+        .sort(byDisplayOrder)
         .map((l) => ({ type: l.type, url: l.url, label: l.label ?? "" })),
     },
   });
@@ -349,54 +285,32 @@ function LinksPanel({
                 />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
-                <Controller
+                <ControlledField
                   control={form.control}
                   name={`links.${i}.type`}
-                  render={({ field }) => (
-                    <FormField label={`Link ${i + 1} type`}>
-                      <Select
-                        items={LINK_TYPES}
-                        value={field.value}
-                        onValueChange={(v) => field.onChange(v)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {LINK_TYPES.map((t) => (
-                            <SelectItem key={t.value} value={t.value}>
-                              {t.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </FormField>
-                  )}
-                />
-                <Controller
+                  label={`Link ${i + 1} type`}
+                >
+                  {(field) => <LinkTypeSelect value={field.value} onChange={field.onChange} />}
+                </ControlledField>
+                <ControlledField
                   control={form.control}
                   name={`links.${i}.url`}
-                  render={({ field, fieldState }) => (
-                    <FormField label={`Link ${i + 1} address`} error={fieldState.error?.message}>
-                      <Input {...field} type="url" inputMode="url" placeholder="https://" />
-                    </FormField>
+                  label={`Link ${i + 1} address`}
+                >
+                  {(field) => (
+                    <Input {...field} type="url" inputMode="url" placeholder="https://" />
                   )}
-                />
+                </ControlledField>
               </div>
-              <Controller
+              <ControlledField
                 control={form.control}
                 name={`links.${i}.label`}
-                render={({ field, fieldState }) => (
-                  <FormField
-                    label={`Link ${i + 1} label`}
-                    optional
-                    description="Shown instead of the type."
-                    error={fieldState.error?.message}
-                  >
-                    <Input {...field} value={field.value ?? ""} maxLength={40} />
-                  </FormField>
-                )}
-              />
+                label={`Link ${i + 1} label`}
+                optional
+                description="Shown instead of the type."
+              >
+                {(field) => <Input {...field} value={field.value ?? ""} maxLength={40} />}
+              </ControlledField>
             </li>
           ))}
         </ol>
@@ -476,12 +390,7 @@ export function ProfileManager({
       <div className="flex flex-col gap-6">
         <p className="flex flex-wrap items-center gap-x-2 text-body-sm text-foreground-secondary">
           Your link:
-          <NextLink
-            href={`/${creative.username}`}
-            className="font-medium text-primary-text underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            {profileUrl.replace(/^https?:\/\//, "")}
-          </NextLink>
+          <TextLink href={`/${creative.username}`}>{displayUrl(profileUrl)}</TextLink>
         </p>
 
         {!mounted ? (
@@ -495,7 +404,7 @@ export function ProfileManager({
             <PublicInformation
               creative={creative}
               onSave={(v) =>
-                saved(
+                toastSaved(
                   saveProfile({
                     displayName: v.displayName,
                     professionalTitle: v.professionalTitle,
@@ -512,7 +421,7 @@ export function ProfileManager({
             <AvailabilityPanel
               creative={creative}
               onSave={(v) =>
-                saved(
+                toastSaved(
                   saveProfile({
                     availability: v.availability,
                     availabilityNote: v.availability === "LIMITED" ? v.availabilityNote : null,
@@ -527,7 +436,7 @@ export function ProfileManager({
             <LinksPanel
               creative={creative}
               onSave={(v) =>
-                saved(
+                toastSaved(
                   saveProfile({
                     links: v.links.map((l, i) => ({
                       id: `link-${i + 1}`,
@@ -564,7 +473,7 @@ export function ProfileManager({
                     <span className="text-body-sm font-medium text-foreground">{s.name}</span>
                     <span className="flex items-center gap-1.5 text-caption text-foreground-secondary">
                       <ImageIcon aria-hidden="true" className="size-3.5" />
-                      {s.workSamples.length} {s.workSamples.length === 1 ? "sample" : "samples"}:{" "}
+                      {plural(s.workSamples.length, "sample", "samples")}:{" "}
                       {s.workSamples.map((w) => w.title).join(", ")}
                     </span>
                   </div>

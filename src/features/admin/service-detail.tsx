@@ -8,16 +8,17 @@
  * kept and shown separately (docs/03 §14).
  */
 import { ExternalLink, RotateCcw, ShieldOff } from "lucide-react";
-import NextLink from "next/link";
 import { useState } from "react";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { FactList } from "@/components/ui/fact-list";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { toast } from "@/components/ui/toast";
+import { SAVE_FAILED, toast } from "@/components/ui/toast";
 import { creativeRequestLabel, serviceStatusLabel } from "@/lib/domain";
+import { newId } from "@/lib/id";
 import { formatDate } from "@/lib/format";
 import type { AuditEvent, CreativeProfile, Request, Service, ServiceCategory } from "@/types";
-import { AuditList, Facts, ReasonDialog, linkClass } from "./admin-parts";
+import { AdminLink, AuditList, ReasonDialog } from "./admin-parts";
 import { PRICING_MODE_WORDS, applyModerationCommand } from "./services-model";
 import {
   saveModerationResult,
@@ -59,7 +60,7 @@ export function AdminServiceDetail(props: {
       {
         adminId: props.adminId,
         now: new Date().toISOString(),
-        newId: () => `ae-${crypto.randomUUID().slice(0, 8)}`,
+        newId: () => newId("ae"),
       },
     );
     if (!result.ok) {
@@ -67,7 +68,7 @@ export function AdminServiceDetail(props: {
       return false;
     }
     if (!saveModerationResult(result.value)) {
-      toast.error("Couldn't save. Check your connection and try again.");
+      toast.error(SAVE_FAILED);
       return false;
     }
     setDialog(null);
@@ -115,7 +116,7 @@ export function AdminServiceDetail(props: {
 
       <div className="flex flex-col gap-6">
         <Panel id="status" headingLevel="h2" title="Status">
-          <Facts
+          <FactList
             rows={[
               ["Creative's setting", LIFECYCLE_WORDS[service.lifecycle]],
               ["Platform", disabled ? "Disabled by the platform" : "No restriction"],
@@ -135,13 +136,13 @@ export function AdminServiceDetail(props: {
         </Panel>
 
         <Panel id="overview" headingLevel="h2" title="Overview">
-          <Facts
+          <FactList
             rows={[
               [
                 "Creative",
-                <NextLink key="c" href={`/admin/users/${service.creativeId}`} className={linkClass}>
+                <AdminLink key="c" href={`/admin/users/${service.creativeId}`}>
                   {creativeName}
-                </NextLink>,
+                </AdminLink>,
               ],
               ["Category", categories.find((c) => c.id === service.categoryId)?.name ?? "None"],
               ["Pricing", PRICING_MODE_WORDS[service.pricingMode]],
@@ -187,9 +188,9 @@ export function AdminServiceDetail(props: {
             <ul className="flex flex-col divide-y divide-border">
               {props.requests.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <NextLink href={`/admin/requests/${r.id}`} className={linkClass}>
+                  <AdminLink href={`/admin/requests/${r.id}`}>
                     {r.title} · {r.reference}
-                  </NextLink>
+                  </AdminLink>
                   <StatusBadge
                     status={creativeRequestLabel({
                       status: r.status,

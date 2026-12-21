@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/layout/route-helpers";
-import { getViewer } from "@/features/auth/viewer";
+import { getCreativeViewer } from "@/features/auth/viewer";
 import { CreativeDashboard } from "@/features/creative-profile/creative-dashboard";
 import { repositories } from "@/features/data";
+import { loadParticipantNames, loadRequestDetails } from "@/features/data/load-helpers";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 async function Dashboard() {
-  const viewer = await getViewer();
-  const creative = viewer.creative!;
+  const viewer = await getCreativeViewer();
+  const creative = viewer.creative;
   const [requests, services, projects, subscription, paymentMethods] = await Promise.all([
     repositories.requests.listForCreative(creative.userId),
     repositories.services.listByCreative(creative.userId),
@@ -17,19 +19,13 @@ async function Dashboard() {
     repositories.subscriptions.getForCreative(creative.userId),
     repositories.creatives.listPaymentMethods(creative.userId),
   ]);
-  const details = (
-    await Promise.all(requests.map((r) => repositories.requests.getDetail(r.id)))
-  ).filter((d): d is NonNullable<typeof d> => d !== null);
-  const clientIds = [
-    ...new Set([...requests.map((r) => r.clientId), ...projects.map((p) => p.clientId)]),
-  ];
-  const clientNames = Object.fromEntries(
-    await Promise.all(
-      clientIds.map(
-        async (id) => [id, (await repositories.users.getById(id))?.fullName ?? "Client"] as const,
-      ),
-    ),
-  );
+  const [details, clientNames] = await Promise.all([
+    loadRequestDetails(requests),
+    loadParticipantNames("CLIENT", [
+      ...requests.map((r) => r.clientId),
+      ...projects.map((p) => p.clientId),
+    ]),
+  ]);
 
   return (
     <CreativeDashboard
@@ -40,7 +36,7 @@ async function Dashboard() {
       subscription={subscription}
       paymentMethods={paymentMethods}
       clientNames={clientNames}
-      siteUrl={process.env.SITE_URL ?? "https://modgeto.vercel.app"}
+      siteUrl={SITE_URL}
     />
   );
 }

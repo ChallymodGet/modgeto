@@ -22,15 +22,15 @@ import { Controller, useForm } from "react-hook-form";
 import { BriefAnswers } from "@/components/brief/brief-answers";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
 import {
-  CommitmentProgress,
   ExternalPaymentNote,
   PaymentConfirmationForm,
   PaymentRecord,
 } from "@/components/payment/payment";
+import { DetailLayout } from "@/components/request/detail-layout";
 import { ClarificationPanel, TermsPanel } from "@/components/request/negotiation";
-import { ProposalCard } from "@/components/request/proposals";
-import { RequestStatus, requestLabel } from "@/components/request/request-status";
-import { RequestPrice, RequestSummary, ScopeSummary } from "@/components/request/request-summaries";
+import { PreviousProposals, ProposalCard } from "@/components/request/proposals";
+import { requestLabel } from "@/components/request/request-status";
+import { RequestSummary, ScopeSummary } from "@/components/request/request-summaries";
 import { Button, ButtonLink } from "@/components/ui/button";
 import {
   Dialog,
@@ -46,20 +46,12 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/components/ui/toast";
-import {
-  type ChargeConfig,
-  availableRequestActions,
-  formatMoney,
-  isClosed,
-  money,
-} from "@/lib/domain";
-import { formatDate } from "@/lib/format";
-import { closureReasonSchema, paymentAdjustmentSchema } from "@/lib/schemas";
+import { type ChargeConfig, availableRequestActions, isClosed } from "@/lib/domain";
+import { formatDate, formatAmount } from "@/lib/format";
+import { paymentAdjustmentSchema } from "@/lib/schemas";
 import type { RequestDetail } from "@/types";
-import { requestHistory, requestView } from "./model";
+import { requestHistory, requestView, termsAcceptanceState } from "./model";
 import { ProposalEditor } from "./proposal-editor";
-import { HistoryList, PaymentFacts } from "./request-detail-parts";
 import {
   type CreativeCommand,
   applyCreativeCommand,
@@ -67,9 +59,14 @@ import {
   openProposal,
   requestState,
 } from "./request-actions";
-import { notificationsForEvents } from "@/features/notifications/model";
-import { addNotifications } from "@/features/notifications/simulated-notifications";
-import { saveResult, useMergedRequest } from "./simulated-requests";
+import {
+  HistoryList,
+  PaymentFacts,
+  ReasonDialog,
+  RequestSidePanel,
+  useRequestCommand,
+} from "./request-detail-parts";
+import { useMergedRequest } from "./simulated-requests";
 
 type Dialogs = "accept" | "decline" | "start" | null;
 
@@ -102,42 +99,21 @@ export function CreativeRequestDetail({
   );
 
   /** Runs a command and saves it. Returns false and explains if it was refused. */
-  const run = (command: CreativeCommand, message: string): boolean => {
-    const result = applyCreativeCommand(detail, command, {
-      now: new Date().toISOString(),
-      userId: r.creativeId,
-      newId: (p) => `${p}-${crypto.randomUUID().slice(0, 8)}`,
-    });
-    if (!result.ok) {
-      toast.error(result.error.message);
-      return false;
-    }
-    if (!saveResult(result.value)) {
-      toast.error("Couldn't save. Check your connection and try again.");
-      return false;
-    }
-    // Tell the other person (NOT-002). A notification failure never undoes the action.
-    addNotifications(
-      notificationsForEvents({
-        events: result.value.events,
-        detail: result.value.detail,
-        actor: "CREATIVE",
-        names: { creative: creativeName, client: clientName },
-        now: new Date().toISOString(),
-        newId: () => `ntf-${crypto.randomUUID().slice(0, 8)}`,
-      }),
-    );
-    toast.success(message);
-    if (result.value.project) router.push("/app/creative/projects");
-    return true;
-  };
+  const run = useRequestCommand<CreativeCommand>({
+    detail,
+    actor: "CREATIVE",
+    names: { creative: creativeName, client: clientName },
+    apply: applyCreativeCommand,
+    onDone: (result) => {
+      if (result.project) router.push("/app/creative/projects");
+    },
+  });
 
   const quoteNeeded = !r.agreed && r.submittedPriceState !== "CALCULATED";
   const pending = detail.declarations.filter((d) => d.resolution === "PENDING");
   const closed = isClosed(r.status);
   const showPayment = r.agreed || detail.declarations.length > 0 || detail.confirmations.length > 0;
-  const finalAcceptance = [...detail.termsAcceptances].reverse().find((t) => t.kind === "FINAL");
-  const submissionAck = detail.termsAcceptances.find((t) => t.kind === "SUBMISSION");
+  const { acceptedAt: termsAcceptedAt } = termsAcceptanceState(detail);
 
   // The one main action for this state (docs/06 §63, docs/04 §42).
   const primary: ReactNode = can("START_PROJECT") ? (
@@ -206,177 +182,140 @@ export function CreativeRequestDetail({
         status={<StatusBadge status={requestLabel(view, "CREATIVE")} />}
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
-        {/* Summary and actions: first on phones, a sticky side panel on desktop */}
-        <aside
-          aria-label="Request summary"
-          className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1"
+      {/* Summary and actions: first on phones, a sticky side panel on desktop */}
+      <DetailLayout
+        asideLabel="Request summary"
+        aside={
+          <RequestSidePanel
+            detail={detail}
+            actor="CREATIVE"
+            counterpart={clientName}
+            primary={primary}
+            secondary={secondary}
+            hasActions={actions.length > 0}
+          />
+        }
+      >
+        <Panel id="overview" headingLevel="h2" title="Overview">
+          <RequestSummary request={r} actor="CREATIVE" counterpart={clientName} />
+          {r.closureReason && (
+            <p className="text-body-sm text-foreground-secondary">
+              <span className="font-medium text-foreground">Reason given:</span> {r.closureReason}
+            </p>
+          )}
+        </Panel>
+
+        <Panel
+          id="scope"
+          headingLevel="h2"
+          title={detail.agreement ? "Agreed scope" : "Scope requested"}
+          description={
+            detail.agreement
+              ? `Agreed on ${formatDate(detail.agreement.agreedAt)}.`
+              : "What the Client chose when they submitted. It doesn't change if you edit the Service."
+          }
         >
-          <div className="flex flex-col gap-4 rounded-xl bg-surface p-5 lg:sticky lg:top-24">
-            <RequestStatus view={view} actor="CREATIVE" counterpart={clientName} variant="banner" />
-            <RequestPrice
-              price={r.snapshot.price}
-              agreedMinor={detail.agreement?.agreedPriceMinor ?? null}
-            />
-            {r.requiredCommitmentMinor !== null && r.requiredCommitmentMinor > 0n && !closed && (
-              <CommitmentProgress
-                requiredMinor={r.requiredCommitmentMinor}
-                confirmedMinor={r.confirmedMinor}
-                currency={currency}
-              />
-            )}
-            {r.projectId && (
-              <ButtonLink href={`/app/creative/projects/${r.projectId}`}>
-                View Project
-                <ArrowRight aria-hidden="true" />
-              </ButtonLink>
-            )}
-            {(primary || actions.length > 0) && !closed && (
-              <div className="flex flex-col gap-2 [&>*]:w-full">
-                {primary}
-                {secondary}
-              </div>
-            )}
-          </div>
-        </aside>
+          <ScopeSummary
+            scope={terms.scope}
+            currency={currency}
+            lines={detail.agreement ? [] : r.snapshot.price.lines}
+          />
+        </Panel>
 
-        <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
-          <Panel id="overview" headingLevel="h2" title="Overview">
-            <RequestSummary request={r} actor="CREATIVE" counterpart={clientName} />
-            {r.closureReason && (
-              <p className="text-body-sm text-foreground-secondary">
-                <span className="font-medium text-foreground">Reason given:</span> {r.closureReason}
-              </p>
-            )}
-          </Panel>
+        <Panel id="brief" headingLevel="h2" title="Client Brief">
+          <BriefAnswers snapshot={r.snapshot.brief} />
+        </Panel>
 
-          <Panel
-            id="scope"
-            headingLevel="h2"
-            title={detail.agreement ? "Agreed scope" : "Scope requested"}
-            description={
-              detail.agreement
-                ? `Agreed on ${formatDate(detail.agreement.agreedAt)}.`
-                : "What the Client chose when they submitted. It doesn't change if you edit the Service."
-            }
-          >
-            <ScopeSummary
-              scope={terms.scope}
-              currency={currency}
-              lines={detail.agreement ? [] : r.snapshot.price.lines}
-            />
-          </Panel>
-
-          <Panel id="brief" headingLevel="h2" title="Client Brief">
-            <BriefAnswers snapshot={r.snapshot.brief} />
-          </Panel>
-
-          <Panel id="agreement" headingLevel="h2" title="Agreement">
-            {open && (
-              <div className="flex flex-col gap-3">
-                <h3 className="text-label text-foreground">Waiting for {clientName}</h3>
-                <ProposalCard proposal={open} />
-              </div>
-            )}
-            <div id="clarification" className="scroll-mt-24">
-              <ClarificationPanel
-                responses={detail.responses}
-                names={{ CREATIVE: creativeName, CLIENT: clientName }}
-                viewerRole="CREATIVE"
-                composerLabel={
-                  can("REQUEST_CLARIFICATION") ? "Ask the Client a question" : "Reply to the Client"
-                }
-                onSend={
-                  can("REQUEST_CLARIFICATION")
-                    ? (message) => {
-                        run({ type: "ASK", message }, `Question sent to ${clientName}.`);
-                      }
-                    : open
-                      ? (message) => {
-                          // A note about the open proposal; the status doesn't change (D-027).
-                          run({ type: "NOTE", message }, `Reply sent to ${clientName}.`);
-                        }
-                      : undefined
-                }
-              />
+        <Panel id="agreement" headingLevel="h2" title="Agreement">
+          {open && (
+            <div className="flex flex-col gap-3">
+              <h3 className="text-label text-foreground">Waiting for {clientName}</h3>
+              <ProposalCard proposal={open} />
             </div>
-            {detail.proposals.filter((p) => p.id !== open?.id).length > 0 && (
-              <details className="group rounded-lg border border-border">
-                <summary className="flex min-h-11 cursor-pointer items-center px-4 text-label text-foreground focus-visible:outline-2 focus-visible:outline-focus">
-                  Earlier proposals ({detail.proposals.filter((p) => p.id !== open?.id).length})
-                </summary>
-                <div className="flex flex-col gap-3 p-4 pt-0">
-                  {[...detail.proposals]
-                    .filter((p) => p.id !== open?.id)
-                    .sort((a, b) => b.version - a.version)
-                    .map((p) => (
-                      <ProposalCard key={p.id} proposal={p} headingLevel="h4" />
-                    ))}
-                </div>
-              </details>
-            )}
-            <TermsPanel
-              acceptedBy={clientName}
-              terms={r.snapshot.terms}
-              acceptedAt={
-                finalAcceptance?.acceptedAt ??
-                (r.finalTermsAccepted ? submissionAck?.acceptedAt : null)
+          )}
+          <div id="clarification" className="scroll-mt-24">
+            <ClarificationPanel
+              responses={detail.responses}
+              names={{ CREATIVE: creativeName, CLIENT: clientName }}
+              viewerRole="CREATIVE"
+              composerLabel={
+                can("REQUEST_CLARIFICATION") ? "Ask the Client a question" : "Reply to the Client"
+              }
+              onSend={
+                can("REQUEST_CLARIFICATION")
+                  ? (message) => {
+                      run({ type: "ASK", message }, `Question sent to ${clientName}.`);
+                    }
+                  : open
+                    ? (message) => {
+                        // A note about the open proposal; the status doesn't change (D-027).
+                        run({ type: "NOTE", message }, `Reply sent to ${clientName}.`);
+                      }
+                    : undefined
               }
             />
-          </Panel>
+          </div>
+          <PreviousProposals
+            proposals={detail.proposals}
+            openId={open?.id}
+            summary="Earlier proposals"
+            className="group"
+          />
+          <TermsPanel
+            acceptedBy={clientName}
+            terms={r.snapshot.terms}
+            acceptedAt={termsAcceptedAt}
+          />
+        </Panel>
 
-          {showPayment && (
-            <Panel
-              id="payment"
-              headingLevel="h2"
-              title="Payment"
-              description="Check your account before confirming what arrived: only the amount you confirm counts."
-            >
-              <ExternalPaymentNote audience="CREATIVE" />
-              <PaymentFacts detail={detail} />
-              {pending.map((d) => (
-                <PaymentConfirmationForm
-                  key={d.id}
-                  declaration={d}
-                  onConfirm={(amount) => {
-                    run(
-                      { type: "CONFIRM_PAYMENT", declarationId: d.id, amountMinor: amount },
-                      `${formatMoney(money(amount, currency))} confirmed.`,
-                    );
-                  }}
-                  onNotReceived={(note) => {
-                    run(
-                      { type: "NOT_RECEIVED", declarationId: d.id, note },
-                      `${clientName} has been told the payment hasn't arrived.`,
-                    );
-                  }}
-                />
-              ))}
-              <PaymentRecord
-                declarations={detail.declarations}
-                confirmations={detail.confirmations}
-                adjustments={detail.adjustments}
+        {showPayment && (
+          <Panel
+            id="payment"
+            headingLevel="h2"
+            title="Payment"
+            description="Check your account before confirming what arrived: only the amount you confirm counts."
+          >
+            <ExternalPaymentNote audience="CREATIVE" />
+            <PaymentFacts detail={detail} />
+            {pending.map((d) => (
+              <PaymentConfirmationForm
+                key={d.id}
+                declaration={d}
+                onConfirm={(amount) => {
+                  run(
+                    { type: "CONFIRM_PAYMENT", declarationId: d.id, amountMinor: amount },
+                    `${formatAmount(amount, currency)} confirmed.`,
+                  );
+                }}
+                onNotReceived={(note) => {
+                  run(
+                    { type: "NOT_RECEIVED", declarationId: d.id, note },
+                    `${clientName} has been told the payment hasn't arrived.`,
+                  );
+                }}
               />
-              {r.confirmedMinor > 0n && !closed && (
-                <AdjustmentForm
-                  currency={currency}
-                  confirmedMinor={r.confirmedMinor}
-                  onSubmit={(amountMinor, reason) =>
-                    run(
-                      { type: "ADJUST", amountMinor: -amountMinor, reason },
-                      "Correction recorded.",
-                    )
-                  }
-                />
-              )}
-            </Panel>
-          )}
-
-          <Panel id="history" headingLevel="h2" title="History">
-            <HistoryList entries={history} />
+            ))}
+            <PaymentRecord
+              declarations={detail.declarations}
+              confirmations={detail.confirmations}
+              adjustments={detail.adjustments}
+            />
+            {r.confirmedMinor > 0n && !closed && (
+              <AdjustmentForm
+                currency={currency}
+                confirmedMinor={r.confirmedMinor}
+                onSubmit={(amountMinor, reason) =>
+                  run({ type: "ADJUST", amountMinor: -amountMinor, reason }, "Correction recorded.")
+                }
+              />
+            )}
           </Panel>
-        </div>
-      </div>
+        )}
+
+        <Panel id="history" headingLevel="h2" title="History">
+          <HistoryList entries={history} />
+        </Panel>
+      </DetailLayout>
 
       {editor && (
         <ProposalEditor
@@ -405,7 +344,7 @@ export function CreativeRequestDetail({
             <DialogDescription>
               You agree to the scope and price {clientName} submitted.
               {r.snapshot.commitment.amountMinor
-                ? ` ${clientName} then pays the ${formatMoney(money(r.snapshot.commitment.amountMinor, currency))} commitment to you directly.`
+                ? ` ${clientName} then pays the ${formatAmount(r.snapshot.commitment.amountMinor, currency)} commitment to you directly.`
                 : " No commitment is required, so it's Ready to Start straight away."}
             </DialogDescription>
           </DialogHeader>
@@ -423,12 +362,16 @@ export function CreativeRequestDetail({
       </Dialog>
 
       {/* Decline */}
-      <DeclineDialog
+      <ReasonDialog
         open={dialog === "decline"}
-        title={r.title}
-        clientName={clientName}
+        title={`Decline ${r.title}?`}
+        description={`${clientName} is told the Request is declined. This can't be undone.`}
+        label="Reason for the Client"
+        confirm="Decline Request"
+        cancel="Keep Request"
+        destructive
         onClose={() => setDialog(null)}
-        onDecline={(reason) => {
+        onConfirm={(reason) => {
           if (run({ type: "DECLINE", reason }, `${r.title} declined.`)) setDialog(null);
         }}
       />
@@ -471,56 +414,6 @@ export function CreativeRequestDetail({
   );
 }
 
-function DeclineDialog({
-  open,
-  title,
-  clientName,
-  onClose,
-  onDecline,
-}: {
-  open: boolean;
-  title: string;
-  clientName: string;
-  onClose: () => void;
-  onDecline: (reason: string | null) => void;
-}) {
-  const form = useForm({
-    resolver: zodResolver(closureReasonSchema),
-    defaultValues: { reason: "" },
-  });
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent size="sm">
-        <form noValidate onSubmit={form.handleSubmit((v) => onDecline(v.reason))}>
-          <DialogHeader>
-            <DialogTitle>Decline {title}?</DialogTitle>
-            <DialogDescription>
-              {clientName} is told the Request is declined. This can&apos;t be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody>
-            <Controller
-              control={form.control}
-              name="reason"
-              render={({ field, fieldState }) => (
-                <FormField label="Reason for the Client" optional error={fieldState.error?.message}>
-                  <Textarea {...field} value={field.value ?? ""} rows={3} maxLength={500} />
-                </FormField>
-              )}
-            />
-          </DialogBody>
-          <DialogFooter>
-            <DialogClose render={<Button variant="secondary">Keep Request</Button>} />
-            <Button type="submit" variant="destructive">
-              Decline Request
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 /** Reversing correction for a confirmed payment (D-030). Confirmations are never edited. */
 function AdjustmentForm({
   currency,
@@ -551,7 +444,7 @@ function AdjustmentForm({
         const { amount, reason } = v as unknown as { amount: bigint; reason: string };
         if (amount > confirmedMinor) {
           form.setError("amount" as never, {
-            message: `You can correct up to ${formatMoney(money(confirmedMinor, currency))}.`,
+            message: `You can correct up to ${formatAmount(confirmedMinor, currency)}.`,
           });
           return;
         }

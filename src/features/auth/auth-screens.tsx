@@ -6,11 +6,13 @@
  * People return to what they were doing via `next` (docs/05 §36).
  */
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, CircleCheck, FileCheck2, Mail, MessageSquareText } from "lucide-react";
+import { CircleAlert, FileCheck2, Mail, MessageSquareText } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { ControlledField } from "@/components/ui/controlled-field";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { OtpInput } from "@/components/ui/otp-input";
@@ -32,6 +34,7 @@ import {
   withNext,
 } from "./policy";
 import * as auth from "./simulated-auth";
+import { plural } from "@/lib/format";
 
 // ------------------------------------------------------------------ shared
 
@@ -79,13 +82,9 @@ function ContextNote({ next }: { next: string | null }) {
 function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p
-      role="alert"
-      className="flex items-start gap-2 rounded-md border border-danger-border bg-danger-subtle px-4 py-3 text-body-sm text-foreground"
-    >
-      <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-danger" />
-      {message}
-    </p>
+    <Callout role="alert" tone="danger">
+      <p>{message}</p>
+    </Callout>
   );
 }
 
@@ -143,57 +142,38 @@ export function SignUpScreen() {
           router.push(withNext("/auth/verify-email", next));
         })}
       >
-        <Controller
-          control={form.control}
-          name="fullName"
-          render={({ field, fieldState }) => (
-            <FormField label="Full name" error={fieldState.error?.message} required>
-              <Input {...field} autoComplete="name" />
-            </FormField>
-          )}
-        />
-        <Controller
+        <ControlledField control={form.control} name="fullName" label="Full name" required>
+          {(field) => <Input {...field} autoComplete="name" />}
+        </ControlledField>
+        <ControlledField
           control={form.control}
           name="email"
-          render={({ field, fieldState }) => (
-            <FormField
-              label="Email address"
-              description="We'll send a link to verify it."
-              error={fieldState.error?.message}
-              required
-            >
-              <Input {...field} type="email" autoComplete="email" inputMode="email" />
-            </FormField>
-          )}
-        />
-        <Controller
+          label="Email address"
+          description="We'll send a link to verify it."
+          required
+        >
+          {(field) => <Input {...field} type="email" autoComplete="email" inputMode="email" />}
+        </ControlledField>
+        <ControlledField
           control={form.control}
           name="phone"
-          render={({ field, fieldState }) => (
-            <FormField
-              label="Phone number"
-              description="Include your country code, for example +234 803 123 4567. We'll text you a code. We don't use it for marketing."
-              error={fieldState.error?.message}
-              required
-            >
-              <Input {...field} type="tel" autoComplete="tel" inputMode="tel" placeholder="+234" />
-            </FormField>
+          label="Phone number"
+          description="Include your country code, for example +234 803 123 4567. We'll text you a code. We don't use it for marketing."
+          required
+        >
+          {(field) => (
+            <Input {...field} type="tel" autoComplete="tel" inputMode="tel" placeholder="+234" />
           )}
-        />
-        <Controller
+        </ControlledField>
+        <ControlledField
           control={form.control}
           name="password"
-          render={({ field, fieldState }) => (
-            <FormField
-              label="Password"
-              description="At least 8 characters."
-              error={fieldState.error?.message}
-              required
-            >
-              <PasswordInput {...field} autoComplete="new-password" />
-            </FormField>
-          )}
-        />
+          label="Password"
+          description="At least 8 characters."
+          required
+        >
+          {(field) => <PasswordInput {...field} autoComplete="new-password" />}
+        </ControlledField>
         <FormError message={error} />
         <Button type="submit" size="lg" fullWidth loading={form.formState.isSubmitting}>
           Create account
@@ -222,13 +202,9 @@ export function SignInScreen() {
     <div className="flex flex-col gap-6">
       <Header title="Sign in" description="Welcome back." />
       {params.get("reset") === "done" && (
-        <p
-          role="status"
-          className="flex items-start gap-2 rounded-md border border-success-border bg-success-subtle px-4 py-3 text-body-sm text-foreground"
-        >
-          <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success-text" />
-          Your password has been changed. Sign in with your new password.
-        </p>
+        <Callout role="status" tone="success">
+          <p>Your password has been changed. Sign in with your new password.</p>
+        </Callout>
       )}
       <ContextNote next={next} />
       <form
@@ -245,24 +221,12 @@ export function SignInScreen() {
           router.push(safeNext(next));
         })}
       >
-        <Controller
-          control={form.control}
-          name="email"
-          render={({ field, fieldState }) => (
-            <FormField label="Email address" error={fieldState.error?.message} required>
-              <Input {...field} type="email" autoComplete="email" inputMode="email" />
-            </FormField>
-          )}
-        />
-        <Controller
-          control={form.control}
-          name="password"
-          render={({ field, fieldState }) => (
-            <FormField label="Password" error={fieldState.error?.message} required>
-              <PasswordInput {...field} autoComplete="current-password" />
-            </FormField>
-          )}
-        />
+        <ControlledField control={form.control} name="email" label="Email address" required>
+          {(field) => <Input {...field} type="email" autoComplete="email" inputMode="email" />}
+        </ControlledField>
+        <ControlledField control={form.control} name="password" label="Password" required>
+          {(field) => <PasswordInput {...field} autoComplete="current-password" />}
+        </ControlledField>
         <TextLink
           href={withNext("/auth/forgot-password", next)}
           tone="muted"
@@ -429,9 +393,7 @@ export function VerifyPhoneScreen() {
     }
     setCode("");
     if (result.reason === "WRONG_CODE") {
-      setError(
-        `That code isn't right. ${result.attemptsLeft} ${result.attemptsLeft === 1 ? "try" : "tries"} left.`,
-      );
+      setError(`That code isn't right. ${plural(result.attemptsLeft, "try", "tries")} left.`);
     } else if (result.reason === "EXPIRED") {
       setError("That code has expired. Send a new one.");
       setBlocked(true);
@@ -561,15 +523,9 @@ export function ForgotPasswordScreen() {
           setSentTo(email);
         })}
       >
-        <Controller
-          control={form.control}
-          name="email"
-          render={({ field, fieldState }) => (
-            <FormField label="Email address" error={fieldState.error?.message} required>
-              <Input {...field} type="email" autoComplete="email" inputMode="email" />
-            </FormField>
-          )}
-        />
+        <ControlledField control={form.control} name="email" label="Email address" required>
+          {(field) => <Input {...field} type="email" autoComplete="email" inputMode="email" />}
+        </ControlledField>
         <Button type="submit" size="lg" fullWidth loading={form.formState.isSubmitting}>
           Send reset link
         </Button>
@@ -621,24 +577,17 @@ export function ResetPasswordScreen() {
           router.push(`${withNext("/auth/sign-in", next)}${next ? "&" : "?"}reset=done`);
         })}
       >
-        <Controller
-          control={form.control}
-          name="password"
-          render={({ field, fieldState }) => (
-            <FormField label="New password" error={fieldState.error?.message} required>
-              <PasswordInput {...field} autoComplete="new-password" />
-            </FormField>
-          )}
-        />
-        <Controller
+        <ControlledField control={form.control} name="password" label="New password" required>
+          {(field) => <PasswordInput {...field} autoComplete="new-password" />}
+        </ControlledField>
+        <ControlledField
           control={form.control}
           name="confirm"
-          render={({ field, fieldState }) => (
-            <FormField label="Confirm new password" error={fieldState.error?.message} required>
-              <PasswordInput {...field} autoComplete="new-password" />
-            </FormField>
-          )}
-        />
+          label="Confirm new password"
+          required
+        >
+          {(field) => <PasswordInput {...field} autoComplete="new-password" />}
+        </ControlledField>
         <Button type="submit" size="lg" fullWidth loading={form.formState.isSubmitting}>
           Save new password
         </Button>

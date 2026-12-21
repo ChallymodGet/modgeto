@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -8,12 +9,8 @@ const inter = Inter({
   display: "swap",
 });
 
-// Public site address. Defaults to the Vercel URL until modgeto.com is registered;
-// set SITE_URL in Vercel to switch without a code change.
-const siteUrl = process.env.SITE_URL ?? "https://modgeto.vercel.app";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Modgeto | One link to start working with you.",
     template: "%s | Modgeto",
@@ -23,7 +20,7 @@ export const metadata: Metadata = {
   applicationName: "Modgeto",
   openGraph: {
     type: "website",
-    url: siteUrl,
+    url: SITE_URL,
     siteName: "Modgeto",
     title: "Modgeto | One link to start working with you.",
     description:

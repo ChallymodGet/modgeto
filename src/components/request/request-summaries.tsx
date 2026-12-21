@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import NextLink from "next/link";
 import { MoneyDisplay } from "@/components/service/price";
 import { DeliverableList, RevisionSummary, TurnaroundSummary } from "@/components/service/scope";
+import { FactList } from "@/components/ui/fact-list";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   type Currency,
@@ -134,21 +135,16 @@ export function RequestSummary({
   actor: RequestActor;
   counterpart: string;
 }) {
-  const rows: [string, string][] = [
-    ["Service", request.snapshot.service.name],
-    [actor === "CREATIVE" ? "Client" : "Creative", counterpart],
-    ["Reference", request.reference],
-    ["Submitted", formatDate(request.submittedAt)],
-  ];
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex flex-col gap-0.5">
-          <dt className="text-caption text-foreground-muted">{k}</dt>
-          <dd className="text-body-sm font-medium text-foreground">{v}</dd>
-        </div>
-      ))}
-    </dl>
+    <FactList
+      className="lg:grid-cols-4"
+      rows={[
+        ["Service", request.snapshot.service.name],
+        [actor === "CREATIVE" ? "Client" : "Creative", counterpart],
+        ["Reference", request.reference],
+        ["Submitted", formatDate(request.submittedAt)],
+      ]}
+    />
   );
 }
 

@@ -5,6 +5,7 @@
  * or balance-payment stages (CLAUDE.md §5).
  */
 import { type Actor, type Result, closeProject, err, ok } from "@/lib/domain";
+import { matchesQuery } from "@/lib/collections";
 import type { Notification, Project } from "@/types";
 
 /** Enough of the original Request to identify it (docs/04 §44). */
@@ -36,17 +37,11 @@ export function sortProjects(list: Project[]): Project[] {
 }
 
 export function searchProjects(list: Project[], query: string, name: (p: Project) => string) {
-  const q = query.trim().toLowerCase();
-  if (!q) return list;
-  return list.filter(
-    (p) =>
-      p.title.toLowerCase().includes(q) ||
-      p.service.name.toLowerCase().includes(q) ||
-      name(p).toLowerCase().includes(q),
-  );
+  if (!query.trim()) return list;
+  return list.filter((p) => matchesQuery(query, [p.title, p.service.name, name(p)]));
 }
 
-export type CloseResult = { project: Project; events: ["ProjectCompleted"] };
+type CloseResult = { project: Project; events: ["ProjectCompleted"] };
 
 /**
  * Only the owning Creative closes an Active Project (PRJ-005). Closing is a

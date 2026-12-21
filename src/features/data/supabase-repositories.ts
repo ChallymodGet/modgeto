@@ -7,7 +7,8 @@
  */
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { BriefQuestion, BriefSection, Modifier, RevisionPolicy } from "@/lib/domain";
+import { decodeModifier, decodeRevisionPolicy } from "@/lib/db/codecs";
+import type { BriefQuestion, BriefSection } from "@/lib/domain";
 import { type PublicClient, publicClient } from "@/lib/supabase/public-client";
 import type { CreativeProfile, Service } from "@/types";
 import type { Database } from "@/types/database";
@@ -28,25 +29,6 @@ const byOrder = <T extends { display_order: number }>(a: T, b: T) =>
 function must<T>(result: { data: T | null; error: { message: string } | null }): T {
   if (result.error) throw new Error(`Supabase read failed: ${result.error.message}`);
   return result.data as T;
-}
-
-function modifier(
-  kind: Row<"service_charges">["modifier_kind"] | null,
-  amount: number | null,
-  bps: number | null,
-): Modifier | null {
-  if (kind === "FIXED" && amount !== null) return { kind: "FIXED", amountMinor: big(amount) };
-  if (kind === "PERCENT" && bps !== null) return { kind: "PERCENT", bps };
-  return null;
-}
-
-function revisionPolicy(
-  kind: Row<"services">["revision_kind"],
-  count: number | null,
-): RevisionPolicy {
-  if (kind === "FIXED") return { kind: "FIXED", count: count ?? 0 };
-  if (kind === "UNLIMITED") return { kind: "UNLIMITED" };
-  return { kind: "NONE" };
 }
 
 // ---------------------------------------------------------------------------
@@ -213,7 +195,7 @@ async function loadServices(db: PublicClient, rows: Row<"services">[]): Promise<
             description: p.description,
             recommended: p.recommended,
             turnaround: { value: p.turnaround_value, unit: p.turnaround_unit },
-            revisions: revisionPolicy(p.revision_kind, p.revision_count),
+            revisions: decodeRevisionPolicy(p.revision_kind, p.revision_count),
             displayOrder: p.display_order,
           };
         }),
@@ -269,7 +251,7 @@ async function loadServices(db: PublicClient, rows: Row<"services">[]): Promise<
           id: d.id,
           label: d.label,
           isStandard: d.is_standard,
-          modifier: modifier(d.modifier_kind, d.modifier_amount_minor, d.modifier_bps),
+          modifier: decodeModifier(d.modifier_kind, d.modifier_amount_minor, d.modifier_bps),
           turnaround: { value: d.turnaround_value, unit: d.turnaround_unit },
         })),
       dependencies: of(dependencies, s.id)
@@ -283,13 +265,13 @@ async function loadServices(db: PublicClient, rows: Row<"services">[]): Promise<
         .map((c) => ({
           id: c.id,
           label: c.label,
-          modifier: modifier(c.modifier_kind, c.modifier_amount_minor, c.modifier_bps) ?? {
+          modifier: decodeModifier(c.modifier_kind, c.modifier_amount_minor, c.modifier_bps) ?? {
             kind: "FIXED",
             amountMinor: 0n,
           },
         })),
       revisions: {
-        policy: revisionPolicy(s.revision_kind, s.revision_count),
+        policy: decodeRevisionPolicy(s.revision_kind, s.revision_count),
         additionalRevisionAmountMinor:
           s.additional_revision_amount_minor === null
             ? null

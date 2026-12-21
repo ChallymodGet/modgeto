@@ -6,15 +6,15 @@
  * in this browser during the fixture phase are found once it has loaded.
  */
 import { ArrowRight } from "lucide-react";
-import NextLink from "next/link";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
 import { PageSkeleton } from "@/components/layout/route-helpers";
 import { NotFoundScreen } from "@/components/layout/state-screens";
 import { ButtonLink } from "@/components/ui/button";
+import { FactList } from "@/components/ui/fact-list";
 import { formatDateTime } from "@/lib/format";
 import { useMounted } from "@/lib/use-mounted";
 import type { AuditEvent } from "@/types";
-import { Facts, actorName, linkClass } from "./admin-parts";
+import { AdminLink, actorName } from "./admin-parts";
 import { entityHref, entityWord, stateWords } from "./audit-model";
 import { auditActionLabel } from "./model";
 import { useMergedAudit } from "./simulated-admin";
@@ -60,18 +60,14 @@ export function AdminAuditEvent(props: {
       />
       <div className="flex flex-col gap-6">
         <Panel id="event" headingLevel="h2" title="What happened">
-          <Facts
+          <FactList
             rows={[
               [
                 "By",
                 event.actorUserId ? (
-                  <NextLink
-                    key="by"
-                    href={`/admin/users/${event.actorUserId}`}
-                    className={linkClass}
-                  >
+                  <AdminLink key="by" href={`/admin/users/${event.actorUserId}`}>
                     {actorName(event, props.names)}
-                  </NextLink>
+                  </AdminLink>
                 ) : (
                   actorName(event, props.names)
                 ),
@@ -80,9 +76,9 @@ export function AdminAuditEvent(props: {
               [
                 entityWord(event.entityType),
                 to ? (
-                  <NextLink key="rec" href={to} className={linkClass}>
+                  <AdminLink key="rec" href={to}>
                     {record}
-                  </NextLink>
+                  </AdminLink>
                 ) : (
                   record
                 ),

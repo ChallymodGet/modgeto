@@ -1,6 +1,6 @@
 /** Form schemas for the V1 flows. Server Actions re-validate with the same schema. */
 import { z } from "zod";
-import type { Currency } from "@/lib/domain";
+import { CURRENCIES, type Currency } from "@/lib/domain";
 import {
   emailSchema,
   httpUrlSchema,
@@ -57,26 +57,42 @@ export const creativeLinkSchema = z.object({
   label: optionalText(40),
 });
 
-/** PROF-004: availability, default currency and default commitment. */
-export const businessPreferencesSchema = z
-  .object({
-    availability: z.enum(["AVAILABLE", "LIMITED", "UNAVAILABLE"]),
-    availabilityNote: optionalText(120),
-    defaultCurrency: z.enum(["NGN", "USD", "GBP", "EUR"]),
-    commitment: z.enum(["NONE", "PERCENT"]),
-    commitmentPercent: z.string().optional(),
-  })
-  .superRefine((value, ctx) => {
-    if (value.commitment !== "PERCENT") return;
-    const parsed = percentInput({ min: 1 }).safeParse(value.commitmentPercent ?? "");
-    if (!parsed.success) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["commitmentPercent"],
-        message: parsed.error.issues[0].message,
-      });
-    }
-  });
+/** PUB-004: whether the Creative is taking new Projects, with an optional note. */
+export const availabilitySchema = z.object({
+  availability: z.enum(["AVAILABLE", "LIMITED", "UNAVAILABLE"]),
+  availabilityNote: optionalText(120),
+});
+
+/** Default currency and default commitment for new Services. */
+const businessDefaultsShape = {
+  defaultCurrency: z.enum(CURRENCIES),
+  commitment: z.enum(["NONE", "PERCENT"]),
+  commitmentPercent: z.string().optional(),
+};
+
+/** The percentage is only checked when the Creative asks for a commitment. */
+function refineCommitment(
+  value: { commitment: "NONE" | "PERCENT"; commitmentPercent?: string },
+  ctx: z.RefinementCtx,
+) {
+  if (value.commitment !== "PERCENT") return;
+  const parsed = percentInput({ min: 1 }).safeParse(value.commitmentPercent ?? "");
+  if (!parsed.success) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["commitmentPercent"],
+      message: parsed.error.issues[0].message,
+    });
+  }
+}
+
+/** PROF-004 in Settings: default currency and default commitment. */
+export const businessDefaultsSchema = z.object(businessDefaultsShape).superRefine(refineCommitment);
+
+/** PROF-004 in Onboarding: availability, default currency and default commitment. */
+export const businessPreferencesSchema = availabilitySchema
+  .extend(businessDefaultsShape)
+  .superRefine(refineCommitment);
 
 /**
  * PAY-002 external payment method. Field structure per type is roadmap Q7;

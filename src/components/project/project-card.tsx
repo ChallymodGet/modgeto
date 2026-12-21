@@ -4,8 +4,9 @@
  */
 import NextLink from "next/link";
 import { MoneyDisplay } from "@/components/service/price";
+import { FactList } from "@/components/ui/fact-list";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { projectStatusLabel } from "@/lib/domain";
+import { type Participant, projectStatusLabel } from "@/lib/domain";
 import { formatDate, formatTurnaround } from "@/lib/format";
 import type { Project } from "@/types";
 
@@ -18,17 +19,10 @@ export function ProjectCard({
 }: {
   project: Project;
   counterpart: string;
-  actor: "CREATIVE" | "CLIENT";
+  actor: Participant;
   href: string;
   headingLevel?: "h2" | "h3";
 }) {
-  const facts: [string, string][] = [
-    ["Started", formatDate(project.startedAt)],
-    ["Agreed timeline", formatTurnaround(project.agreedTimeline)],
-    ...(project.completedAt
-      ? ([["Completed", formatDate(project.completedAt)]] as [string, string][])
-      : []),
-  ];
   return (
     <article className="group/card relative flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 transition-colors hover:border-border-strong has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-focus md:p-5">
       <div className="flex items-start justify-between gap-4">
@@ -48,24 +42,25 @@ export function ProjectCard({
         </div>
         <StatusBadge status={projectStatusLabel(project.status)} />
       </div>
-      <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3 sm:grid-cols-4">
-        <div className="flex flex-col gap-0.5">
-          <dt className="text-caption text-foreground-muted">Agreed price</dt>
-          <dd>
+      <FactList
+        className="grid-cols-2 gap-3 border-t border-border pt-3 sm:grid-cols-4"
+        rows={[
+          [
+            "Agreed price",
             <MoneyDisplay
+              key="price"
               amountMinor={project.agreement.agreedPriceMinor}
               currency={project.agreement.currency}
               size="sm"
-            />
-          </dd>
-        </div>
-        {facts.map(([k, v]) => (
-          <div key={k} className="flex flex-col gap-0.5">
-            <dt className="text-caption text-foreground-muted">{k}</dt>
-            <dd className="text-body-sm font-medium text-foreground">{v}</dd>
-          </div>
-        ))}
-      </dl>
+            />,
+          ],
+          ["Started", formatDate(project.startedAt)],
+          ["Agreed timeline", formatTurnaround(project.agreedTimeline)],
+          ...(project.completedAt
+            ? ([["Completed", formatDate(project.completedAt)]] as const)
+            : []),
+        ]}
+      />
     </article>
   );
 }

@@ -9,9 +9,10 @@
  * Regenerate with `pnpm db:seed`.
  */
 import { createHash } from "node:crypto";
-import type { Modifier, RevisionPolicy } from "@/lib/domain";
+import { byDisplayOrder } from "@/lib/collections";
 import * as data from "@/lib/fixtures";
 import type { Service } from "@/types";
+import { modifierColumns, revisionColumns } from "./codecs";
 
 /** A fixed, valid UUID (version 5 layout) for a fixture key. */
 export function fixtureUuid(key: string): string {
@@ -39,18 +40,6 @@ function insert(table: string, rows: Record<string, Value>[], schema = "public")
   const columns = Object.keys(rows[0]!);
   const values = rows.map((r) => `  (${columns.map((c) => lit(r[c])).join(", ")})`).join(",\n");
   return `insert into ${schema}.${table} (${columns.join(", ")}) values\n${values};\n`;
-}
-
-function modifierColumns(m: Modifier | null, prefix = "modifier") {
-  return {
-    [`${prefix}_kind`]: m?.kind ?? null,
-    [`${prefix}_amount_minor`]: m?.kind === "FIXED" ? m.amountMinor : null,
-    [`${prefix}_bps`]: m?.kind === "PERCENT" ? m.bps : null,
-  };
-}
-
-function revisionColumns(p: RevisionPolicy) {
-  return { revision_kind: p.kind, revision_count: p.kind === "FIXED" ? p.count : null };
 }
 
 function serviceSql(s: Service): string {
@@ -452,7 +441,7 @@ export function buildSeedSql(): string {
   }
 
   out.push("\n-- Services.\n");
-  for (const s of [...data.services].sort((a, b) => a.displayOrder - b.displayOrder)) {
+  for (const s of [...data.services].sort(byDisplayOrder)) {
     out.push(`\n-- ${s.name}\n`, serviceSql(s));
   }
 

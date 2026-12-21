@@ -22,7 +22,7 @@ import type { Service } from "@/types";
 
 type SummaryInput = { service: Service; selection: Selection; commitmentBps: number | null };
 
-export function provisionalPrice({ service, selection, commitmentBps }: SummaryInput) {
+function provisionalPrice({ service, selection, commitmentBps }: SummaryInput) {
   const config = toPricingConfig(service);
   const provisional = {
     ...config,
@@ -40,7 +40,7 @@ export function provisionalPrice({ service, selection, commitmentBps }: SummaryI
 }
 
 /** "Estimated ₦300,000", "₦681,250", "Quote required". */
-export function totalText(input: SummaryInput) {
+function totalText(input: SummaryInput) {
   const { price } = provisionalPrice(input);
   if (!price.ok)
     return input.service.pricingMode === "CUSTOM_QUOTE" ? "Quote required" : "Not priced yet";

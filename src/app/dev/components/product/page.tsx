@@ -32,7 +32,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { repositories } from "@/features/data";
 import { serviceCommitmentBps } from "@/features/services/model";
-import { formatMoney, money } from "@/lib/domain";
 import { FIXTURE_NOW } from "@/lib/fixtures/time";
 import { ShowcaseSection, Specimen } from "../_demos/section";
 import {
@@ -42,6 +41,7 @@ import {
   PaymentFormsDemo,
   SubscriptionDemo,
 } from "../_demos/product-interactive";
+import { formatAmount } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Product components" };
 
@@ -465,7 +465,7 @@ export default async function ProductComponentsPage() {
                     {
                       id: "4",
                       label: "Commitment confirmed",
-                      description: `${formatMoney(money(okra.request.confirmedMinor, "NGN"))} of ${formatMoney(money(okra.request.requiredCommitmentMinor ?? 0n, "NGN"))} confirmed so far.`,
+                      description: `${formatAmount(okra.request.confirmedMinor, "NGN")} of ${formatAmount(okra.request.requiredCommitmentMinor ?? 0n, "NGN")} confirmed so far.`,
                       state: "current",
                     },
                     { id: "5", label: "Ready to Start", state: "upcoming" },

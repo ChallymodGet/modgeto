@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton, ResolveParams } from "@/components/layout/route-helpers";
-import { getViewer } from "@/features/auth/viewer";
+import { getCreativeViewer } from "@/features/auth/viewer";
 import { repositories } from "@/features/data";
 import { CreativeRequestDetail } from "@/features/requests/creative-request-detail";
 
 export const metadata: Metadata = { title: "Request" };
 
 async function Detail({ requestId }: { requestId: string }) {
-  const creative = (await getViewer()).creative!;
+  const creative = (await getCreativeViewer()).creative;
   const detail = await repositories.requests.getDetail(requestId);
   // Only the Request's Creative sees this view (docs/03 permissions).
   if (!detail || detail.request.creativeId !== creative.userId) notFound();

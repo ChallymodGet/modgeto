@@ -7,7 +7,7 @@ import {
   confirmPayment,
   currentCapacity,
   planChange,
-  scheduleDowngrade,
+  schedulePlanDowngrade,
   servicesToReactivate,
 } from "./plan";
 
@@ -161,7 +161,7 @@ describe("confirmPayment and downgrades", () => {
     const ada = sub("u-ada");
     const plan = planChange({ subscription: ada, services: svc("u-ada"), target: 1, market: "NG" });
     if (plan.kind !== "DOWNGRADE") throw new Error(plan.kind);
-    const { subscription, event } = scheduleDowngrade({ subscription: ada, plan, now, newId });
+    const { subscription, event } = schedulePlanDowngrade({ subscription: ada, plan, now, newId });
     expect(subscription).toMatchObject({
       scheduledServiceLimit: 1,
       cancelAtPeriodEnd: true,

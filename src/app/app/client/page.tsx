@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/layout/route-helpers";
 import { getViewer } from "@/features/auth/viewer";
 import { repositories } from "@/features/data";
+import { loadParticipantNames, loadRequestDetails } from "@/features/data/load-helpers";
 import { ClientHome } from "@/features/requests/client-home-screen";
 import { FIXTURE_NOW } from "@/lib/fixtures/time";
 
@@ -14,20 +15,13 @@ async function Home() {
     repositories.requests.listForClient(user.id),
     repositories.projects.listForClient(user.id),
   ]);
-  const details = (
-    await Promise.all(requests.map((r) => repositories.requests.getDetail(r.id)))
-  ).filter((d): d is NonNullable<typeof d> => d !== null);
-  const creativeIds = [
-    ...new Set([...requests.map((r) => r.creativeId), ...projects.map((p) => p.creativeId)]),
-  ];
-  const creativeNames = Object.fromEntries(
-    await Promise.all(
-      creativeIds.map(
-        async (id) =>
-          [id, (await repositories.creatives.getByUserId(id))?.displayName ?? "Creative"] as const,
-      ),
-    ),
-  );
+  const [details, creativeNames] = await Promise.all([
+    loadRequestDetails(requests),
+    loadParticipantNames("CREATIVE", [
+      ...requests.map((r) => r.creativeId),
+      ...projects.map((p) => p.creativeId),
+    ]),
+  ]);
   return (
     <ClientHome
       clientId={user.id}

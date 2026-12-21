@@ -5,17 +5,16 @@
  * real radio or checkbox group, and every price effect is visible before
  * selection (CLAUDE.md §13). Controlled: the parent owns the `Selection`.
  */
-import { Star } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { FormField } from "@/components/ui/form-field";
 import { NumberInput } from "@/components/ui/number-input";
 import { SelectionCard, SelectionCardGroup } from "@/components/ui/selection-card";
 import { type Currency, formatMoney, money } from "@/lib/domain";
+import { addOnPriceLabel, quantityLimits } from "@/features/services/model";
 import { formatTurnaround } from "@/lib/format";
 import type { AddOn, Deliverable, DeliveryOption, ServicePackage } from "@/types";
 import type { OptionGroupConfig, QuantityRuleConfig } from "@/lib/domain";
 import { MoneyDisplay, PriceModifier } from "./price";
-import { DeliverableList, RevisionSummary, TurnaroundSummary } from "./scope";
+import { DeliverableList, RecommendedBadge, RevisionSummary, TurnaroundSummary } from "./scope";
 
 // ------------------------------------------------------------------ Packages
 
@@ -50,12 +49,7 @@ export function PackageSelector({
           title={
             <span className="flex flex-wrap items-center gap-2">
               {pkg.name}
-              {pkg.recommended && (
-                <Badge tone="primary">
-                  <Star aria-hidden="true" />
-                  Recommended
-                </Badge>
-              )}
+              {pkg.recommended && <RecommendedBadge />}
             </span>
           }
           meta={formatMoney(money(pkg.amountMinor, currency))}
@@ -93,13 +87,11 @@ export function QuantityControl({
   onValueChange: (quantity: number) => void;
   error?: string | null;
 }) {
-  const limits =
-    rule.maximum !== undefined ? `${rule.minimum} to ${rule.maximum}` : `At least ${rule.minimum}`;
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <FormField
         label={rule.unitName}
-        description={`${formatMoney(money(rule.unitAmountMinor, currency))} each. ${limits}.`}
+        description={`${formatMoney(money(rule.unitAmountMinor, currency))} each. ${quantityLimits(rule, true)}.`}
         error={error}
         className="sm:max-w-xs"
       >
@@ -169,7 +161,7 @@ export function AddOnSelector({
   );
 }
 
-export function AddOnCard({
+function AddOnCard({
   addOn,
   currency,
   quantity,
@@ -182,13 +174,12 @@ export function AddOnCard({
   unavailableReason?: string;
   onQuantityChange: (quantity: number) => void;
 }) {
-  const price = formatMoney(money(addOn.amountMinor, currency), { signed: true });
   return (
     <div className="flex flex-col gap-2">
       <SelectionCard
         value={addOn.id}
         title={addOn.name}
-        meta={addOn.allowsQuantity ? `${price} each` : price}
+        meta={addOnPriceLabel(addOn, currency)}
         description={unavailableReason ?? addOn.description}
         disabled={Boolean(unavailableReason)}
       />
@@ -263,7 +254,7 @@ export function OptionGroup({
   );
 }
 
-export function OptionCard({
+function OptionCard({
   value,
   label,
   priceModifierMinor,
@@ -317,13 +308,7 @@ export function DeliveryOptionSelector({
   );
 }
 
-export function DeliveryOptionCard({
-  option,
-  currency,
-}: {
-  option: DeliveryOption;
-  currency: Currency;
-}) {
+function DeliveryOptionCard({ option, currency }: { option: DeliveryOption; currency: Currency }) {
   return (
     <SelectionCard
       value={option.id}

@@ -9,8 +9,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Landmark, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
-import { z } from "zod";
+import { Controller, useForm } from "react-hook-form";
 import { Panel } from "@/components/layout/page";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -23,18 +22,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FormField, FormFieldset } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
-import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
+import { FormField } from "@/components/ui/form-field";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "@/components/ui/toast";
-import { type Currency, percentToBps } from "@/lib/domain";
-import { formatPercent } from "@/lib/format";
-import { percentInput } from "@/lib/schemas/common";
+import { toastSaved } from "@/components/ui/toast";
+import { percentToBps } from "@/lib/domain";
+import { formatPercent, plural } from "@/lib/format";
+import { newId } from "@/lib/id";
+import { businessDefaultsSchema } from "@/lib/schemas";
+import { displayUrl } from "@/lib/site";
 import type { CreativeProfile, PaymentMethod, Service, User } from "@/types";
 import { useMergedServices } from "@/features/services/simulated-services";
 import { ShareLink } from "./share-link";
-import { CurrencySelect, METHOD_TYPES, PaymentMethodForm, SaveRow } from "./profile-fields";
+import {
+  CommitmentFields,
+  CurrencySelect,
+  METHOD_TYPES,
+  PaymentMethodForm,
+  SaveRow,
+} from "./profile-fields";
 import { useMounted } from "@/lib/use-mounted";
 import { useCreativeProfile } from "./simulated-profile";
 import {
@@ -42,9 +47,6 @@ import {
   ContactDetailsPanel,
   EmailPreferencesPanel,
 } from "@/features/auth/account-panels";
-
-const saved = (ok: boolean, message: string) =>
-  ok ? toast.success(message) : toast.error("Couldn't save. Check your connection and try again.");
 
 // ------------------------------------------------------------- account and security
 
@@ -81,9 +83,7 @@ export function CreativeProfileSettings({
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-label text-foreground-secondary">Your link</dt>
-            <dd className="text-body break-all text-foreground">
-              {url.replace(/^https?:\/\//, "")}
-            </dd>
+            <dd className="text-body break-all text-foreground">{displayUrl(url)}</dd>
           </div>
         </dl>
         <ShareLink url={url} size="sm" />
@@ -105,23 +105,6 @@ export function CreativeProfileSettings({
 }
 
 // ------------------------------------------------------------- business preferences
-
-const businessSchema = z
-  .object({
-    defaultCurrency: z.enum(["NGN", "USD", "GBP", "EUR"]),
-    commitment: z.enum(["NONE", "PERCENT"]),
-    commitmentPercent: z.string().optional(),
-  })
-  .superRefine((v, ctx) => {
-    if (v.commitment !== "PERCENT") return;
-    const parsed = percentInput({ min: 1 }).safeParse(v.commitmentPercent ?? "");
-    if (!parsed.success)
-      ctx.addIssue({
-        code: "custom",
-        path: ["commitmentPercent"],
-        message: parsed.error.issues[0].message,
-      });
-  });
 
 export function BusinessPreferences(props: {
   creative: CreativeProfile;
@@ -155,7 +138,7 @@ function BusinessPreferencesForm({
     (s) => s.lifecycle !== "ARCHIVED" && s.commitment.mode === "CREATIVE_DEFAULT",
   );
   const form = useForm({
-    resolver: zodResolver(businessSchema),
+    resolver: zodResolver(businessDefaultsSchema),
     defaultValues: {
       defaultCurrency: creative.defaultCurrency,
       commitment: creative.defaultCommitmentBps === null ? ("NONE" as const) : ("PERCENT" as const),
@@ -163,7 +146,6 @@ function BusinessPreferencesForm({
         creative.defaultCommitmentBps === null ? "50" : String(creative.defaultCommitmentBps / 100),
     },
   });
-  const commitment = useWatch({ control: form.control, name: "commitment" });
 
   return (
     <div className="flex flex-col gap-6">
@@ -176,9 +158,9 @@ function BusinessPreferencesForm({
           className="flex flex-col gap-6"
           onSubmit={form.handleSubmit((v) => {
             form.reset(form.getValues());
-            saved(
+            toastSaved(
               saveProfile({
-                defaultCurrency: v.defaultCurrency as Currency,
+                defaultCurrency: v.defaultCurrency,
                 defaultCommitmentBps:
                   v.commitment === "PERCENT" ? percentToBps(v.commitmentPercent ?? "") : null,
               }),
@@ -197,58 +179,10 @@ function BusinessPreferencesForm({
               />
             )}
           />
-          <Controller
-            control={form.control}
-            name="commitment"
-            render={({ field }) => (
-              <FormFieldset
-                legend="Default commitment"
-                description="A share of the agreed price that Clients pay you directly before you start. Modgeto does not collect it."
-              >
-                <RadioGroup value={field.value} onValueChange={(v) => field.onChange(v)}>
-                  <RadioItem value="PERCENT" label="Ask for a commitment" />
-                  <RadioItem
-                    value="NONE"
-                    label="No commitment"
-                    description="You can start once terms are agreed."
-                  />
-                </RadioGroup>
-              </FormFieldset>
-            )}
-          />
-          {commitment === "PERCENT" && (
-            <Controller
-              control={form.control}
-              name="commitmentPercent"
-              render={({ field, fieldState }) => (
-                <FormField
-                  label="Commitment percentage"
-                  required
-                  error={fieldState.error?.message}
-                  className="max-w-48"
-                >
-                  <div className="relative">
-                    <Input
-                      {...field}
-                      value={field.value ?? ""}
-                      inputMode="decimal"
-                      className="pr-9"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-body-sm text-foreground-secondary"
-                    >
-                      %
-                    </span>
-                  </div>
-                </FormField>
-              )}
-            />
-          )}
+          <CommitmentFields control={form.control} legend="Default commitment" />
           {usingDefault.length > 0 && (
             <p className="text-body-sm text-foreground-secondary">
-              {usingDefault.length === 1 ? "1 Service uses" : `${usingDefault.length} Services use`}{" "}
-              your default commitment
+              {plural(usingDefault.length, "Service uses", "Services use")} your default commitment
               {creative.defaultCommitmentBps !== null
                 ? ` (now ${formatPercent(creative.defaultCommitmentBps)})`
                 : ""}
@@ -293,7 +227,8 @@ export function PaymentMethodsSettings({
   const usedBy = (id: string) =>
     services.filter((s) => s.lifecycle !== "ARCHIVED" && s.paymentMethodIds.includes(id));
   const typeLabel = (t: string) => METHOD_TYPES.find((m) => m.value === t)?.label ?? "Other method";
-  const save = (next: PaymentMethod[], message: string) => saved(savePaymentMethods(next), message);
+  const save = (next: PaymentMethod[], message: string) =>
+    toastSaved(savePaymentMethods(next), message);
 
   return (
     <div className="flex flex-col gap-6">
@@ -317,7 +252,7 @@ export function PaymentMethodsSettings({
                 [
                   ...methods,
                   {
-                    id: `pm-${crypto.randomUUID().slice(0, 8)}`,
+                    id: newId("pm"),
                     creativeId: base.userId,
                     active: true,
                     ...v,

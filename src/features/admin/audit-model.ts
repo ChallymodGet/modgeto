@@ -3,8 +3,9 @@
  * kind of record it touched, with search and a link to that record. Audit
  * events are append-only; nothing here edits them.
  */
+import { matchesQuery } from "@/lib/collections";
 import type { AuditEvent } from "@/types";
-import { auditActionLabel } from "./model";
+import { auditActionLabel, sentenceCase } from "./model";
 
 export type AuditGroup = "ALL" | "USER" | "SERVICE" | "REQUEST" | "PROJECT" | "SUBSCRIPTION";
 
@@ -61,25 +62,18 @@ export function stateWords(state: string | null): string {
   return state ? sentenceCase(state) : "None";
 }
 
-function sentenceCase(value: string): string {
-  const words = value.toLowerCase().replaceAll("_", " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 /** Match the action, the actor's name, the reason or the record id. */
 export function searchAudit(
   events: AuditEvent[],
   query: string,
   names: Record<string, string>,
 ): AuditEvent[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return events;
   return events.filter((e) =>
-    [
+    matchesQuery(query, [
       auditActionLabel(e.action),
       e.actorUserId ? names[e.actorUserId] : null,
       e.reason,
       e.entityId,
-    ].some((v) => v?.toLowerCase().includes(q)),
+    ]),
   );
 }

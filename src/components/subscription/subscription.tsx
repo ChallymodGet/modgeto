@@ -7,6 +7,7 @@
 import { Lock, Sparkles, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormFieldset } from "@/components/ui/form-field";
 import { SelectionCard, SelectionCardGroup } from "@/components/ui/selection-card";
@@ -21,7 +22,7 @@ import {
   formatMoney,
   isZero,
 } from "@/lib/domain";
-import { formatDate } from "@/lib/format";
+import { formatDate, serviceWord, servicesCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // ------------------------------------------------------------------ CapacityPrice
@@ -90,7 +91,7 @@ export function CapacitySelector({
             <SelectionCard
               key={limit}
               value={String(limit)}
-              title={`${limit} ${limit === 1 ? "Service" : "Services"}`}
+              title={servicesCount(limit)}
               description={capacityPriceLabel(limit, market)}
             >
               {(cheaperThanPrevious || limit === current) && (
@@ -112,16 +113,21 @@ export function CapacitySelector({
       </SelectionCardGroup>
 
       {offer && (
-        <div className="flex flex-col gap-3 rounded-lg border border-success-border bg-success-subtle p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-start gap-2 text-body-sm text-foreground">
-            <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success-text" />
+        <Callout
+          tone="success"
+          icon={Sparkles}
+          className="text-foreground"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => onValueChange(offer.limit)}>
+              Choose {offer.limit} Services
+            </Button>
+          }
+        >
+          <p>
             Get one more Service and save {formatMoney(offer.monthlySaving)} each month.{" "}
             {offer.limit} Services cost {formatMoney(offer.price)} a month.
           </p>
-          <Button variant="secondary" size="sm" onClick={() => onValueChange(offer.limit)}>
-            Choose {offer.limit} Services
-          </Button>
-        </div>
+        </Callout>
       )}
     </div>
   );
@@ -136,8 +142,7 @@ export function CapacityUsage({ used, limit }: { used: number; limit: number }) 
     <div className="flex flex-col gap-2">
       <p className="text-body-sm text-foreground">
         <span className="font-semibold tabular-nums">{used}</span> of{" "}
-        <span className="tabular-nums">{limit}</span> Published{" "}
-        {limit === 1 ? "Service" : "Services"} in use
+        <span className="tabular-nums">{limit}</span> Published {serviceWord(limit)} in use
       </p>
       <ul aria-hidden="true" className="flex flex-wrap gap-1.5">
         {Array.from({ length: Math.max(limit, used) }, (_, i) => (
@@ -185,7 +190,7 @@ export function ServiceAllocation({
   const full = value.length >= limit;
   return (
     <FormFieldset
-      legend={`Choose up to ${limit} ${limit === 1 ? "Service" : "Services"} to keep published`}
+      legend={`Choose up to ${servicesCount(limit)} to keep published`}
       description="The others become inactive. They keep their content and come back when you add capacity."
     >
       <p className="text-body-sm text-foreground-secondary" aria-live="polite">
@@ -290,14 +295,13 @@ export function SubscriptionStatus({
       <div className="flex flex-wrap items-center gap-3">
         <StatusBadge status={STATUS[status]} size="md" />
         <p className="text-body-sm text-foreground">
-          {limit} Published {limit === 1 ? "Service" : "Services"}
+          {limit} Published {serviceWord(limit)}
         </p>
       </div>
       <p className="text-body-sm text-foreground-secondary">{message}</p>
       {scheduledLimit !== null && periodEnd && (
         <p className="rounded-md bg-surface-subtle px-4 py-3 text-body-sm text-foreground">
-          Changing to {scheduledLimit} {scheduledLimit === 1 ? "Service" : "Services"} on{" "}
-          {formatDate(periodEnd)}.
+          Changing to {servicesCount(scheduledLimit)} on {formatDate(periodEnd)}.
         </p>
       )}
     </div>

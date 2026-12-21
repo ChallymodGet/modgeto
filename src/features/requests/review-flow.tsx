@@ -5,20 +5,13 @@
  * The Client checks everything, acknowledges the Service terms, and submits
  * once: repeated taps reuse one idempotency key (CFG-006).
  */
-import {
-  ArrowLeft,
-  CircleAlert,
-  Pencil,
-  RefreshCw,
-  Send,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
-import { answerText } from "@/components/brief/brief-answers";
+import { ArrowLeft, CircleAlert, Pencil, Send, UserRound } from "lucide-react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { type ReactNode, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { BriefAnswers } from "@/components/brief/brief-answers";
 import { ConfigurationShell } from "@/components/layout/flow-shells";
+import { ExternalPaymentNote } from "@/components/payment/payment";
 import { ScopeSummary } from "@/components/request/request-summaries";
 import { TermsPanel } from "@/components/request/negotiation";
 import { CommitmentSummary, PriceBreakdown } from "@/components/service/price";
@@ -33,10 +26,11 @@ import {
   validateBriefAnswers,
   validateSelection,
 } from "@/lib/domain";
-import { cn } from "@/lib/utils";
+import { useMounted } from "@/lib/use-mounted";
 import type { CreativeProfile, Service } from "@/types";
-import { configurationSteps, initialSelection } from "./configuration-steps";
-import { clearDraft, saveDraft, useDraft } from "./draft-store";
+import { configurationSteps, flowSteps, initialSelection } from "./configuration-steps";
+import { clearDraft, patchDraft, useDraft } from "./draft-store";
+import { FlowHeader, FlowSummaryCard, ServiceChangedNotice } from "./flow-parts";
 import { MobilePriceBar, PriceSummary } from "./price-summary";
 import { submitRequest } from "./simulated-submit";
 import { buildScope } from "./snapshot";
@@ -87,8 +81,6 @@ function Card({
   );
 }
 
-const noopSubscribe = () => () => {};
-
 export function ReviewFlow(props: Props) {
   const {
     service,
@@ -107,11 +99,7 @@ export function ReviewFlow(props: Props) {
   const selection = draft?.selection ?? initialSelection(service);
   const answers = draft?.answers ?? {};
   const identity = useSyncExternalStore(subscribeIdentity, currentIdentity, () => null);
-  const hydrated = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
+  const hydrated = useMounted();
   const [acknowledged, setAcknowledged] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -163,13 +151,7 @@ export function ReviewFlow(props: Props) {
     keyRef.current ??= draft?.idempotencyKey ?? crypto.randomUUID();
     const idempotencyKey = keyRef.current;
     if (!draft?.idempotencyKey) {
-      saveDraft(service.id, {
-        selection,
-        answers,
-        files: draft?.files,
-        idempotencyKey,
-        validatedAgainstServiceAt: service.updatedAt,
-      });
+      patchDraft(service, { idempotencyKey, validatedAgainstServiceAt: service.updatedAt });
     }
     const result = await submitRequest({
       idempotencyKey,
@@ -180,11 +162,7 @@ export function ReviewFlow(props: Props) {
     router.replace(`${submittedHref}?ref=${encodeURIComponent(result.request.reference)}`);
   };
 
-  const shellSteps = [
-    ...steps.map((s) => ({ label: s.label, href: `${configureHref}?step=${s.id}` })),
-    { label: "Brief", href: briefHref },
-    { label: "Review", href: reviewHref },
-  ];
+  const shellSteps = flowSteps(steps, { configureHref, briefHref, reviewHref });
   const summaryInput = { service, selection, commitmentBps };
   const estimate = service.pricingMode === "STARTING_FROM";
   const quote = service.pricingMode === "CUSTOM_QUOTE";
@@ -202,10 +180,10 @@ export function ReviewFlow(props: Props) {
       steps={shellSteps}
       currentStep={steps.length + 1}
       summary={
-        <div className="flex flex-col gap-4 rounded-xl bg-surface p-6 shadow-sm">
+        <FlowSummaryCard className="flex flex-col gap-4">
           <PriceSummary creativeName={creative.displayName} {...summaryInput} />
           {submitButton}
-        </div>
+        </FlowSummaryCard>
       }
       mobileBar={
         <MobilePriceBar
@@ -221,13 +199,11 @@ export function ReviewFlow(props: Props) {
       }
     >
       <div className="flex flex-col gap-6">
-        <header className="flex flex-col gap-1.5">
-          <p className="text-label text-foreground-secondary">{service.name} · Review</p>
-          <h1 className="text-h2 text-foreground">Review your Project Request</h1>
-          <p className="text-body text-foreground-secondary">
-            Check everything before it goes to {firstName}. You can edit any part.
-          </p>
-        </header>
+        <FlowHeader
+          eyebrow={`${service.name} · Review`}
+          title="Review your Project Request"
+          description={`Check everything before it goes to ${firstName}. You can edit any part.`}
+        />
 
         {attempted && problems.length > 0 && (
           <div
@@ -260,30 +236,10 @@ export function ReviewFlow(props: Props) {
         )}
 
         {changed && (
-          <div
-            role="status"
-            className="flex flex-col gap-3 rounded-lg border border-info-border bg-info-subtle p-4 sm:flex-row sm:items-start"
-          >
-            <RefreshCw aria-hidden="true" className="size-5 shrink-0 text-info" />
-            <p className="flex-1 text-body-sm text-foreground">
-              {firstName} updated this Service since you started (CFG-007). The price and terms
-              below are the current ones. Check them before you submit.
-            </p>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                saveDraft(service.id, {
-                  selection,
-                  answers,
-                  files: draft?.files,
-                  validatedAgainstServiceAt: service.updatedAt,
-                })
-              }
-            >
-              I&apos;ve checked
-            </Button>
-          </div>
+          <ServiceChangedNotice service={service}>
+            {firstName} updated this Service since you started (CFG-007). The price and terms below
+            are the current ones. Check them before you submit.
+          </ServiceChangedNotice>
         )}
 
         <Card id="who" title="Creative and Service">
@@ -318,46 +274,20 @@ export function ReviewFlow(props: Props) {
               No Brief questions for this Service.
             </p>
           ) : (
-            <div className="flex flex-col gap-5">
-              {service.brief.sections.map((section) => (
-                <div key={section.id} className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-label text-foreground">{section.title}</h3>
-                    <NextLink
-                      href={`${briefHref}?section=${section.id}`}
-                      className="rounded-sm text-caption text-primary-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
-                    >
-                      Edit<span className="sr-only"> {section.title}</span>
-                    </NextLink>
-                  </div>
-                  <dl className="flex flex-col divide-y divide-border rounded-md border border-border">
-                    {section.questions
-                      .filter((q) => isQuestionVisible(q, answers))
-                      .map((q) => {
-                        const text = answerText(q, answers[q.id], draft?.files);
-                        const missing = !text && q.required;
-                        return (
-                          <div key={q.id} className="flex flex-col gap-0.5 px-4 py-3">
-                            <dt className="text-caption text-foreground-secondary">{q.label}</dt>
-                            <dd
-                              className={cn(
-                                "text-body-sm whitespace-pre-line",
-                                missing
-                                  ? "font-medium text-danger-text"
-                                  : text
-                                    ? "text-foreground"
-                                    : "text-foreground-muted",
-                              )}
-                            >
-                              {text ?? (q.required ? "Not answered yet" : "Not answered")}
-                            </dd>
-                          </div>
-                        );
-                      })}
-                  </dl>
-                </div>
-              ))}
-            </div>
+            <BriefAnswers
+              snapshot={{
+                brief: service.brief,
+                answers,
+                visibleQuestionIds: service.brief.sections
+                  .flatMap((section) => section.questions)
+                  .filter((q) => isQuestionVisible(q, answers))
+                  .map((q) => q.id),
+              }}
+              review={{
+                sectionHref: (id) => `${briefHref}?section=${id}`,
+                files: draft?.files,
+              }}
+            />
           )}
         </Card>
 
@@ -426,14 +356,10 @@ export function ReviewFlow(props: Props) {
               </li>
             ))}
           </ol>
-          <p className="flex items-start gap-2 border-t border-border pt-4 text-body-sm text-foreground-secondary">
-            <ShieldCheck
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-foreground-muted"
-            />
+          <ExternalPaymentNote className="border-t border-border pt-4">
             Submitting doesn&apos;t start the Project or charge you anything. Modgeto does not
             collect Client Project payments.
-          </p>
+          </ExternalPaymentNote>
         </Card>
 
         {/* Identity (CFG-005): verified email and phone are required to submit. */}

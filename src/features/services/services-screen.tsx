@@ -7,8 +7,6 @@
  * until Phase 8 adds Server Actions; reads come from the repositories.
  */
 import {
-  ArrowDown,
-  ArrowUp,
   Archive,
   ArrowUpDown,
   Copy,
@@ -46,19 +44,20 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FormField } from "@/components/ui/form-field";
 import { IconButton } from "@/components/ui/icon-button";
-import { Input } from "@/components/ui/input";
+import { ReorderControls } from "@/components/ui/reorder-controls";
+import { SearchInput } from "@/components/ui/search-input";
 import { TextLink } from "@/components/ui/text-link";
-import { toast } from "@/components/ui/toast";
+import { toast, toastSaved } from "@/components/ui/toast";
+import { moveItem } from "@/lib/collections";
 import { type ServiceLifecycle, effectiveCapacity, usedCapacity } from "@/lib/domain";
 import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Service, Subscription } from "@/types";
 import { useSubscription } from "@/features/subscriptions/simulated-subscription";
-import { duplicateService } from "./builder-model";
+import { duplicateService, newLocalId } from "./builder-model";
 import { isPubliclyVisible } from "./model";
-import { newLocalId, saveService, setOrder, useMergedServices } from "./simulated-services";
+import { saveService, setOrder, useMergedServices } from "./simulated-services";
 
 type Filter = "ALL" | ServiceLifecycle | "DISABLED";
 const FILTERS: { id: Filter; label: string }[] = [
@@ -102,11 +101,11 @@ export function ServicesScreen({
   const [archiving, setArchiving] = useState<Service | null>(null);
   const nowDate = useMemo(() => new Date(now), [now]);
 
-  const setLifecycle = (s: Service, lifecycle: ServiceLifecycle, message: string) => {
-    if (saveService(store, { ...s, lifecycle, updatedAt: new Date().toISOString() })) {
-      toast.success(message);
-    } else toast.error("Couldn't save. Try again.");
-  };
+  const setLifecycle = (s: Service, lifecycle: ServiceLifecycle, message: string) =>
+    toastSaved(
+      saveService(store, { ...s, lifecycle, updatedAt: new Date().toISOString() }),
+      message,
+    );
 
   const limit = subscription
     ? effectiveCapacity(subscription.status, subscription.publishedServiceLimit)
@@ -130,25 +129,14 @@ export function ServicesScreen({
     }
   };
 
-  const move = (id: string, delta: -1 | 1) => {
-    const ids = published.map((s) => s.id);
-    const i = ids.indexOf(id);
+  const move = (i: number, delta: -1 | 1) => {
     const j = i + delta;
-    if (j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-    setOrder(store, ids);
-    const name = published[i].name;
-    setMoved(`${name} moved to position ${j + 1} of ${ids.length}.`);
-    // If the pressed button is now disabled (top or bottom), keep focus on its partner.
-    requestAnimationFrame(() => {
-      const pressed = document.querySelector<HTMLButtonElement>(
-        `[data-move="${id}:${delta < 0 ? "up" : "down"}"]`,
-      );
-      if (pressed?.disabled)
-        document
-          .querySelector<HTMLButtonElement>(`[data-move="${id}:${delta < 0 ? "down" : "up"}"]`)
-          ?.focus();
-    });
+    if (j < 0 || j >= published.length) return;
+    setOrder(
+      store,
+      moveItem(published, i, delta).map((s) => s.id),
+    );
+    setMoved(`${published[i].name} moved to position ${j + 1} of ${published.length}.`);
   };
 
   const actionsFor = (s: Service) => {
@@ -292,21 +280,13 @@ export function ServicesScreen({
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             {!reordering && (
-              <FormField label="Search Services" hideLabel className="lg:w-72">
-                <div className="relative">
-                  <Search
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-foreground-muted"
-                  />
-                  <Input
-                    type="search"
-                    placeholder="Search by name"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    className="pl-9"
-                  />
-                </div>
-              </FormField>
+              <SearchInput
+                label="Search Services"
+                placeholder="Search by name"
+                value={query}
+                onValueChange={setQuery}
+                className="lg:w-72"
+              />
             )}
             <div className="flex items-center gap-2 lg:ml-auto">
               {published.length > 1 && (
@@ -372,23 +352,12 @@ export function ServicesScreen({
                     <span className="flex-1 text-body-sm font-medium text-foreground">
                       {s.name}
                     </span>
-                    <IconButton
-                      size="sm"
+                    <ReorderControls
+                      name={s.name}
+                      index={i}
+                      count={published.length}
                       variant="secondary"
-                      label={`Move ${s.name} up`}
-                      icon={<ArrowUp />}
-                      disabled={i === 0}
-                      data-move={`${s.id}:up`}
-                      onClick={() => move(s.id, -1)}
-                    />
-                    <IconButton
-                      size="sm"
-                      variant="secondary"
-                      label={`Move ${s.name} down`}
-                      icon={<ArrowDown />}
-                      disabled={i === published.length - 1}
-                      data-move={`${s.id}:down`}
-                      onClick={() => move(s.id, 1)}
+                      onMove={(d) => move(i, d)}
                     />
                   </li>
                 ))}

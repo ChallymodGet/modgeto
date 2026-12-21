@@ -15,9 +15,25 @@ import {
   formatMoney,
   money,
 } from "@/lib/domain";
-import { formatModifier, formatPercent } from "@/lib/format";
+import { formatModifier, formatPercent, formatSignedAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Service } from "@/types";
+
+/** A label and its amount on one line, in description lists. */
+const ROW = "flex items-baseline justify-between gap-4";
+
+/** Says in words that an amount isn't final yet (docs/06 §30). */
+function EstimateNote({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex items-start gap-1.5 text-body-sm text-foreground-secondary">
+      <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-info" />
+      {children}
+    </span>
+  );
+}
+
+const CONFIRMS_FINAL = "The Creative confirms the final price after reviewing your Brief.";
+const ESTIMATE_NOTE = `An estimate. ${CONFIRMS_FINAL}`;
 
 // ------------------------------------------------------------------ MoneyDisplay
 
@@ -94,74 +110,43 @@ type ServicePriceProps = {
 export function ServicePrice({ service, variant = "card", className }: ServicePriceProps) {
   const summary = servicePriceSummary(service);
   const hero = variant === "hero";
-  const amountSize = hero ? "xl" : "md";
+
+  if (summary.kind === "QUOTE") {
+    return (
+      <div className={cn("flex flex-col gap-1", className)}>
+        {/* PUB-006: Custom Quote reads "Request a quote"; no number is shown (PRC-006). */}
+        <span className={cn("text-foreground", hero ? "text-h3" : "text-body font-semibold")}>
+          {hero ? "Custom quote" : "Request a quote"}
+        </span>
+        {hero && (
+          <span className="text-body-sm text-foreground-secondary">
+            Share your Brief and the Creative will send you a price.
+          </span>
+        )}
+      </div>
+    );
+  }
 
   let qualifier: string | null = null;
-  let amount: ReactNode = null;
   let suffix: string | null = null;
   let note: string | null = null;
-
   switch (summary.kind) {
     case "EXACT":
-      amount = (
-        <MoneyDisplay
-          amountMinor={summary.amountMinor}
-          currency={service.currency}
-          size={amountSize}
-        />
-      );
       note = hero ? "Fixed price" : null;
       break;
     case "STARTING_FROM":
       qualifier = "Starting from";
-      amount = (
-        <MoneyDisplay
-          amountMinor={summary.amountMinor}
-          currency={service.currency}
-          size={amountSize}
-        />
-      );
-      note = hero
-        ? "An estimate. The Creative confirms the final price after reviewing your Brief."
-        : null;
+      note = hero ? ESTIMATE_NOTE : null;
       break;
     case "PACKAGES_FROM":
       // PUB-006: "Packages from $200".
       qualifier = "Packages from";
-      amount = (
-        <MoneyDisplay
-          amountMinor={summary.amountMinor}
-          currency={service.currency}
-          size={amountSize}
-        />
-      );
       note = hero ? "Choose a package to see its exact price." : null;
       break;
     case "PER_UNIT":
-      amount = (
-        <MoneyDisplay
-          amountMinor={summary.amountMinor}
-          currency={service.currency}
-          size={amountSize}
-        />
-      );
       suffix = `per ${summary.unitName.toLowerCase()}`;
       note = hero && summary.minimum > 1 ? `Minimum ${summary.minimum}.` : null;
       break;
-    case "QUOTE":
-      return (
-        <div className={cn("flex flex-col gap-1", className)}>
-          {/* PUB-006: Custom Quote reads "Request a quote"; no number is shown (PRC-006). */}
-          <span className={cn("text-foreground", hero ? "text-h3" : "text-body font-semibold")}>
-            {hero ? "Custom quote" : "Request a quote"}
-          </span>
-          {hero && (
-            <span className="text-body-sm text-foreground-secondary">
-              Share your Brief and the Creative will send you a price.
-            </span>
-          )}
-        </div>
-      );
   }
 
   return (
@@ -178,7 +163,11 @@ export function ServicePrice({ service, variant = "card", className }: ServicePr
           </span>
         )}
         <span className="flex flex-wrap items-baseline gap-x-1.5">
-          {amount}
+          <MoneyDisplay
+            amountMinor={summary.amountMinor}
+            currency={service.currency}
+            size={hero ? "xl" : "md"}
+          />
           {suffix && <span className="text-body-sm text-foreground-secondary">{suffix}</span>}
         </span>
       </span>
@@ -194,7 +183,7 @@ export function EstimatedPrice({
   amountMinor,
   currency,
   label = "Estimated total",
-  note = "The Creative confirms the final price after reviewing your Brief.",
+  note = CONFIRMS_FINAL,
 }: {
   amountMinor: bigint;
   currency: Currency;
@@ -205,10 +194,7 @@ export function EstimatedPrice({
     <div className="flex flex-col gap-1">
       <span className="text-label text-foreground-secondary">{label}</span>
       <MoneyDisplay amountMinor={amountMinor} currency={currency} size="lg" />
-      <span className="flex items-start gap-1.5 text-body-sm text-foreground-secondary">
-        <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-info" />
-        {note}
-      </span>
+      <EstimateNote>{note}</EstimateNote>
     </div>
   );
 }
@@ -259,12 +245,11 @@ export function PriceBreakdown({ breakdown, hideCommitment, className }: PriceBr
     );
   }
 
-  const row = "flex items-baseline justify-between gap-4";
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <dl className="flex flex-col gap-2 text-body-sm">
         {items.map((line, i) => (
-          <div key={`${line.kind}-${line.refId ?? i}`} className={row}>
+          <div key={`${line.kind}-${line.refId ?? i}`} className={ROW}>
             <dt className="text-foreground-secondary">{lineLabel(line)}</dt>
             <dd
               className={cn(
@@ -284,12 +269,12 @@ export function PriceBreakdown({ breakdown, hideCommitment, className }: PriceBr
       </dl>
       {breakdown.subtotal && adjustments.length > 0 && (
         <dl className="flex flex-col gap-2 border-t border-border pt-3 text-body-sm">
-          <div className={row}>
+          <div className={ROW}>
             <dt className="text-foreground-secondary">Subtotal</dt>
             <dd className="text-foreground tabular-nums">{formatMoney(breakdown.subtotal)}</dd>
           </div>
           {adjustments.map((line, i) => (
-            <div key={`${line.kind}-${line.refId ?? i}`} className={row}>
+            <div key={`${line.kind}-${line.refId ?? i}`} className={ROW}>
               <dt className="text-foreground-secondary">
                 {line.label}
                 {line.kind === "DISCOUNT" && <span className="sr-only"> (discount)</span>}
@@ -303,7 +288,7 @@ export function PriceBreakdown({ breakdown, hideCommitment, className }: PriceBr
       )}
       {breakdown.total && (
         <dl className="flex flex-col gap-2 border-t border-border pt-3">
-          <div className={row}>
+          <div className={ROW}>
             <dt className="text-label text-foreground">
               {estimated ? "Estimated total" : "Total"}
             </dt>
@@ -316,7 +301,7 @@ export function PriceBreakdown({ breakdown, hideCommitment, className }: PriceBr
             </dd>
           </div>
           {!hideCommitment && breakdown.commitment && (
-            <div className={cn(row, "text-body-sm")}>
+            <div className={cn(ROW, "text-body-sm")}>
               <dt className="text-foreground-secondary">
                 Commitment due before the Project starts
               </dt>
@@ -326,9 +311,8 @@ export function PriceBreakdown({ breakdown, hideCommitment, className }: PriceBr
         </dl>
       )}
       {estimated && (
-        <p className="flex items-start gap-1.5 text-body-sm text-foreground-secondary">
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-info" />
-          An estimate. The Creative confirms the final price after reviewing your Brief.
+        <p>
+          <EstimateNote>{ESTIMATE_NOTE}</EstimateNote>
         </p>
       )}
     </div>
@@ -357,30 +341,27 @@ export function PriceDifference({
   const diff = proposedMinor - previousMinor;
   const Icon = diff > 0n ? ArrowUp : diff < 0n ? ArrowDown : Equal;
   const word = diff > 0n ? "Increase" : diff < 0n ? "Decrease" : "No change";
-  const row = "flex items-baseline justify-between gap-4";
   return (
     <dl className="flex flex-col gap-2 text-body-sm">
-      <div className={row}>
+      <div className={ROW}>
         <dt className="text-foreground-secondary">{previousLabel}</dt>
         <dd className="text-foreground-secondary tabular-nums line-through decoration-foreground-muted">
           {formatMoney(money(previousMinor, currency))}
         </dd>
       </div>
-      <div className={row}>
+      <div className={ROW}>
         <dt className="text-foreground-secondary">{proposedLabel}</dt>
         <dd className="font-semibold text-foreground tabular-nums">
           {formatMoney(money(proposedMinor, currency))}
         </dd>
       </div>
-      <div className={cn(row, "border-t border-border pt-2")}>
+      <div className={cn(ROW, "border-t border-border pt-2")}>
         <dt className="flex items-center gap-1.5 text-foreground">
           <Icon aria-hidden="true" className="size-4 text-foreground-muted" />
           Difference
         </dt>
         <dd className="text-foreground tabular-nums">
-          {diff === 0n
-            ? "No change"
-            : `${word}: ${formatMoney(money(diff, currency), { signed: true })}`}
+          {diff === 0n ? "No change" : `${word}: ${formatSignedAmount(diff, currency)}`}
         </dd>
       </div>
     </dl>
@@ -416,7 +397,7 @@ export function CommitmentSummary({
   }
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <div className="flex items-baseline justify-between gap-4">
+      <div className={ROW}>
         <p className="text-label text-foreground">Commitment ({formatPercent(bps)})</p>
         <MoneyDisplay amountMinor={amountMinor} currency={currency} />
       </div>

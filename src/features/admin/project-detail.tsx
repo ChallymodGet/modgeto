@@ -6,22 +6,23 @@
  * summary, Original Request) plus audit, read-only. Only the Creative closes
  * a Project. No tasks, milestones, chat or deliverables (CLAUDE.md §5).
  */
-import { ArrowRight, Eye, ShieldCheck } from "lucide-react";
-import NextLink from "next/link";
+import { ArrowRight, Eye } from "lucide-react";
 import { BriefAnswers } from "@/components/brief/brief-answers";
+import { ExternalPaymentNote } from "@/components/payment/payment";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
 import { PageSkeleton } from "@/components/layout/route-helpers";
 import { NotFoundScreen } from "@/components/layout/state-screens";
 import { ScopeSummary } from "@/components/request/request-summaries";
 import { ButtonLink } from "@/components/ui/button";
+import { FactList } from "@/components/ui/fact-list";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { RequestRef } from "@/features/projects/model";
 import { useMergedProject } from "@/features/requests/simulated-requests";
-import { formatMoney, money, projectStatusLabel } from "@/lib/domain";
-import { formatDate, formatPercent, formatTurnaround } from "@/lib/format";
+import { projectStatusLabel } from "@/lib/domain";
+import { formatDate, formatPercent, formatTurnaround, formatAmount } from "@/lib/format";
 import { useMounted } from "@/lib/use-mounted";
 import type { AuditEvent, Project } from "@/types";
-import { AuditList, Facts, linkClass } from "./admin-parts";
+import { AdminLink, AuditList } from "./admin-parts";
 import { useMergedAudit } from "./simulated-admin";
 
 export function AdminProjectDetail(props: {
@@ -52,7 +53,7 @@ export function AdminProjectDetail(props: {
   const client = props.names[project.clientId] ?? "Unknown Client";
   const a = project.agreement;
   const pay = project.paymentSummary;
-  const fmt = (minor: bigint) => formatMoney(money(minor, pay.currency));
+  const fmt = (minor: bigint) => formatAmount(minor, pay.currency);
   const request = props.requests[project.requestId];
 
   return (
@@ -77,23 +78,19 @@ export function AdminProjectDetail(props: {
         </p>
 
         <Panel id="overview" headingLevel="h2" title="Overview">
-          <Facts
+          <FactList
             rows={[
               [
                 "Creative",
-                <NextLink
-                  key="cr"
-                  href={`/admin/users/${project.creativeId}`}
-                  className={linkClass}
-                >
+                <AdminLink key="cr" href={`/admin/users/${project.creativeId}`}>
                   {creative}
-                </NextLink>,
+                </AdminLink>,
               ],
               [
                 "Client",
-                <NextLink key="cl" href={`/admin/users/${project.clientId}`} className={linkClass}>
+                <AdminLink key="cl" href={`/admin/users/${project.clientId}`}>
                   {client}
-                </NextLink>,
+                </AdminLink>,
               ],
               ["Started", formatDate(project.startedAt)],
               ["Completed", project.completedAt ? formatDate(project.completedAt) : "Not yet"],
@@ -117,7 +114,7 @@ export function AdminProjectDetail(props: {
         </Panel>
 
         <Panel id="commercial" headingLevel="h2" title="Commercial summary">
-          <Facts
+          <FactList
             rows={[
               ["Agreed price", fmt(a.agreedPriceMinor)],
               [
@@ -137,7 +134,7 @@ export function AdminProjectDetail(props: {
           title="Payment summary"
           description="Captured when the Project started. Confirmed is what the Creative recorded as received."
         >
-          <Facts
+          <FactList
             rows={[
               ["Project total", fmt(pay.projectTotalMinor)],
               [
@@ -148,14 +145,10 @@ export function AdminProjectDetail(props: {
               ["Outstanding balance", fmt(pay.outstandingBalanceMinor)],
             ]}
           />
-          <p className="flex items-start gap-2 text-body-sm text-foreground-secondary">
-            <ShieldCheck
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-foreground-muted"
-            />
+          <ExternalPaymentNote>
             Modgeto does not collect Client Project payments. Any balance is settled directly
             between {client} and {creative}.
-          </p>
+          </ExternalPaymentNote>
         </Panel>
 
         <Panel id="audit" headingLevel="h2" title="Audit events">

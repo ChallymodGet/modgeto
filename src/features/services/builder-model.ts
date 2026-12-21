@@ -213,15 +213,6 @@ export function duplicateService(
   };
 }
 
-/** Moves an item one place up or down; out-of-range moves return the list unchanged. */
-export function moveItem<T>(list: readonly T[], index: number, delta: -1 | 1): T[] {
-  const next = [...list];
-  const target = index + delta;
-  if (index < 0 || index >= next.length || target < 0 || target >= next.length) return next;
-  [next[index], next[target]] = [next[target], next[index]];
-  return next;
-}
-
 /** True when the edited Service differs from the live one (bigint-safe). */
 export function hasChanges(a: Service, b: Service): boolean {
   const key = (s: Service) =>

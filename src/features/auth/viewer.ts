@@ -39,3 +39,13 @@ export async function getViewer(userId = process.env.DEV_VIEWER ?? "u-ada"): Pro
 export function getAdminViewer() {
   return getViewer(process.env.DEV_ADMIN ?? "u-admin");
 }
+
+/**
+ * The viewer in the Creative workspace, whose layout only renders for people
+ * with a Creative profile.
+ */
+export async function getCreativeViewer(): Promise<Viewer & { creative: CreativeProfile }> {
+  const viewer = await getViewer();
+  if (!viewer.creative) throw new Error(`Viewer ${viewer.user.id} has no Creative profile`);
+  return { ...viewer, creative: viewer.creative };
+}

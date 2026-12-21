@@ -4,10 +4,15 @@
  */
 import { ArrowRight } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { type RequestView, clientRequestLabel, creativeRequestLabel } from "@/lib/domain";
+import {
+  type Participant,
+  type RequestView,
+  clientRequestLabel,
+  creativeRequestLabel,
+} from "@/lib/domain";
 import { cn } from "@/lib/utils";
 
-export type RequestActor = "CREATIVE" | "CLIENT";
+export type RequestActor = Participant;
 
 /** The next step in plain words. `counterpart` is the other person's display name. */
 export function nextStep(view: RequestView, actor: RequestActor, counterpart: string): string {

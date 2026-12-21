@@ -7,24 +7,24 @@
  * for anyone, so this screen has no actions at all. It reads this browser's
  * simulated state so it matches what the participants see.
  */
-import { ArrowRight, Eye, ShieldCheck } from "lucide-react";
-import NextLink from "next/link";
+import { ArrowRight, Eye } from "lucide-react";
 import { useMemo } from "react";
 import { BriefAnswers } from "@/components/brief/brief-answers";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
-import { PaymentRecord } from "@/components/payment/payment";
+import { ExternalPaymentNote, PaymentRecord } from "@/components/payment/payment";
 import { ClarificationPanel, TermsPanel } from "@/components/request/negotiation";
 import { ProposalCard } from "@/components/request/proposals";
 import { RequestPrice, ScopeSummary } from "@/components/request/request-summaries";
 import { ButtonLink } from "@/components/ui/button";
+import { FactList } from "@/components/ui/fact-list";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { HistoryList, PaymentFacts } from "@/features/requests/request-detail-parts";
-import { requestHistory, requestView } from "@/features/requests/model";
+import { requestHistory, requestView, termsAcceptanceState } from "@/features/requests/model";
 import { useMergedRequest } from "@/features/requests/simulated-requests";
 import { adminRequestLabel } from "@/lib/domain";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { AuditEvent, RequestDetail } from "@/types";
-import { AuditList, Facts, linkClass } from "./admin-parts";
+import { AdminLink, AuditList } from "./admin-parts";
 import { REQUEST_GROUP_LABELS, requestGroup } from "./records-model";
 import { useMergedAudit } from "./simulated-admin";
 
@@ -43,8 +43,7 @@ export function AdminRequestDetail(props: {
     () => requestHistory(detail, { CREATIVE: creative, CLIENT: client }, "ADMIN"),
     [detail, creative, client],
   );
-  const finalAcceptance = [...detail.termsAcceptances].reverse().find((t) => t.kind === "FINAL");
-  const submissionAck = detail.termsAcceptances.find((t) => t.kind === "SUBMISSION");
+  const { finalAcceptance, submissionAck, acceptedAt } = termsAcceptanceState(detail);
   const proposals = [...detail.proposals].sort((a, b) => b.version - a.version);
   const currency = r.snapshot.service.currency;
 
@@ -73,25 +72,25 @@ export function AdminRequestDetail(props: {
         </p>
 
         <Panel id="overview" headingLevel="h2" title="Overview">
-          <Facts
+          <FactList
             rows={[
               [
                 "Creative",
-                <NextLink key="cr" href={`/admin/users/${r.creativeId}`} className={linkClass}>
+                <AdminLink key="cr" href={`/admin/users/${r.creativeId}`}>
                   {creative}
-                </NextLink>,
+                </AdminLink>,
               ],
               [
                 "Client",
-                <NextLink key="cl" href={`/admin/users/${r.clientId}`} className={linkClass}>
+                <AdminLink key="cl" href={`/admin/users/${r.clientId}`}>
                   {client}
-                </NextLink>,
+                </AdminLink>,
               ],
               [
                 "Service",
-                <NextLink key="sv" href={`/admin/services/${r.serviceId}`} className={linkClass}>
+                <AdminLink key="sv" href={`/admin/services/${r.serviceId}`}>
                   {r.snapshot.service.name}
-                </NextLink>,
+                </AdminLink>,
               ],
               ["Stage", REQUEST_GROUP_LABELS[requestGroup(r)]],
               ["Submitted", formatDateTime(r.submittedAt)],
@@ -164,10 +163,7 @@ export function AdminRequestDetail(props: {
             terms={r.snapshot.terms}
             mode="final"
             acceptedBy={client}
-            acceptedAt={
-              finalAcceptance?.acceptedAt ??
-              (r.finalTermsAccepted ? submissionAck?.acceptedAt : null)
-            }
+            acceptedAt={acceptedAt}
           />
           {!finalAcceptance && !r.finalTermsAccepted && (
             <p className="text-body-sm text-foreground-secondary">
@@ -190,14 +186,10 @@ export function AdminRequestDetail(props: {
             confirmations={detail.confirmations}
             adjustments={detail.adjustments}
           />
-          <p className="flex items-start gap-2 text-body-sm text-foreground-secondary">
-            <ShieldCheck
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-foreground-muted"
-            />
+          <ExternalPaymentNote>
             Modgeto does not collect Client Project payments. These are records of payments made
             directly between {client} and {creative}.
-          </p>
+          </ExternalPaymentNote>
         </Panel>
 
         <Panel id="history" headingLevel="h2" title="History">

@@ -6,12 +6,11 @@
  * happen on User Detail and Service Detail, where the record can be seen
  * in full before acting (docs/05 §26–27).
  */
-import NextLink from "next/link";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { accountStatusLabel, serviceStatusLabel } from "@/lib/domain";
 import type { AuditEvent, Service, User } from "@/types";
-import { AuditList, linkClass } from "./admin-parts";
+import { AdminLink, AuditList } from "./admin-parts";
 import { isModerationEvent } from "./model";
 import { useMergedAudit, useMergedUsers, useModeratedServices } from "./simulated-admin";
 
@@ -46,9 +45,7 @@ export function Moderation(props: {
             <ul className="flex flex-col divide-y divide-border">
               {users.map((u) => (
                 <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <NextLink href={`/admin/users/${u.id}`} className={linkClass}>
-                    {u.fullName}
-                  </NextLink>
+                  <AdminLink href={`/admin/users/${u.id}`}>{u.fullName}</AdminLink>
                   <StatusBadge status={accountStatusLabel(u.accountStatus)} />
                 </li>
               ))}
@@ -69,9 +66,7 @@ export function Moderation(props: {
               {disabled.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <span className="flex flex-col gap-0.5">
-                    <NextLink href={`/admin/services/${s.id}`} className={linkClass}>
-                      {s.name}
-                    </NextLink>
+                    <AdminLink href={`/admin/services/${s.id}`}>{s.name}</AdminLink>
                     <span className="text-caption text-foreground-secondary">
                       By {props.names[s.creativeId] ?? "Unknown Creative"}
                     </span>

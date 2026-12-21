@@ -15,6 +15,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { availabilityLabel } from "@/lib/domain";
 import { isSafeExternalUrl } from "@/lib/domain";
 import type { CreativeLinkType, CreativeProfile, Discipline, Service } from "@/types";
+import { byDisplayOrder } from "@/lib/collections";
 
 const DISCIPLINES: Record<Discipline, string> = {
   DESIGN: "Design",
@@ -53,12 +54,10 @@ export function CreativePublicProfile({
   const accepting = creative.availability !== "UNAVAILABLE";
   const samples = services
     .flatMap((s) => s.workSamples)
-    .sort((a, b) => a.displayOrder - b.displayOrder)
+    .sort(byDisplayOrder)
     .slice(0, 6);
   // Only http(s) links are shown (security review M4).
-  const links = creative.links
-    .filter((l) => isSafeExternalUrl(l.url))
-    .sort((a, b) => a.displayOrder - b.displayOrder);
+  const links = creative.links.filter((l) => isSafeExternalUrl(l.url)).sort(byDisplayOrder);
   const serviceHref = (s: Service) => `/${creative.username}/${s.slug}`;
   // One Service: the CTA goes straight to it. Several: to the list (docs/06 §17).
   const startHref = services.length === 1 ? serviceHref(services[0]) : "#services";

@@ -5,23 +5,17 @@
  * Suspended, with search by name, email, phone or username. A table on
  * wider screens, cards on phones (docs/06 §77).
  */
-import { Search, Users } from "lucide-react";
-import NextLink from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Users } from "lucide-react";
 import { useState } from "react";
-import { PageContainer, PageHeader, SectionLayout } from "@/components/layout/page";
-import { EmptyState } from "@/components/ui/empty-state";
-import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
-import { type Column, ResponsiveTable } from "@/components/ui/responsive-table";
+import { type Column } from "@/components/ui/responsive-table";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { accountStatusLabel } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
+import { AdminListScreen, RecordCell, useGroupFilter } from "./admin-list";
 import {
   type UserGroup,
   type UserRow,
   USER_GROUP_LABELS,
-  USER_GROUP_SLUGS,
   inUserGroup,
   searchUsers,
   userRoles,
@@ -36,15 +30,12 @@ const COLUMNS: Column<UserRow>[] = [
     key: "name",
     header: "Name",
     cell: (r) => (
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <NextLink
-          href={`${BASE}/${r.user.id}`}
-          className="w-fit rounded-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        >
-          {r.user.fullName}
-        </NextLink>
-        <span className="text-caption break-all text-foreground-secondary">{r.user.email}</span>
-      </div>
+      <RecordCell
+        href={`${BASE}/${r.user.id}`}
+        title={r.user.fullName}
+        detail={r.user.email}
+        detailClassName="break-all"
+      />
     ),
   },
   { key: "roles", header: "Roles", cell: (r) => userRoles(r).join(", ") },
@@ -64,70 +55,41 @@ const COLUMNS: Column<UserRow>[] = [
 export function UsersList({ rows: base }: { rows: UserRow[] }) {
   const users = useMergedUsers(base.map((r) => r.user));
   const rows = base.map((r, i) => ({ ...r, user: users[i] }));
-  const params = useSearchParams();
-  const slug = params.get("group");
-  const group = ORDER.find((g) => USER_GROUP_SLUGS[g] === slug) ?? "ALL";
+  const filter = useGroupFilter(ORDER, BASE);
+  const { group } = filter;
   const [query, setQuery] = useState("");
-  const href = (g: UserGroup) => (g === "ALL" ? BASE : `${BASE}?group=${USER_GROUP_SLUGS[g]}`);
   const shown = searchUsers(
     rows.filter((r) => inUserGroup(r, group)),
     query,
   ).sort((a, b) => a.user.fullName.localeCompare(b.user.fullName));
-  const searching = query.trim().length > 0;
 
   return (
-    <PageContainer>
-      <PageHeader title="Users" description="Creatives, Clients and suspended accounts." />
-      <SectionLayout
-        label="User groups"
-        items={ORDER.map((g) => ({
-          href: href(g),
-          label: USER_GROUP_LABELS[g],
-          count: rows.filter((r) => inUserGroup(r, g)).length,
-        }))}
-        currentHref={href(group)}
-      >
-        <div className="flex flex-col gap-5">
-          <FormField label="Search users" hideLabel className="sm:max-w-sm">
-            <div className="relative">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-foreground-muted"
-              />
-              <Input
-                type="search"
-                placeholder="Name, email, phone or username"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-          </FormField>
-          <p role="status" className="sr-only">
-            {shown.length} {shown.length === 1 ? "user" : "users"}
-          </p>
-          {shown.length === 0 ? (
-            <EmptyState
-              headingLevel="h2"
-              icon={searching ? <Search /> : <Users />}
-              title={searching ? "No users match" : `No ${USER_GROUP_LABELS[group].toLowerCase()}`}
-              description={
-                searching
-                  ? "Try a name, email address, phone number or username."
-                  : "Accounts in this group appear here."
-              }
-            />
-          ) : (
-            <ResponsiveTable
-              caption={USER_GROUP_LABELS[group]}
-              columns={COLUMNS}
-              rows={shown}
-              rowKey={(r) => r.user.id}
-              breakpoint="lg"
-            />
-          )}
-        </div>
-      </SectionLayout>
-    </PageContainer>
+    <AdminListScreen
+      header={{ title: "Users", description: "Creatives, Clients and suspended accounts." }}
+      groupsLabel="User groups"
+      filter={filter}
+      labels={USER_GROUP_LABELS}
+      count={(g) => rows.filter((r) => inUserGroup(r, g)).length}
+      search={{
+        label: "Search users",
+        placeholder: "Name, email, phone or username",
+        query,
+        onQueryChange: setQuery,
+      }}
+      noun={["user", "users"]}
+      empty={{
+        icon: <Users />,
+        title: `No ${USER_GROUP_LABELS[group].toLowerCase()}`,
+        description: "Accounts in this group appear here.",
+      }}
+      noMatch={{
+        title: "No users match",
+        description: "Try a name, email address, phone number or username.",
+      }}
+      caption={USER_GROUP_LABELS[group]}
+      columns={COLUMNS}
+      rows={shown}
+      rowKey={(r) => r.user.id}
+    />
   );
 }

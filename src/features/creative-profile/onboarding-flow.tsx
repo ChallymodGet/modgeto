@@ -22,19 +22,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { ControlledField } from "@/components/ui/controlled-field";
 import { FormField, FormFieldset } from "@/components/ui/form-field";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
-import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
+import type { Availability, Currency } from "@/lib/domain";
 import { createLocalStore } from "@/lib/local-store";
 import {
   businessPreferencesSchema,
@@ -44,11 +37,16 @@ import {
 import { cn } from "@/lib/utils";
 import { type UsernameCheck, checkUsername } from "./actions";
 import {
+  AvailabilityNoteField,
   AvailabilityRadio,
+  CommitmentFields,
   CurrencySelect,
   DisciplineCheckboxes,
-  LINK_TYPES,
+  IntroductionField,
+  LinkTypeSelect,
+  LocationField,
   PaymentMethodForm,
+  ProfessionalTitleField,
 } from "./profile-fields";
 
 // ------------------------------------------------------------------ draft
@@ -62,9 +60,9 @@ type Draft = {
     links: { type: string; url: string }[];
   };
   business?: {
-    availability: "AVAILABLE" | "LIMITED" | "UNAVAILABLE";
+    availability: Availability;
     availabilityNote: string;
-    defaultCurrency: "NGN" | "USD" | "GBP" | "EUR";
+    defaultCurrency: Currency;
     commitment: "NONE" | "PERCENT";
     commitmentPercent: string;
   };
@@ -331,20 +329,15 @@ function IdentityStep({
         title="Your public identity"
         description="This is what Clients see first on your link."
       />
-      <Controller
+      <ControlledField
         control={form.control}
         name="displayName"
-        render={({ field, fieldState }) => (
-          <FormField
-            label="Display name"
-            description="Your name or studio name."
-            error={fieldState.error?.message}
-            required
-          >
-            <Input {...field} autoComplete="name" />
-          </FormField>
-        )}
-      />
+        label="Display name"
+        description="Your name or studio name."
+        required
+      >
+        {(field) => <Input {...field} autoComplete="name" />}
+      </ControlledField>
       <Controller
         control={form.control}
         name="username"
@@ -389,20 +382,7 @@ function IdentityStep({
           </>
         ) : null}
       </p>
-      <Controller
-        control={form.control}
-        name="professionalTitle"
-        render={({ field, fieldState }) => (
-          <FormField
-            label="Professional title"
-            description="For example: Brand and UI Designer."
-            error={fieldState.error?.message}
-            required
-          >
-            <Input {...field} />
-          </FormField>
-        )}
-      />
+      <ProfessionalTitleField control={form.control} name="professionalTitle" />
       <Actions onBack={onBack}>
         <Button type="submit" loading={form.formState.isSubmitting}>
           Continue
@@ -453,34 +433,8 @@ function ProfileStep({
         title="Your professional profile"
         description="A short introduction and where Clients can see your work."
       />
-      <Controller
-        control={form.control}
-        name="introduction"
-        render={({ field, fieldState }) => (
-          <FormField
-            label="Short introduction"
-            description="One or two sentences about who you help and how."
-            error={fieldState.error?.message}
-            required
-          >
-            <Textarea {...field} maxLength={160} showCount rows={3} />
-          </FormField>
-        )}
-      />
-      <Controller
-        control={form.control}
-        name="location"
-        render={({ field, fieldState }) => (
-          <FormField
-            label="Location"
-            description="City and country."
-            error={fieldState.error?.message}
-            optional
-          >
-            <Input {...field} autoComplete="address-level2" />
-          </FormField>
-        )}
-      />
+      <IntroductionField control={form.control} name="introduction" />
+      <LocationField control={form.control} name="location" />
       <Controller
         control={form.control}
         name="disciplines"
@@ -495,44 +449,24 @@ function ProfileStep({
               key={item.id}
               className="flex flex-col gap-2 rounded-md border border-border p-3 sm:flex-row sm:items-start"
             >
-              <Controller
+              <ControlledField
                 control={form.control}
                 name={`links.${i}.type`}
-                render={({ field }) => (
-                  <FormField label={`Link ${i + 1} type`} className="sm:w-40" hideLabel>
-                    <Select
-                      items={LINK_TYPES}
-                      value={field.value}
-                      onValueChange={(v) => field.onChange(v)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {LINK_TYPES.map((t) => (
-                          <SelectItem key={t.value} value={t.value}>
-                            {t.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormField>
-                )}
-              />
-              <Controller
+                label={`Link ${i + 1} type`}
+                className="sm:w-40"
+                hideLabel
+              >
+                {(field) => <LinkTypeSelect value={field.value} onChange={field.onChange} />}
+              </ControlledField>
+              <ControlledField
                 control={form.control}
                 name={`links.${i}.url`}
-                render={({ field, fieldState }) => (
-                  <FormField
-                    label={`Link ${i + 1} address`}
-                    hideLabel
-                    error={fieldState.error?.message}
-                    className="flex-1"
-                  >
-                    <Input {...field} type="url" inputMode="url" placeholder="https://" />
-                  </FormField>
-                )}
-              />
+                label={`Link ${i + 1} address`}
+                hideLabel
+                className="flex-1"
+              >
+                {(field) => <Input {...field} type="url" inputMode="url" placeholder="https://" />}
+              </ControlledField>
               <IconButton
                 label={`Remove link ${i + 1}`}
                 icon={<Trash2 />}
@@ -587,7 +521,6 @@ function BusinessStep({
     }) as z.input<typeof businessPreferencesSchema>,
   });
   const availability = useWatch({ control: form.control, name: "availability" });
-  const commitment = useWatch({ control: form.control, name: "commitment" });
 
   return (
     <form
@@ -606,69 +539,14 @@ function BusinessStep({
         render={({ field }) => <AvailabilityRadio value={field.value} onChange={field.onChange} />}
       />
       {availability === "LIMITED" && (
-        <Controller
-          control={form.control}
-          name="availabilityNote"
-          render={({ field, fieldState }) => (
-            <FormField
-              label="Note for Clients"
-              description="For example: Booking projects that start from December."
-              error={fieldState.error?.message}
-              optional
-            >
-              <Input {...field} value={field.value ?? ""} maxLength={120} />
-            </FormField>
-          )}
-        />
+        <AvailabilityNoteField control={form.control} name="availabilityNote" />
       )}
       <Controller
         control={form.control}
         name="defaultCurrency"
         render={({ field }) => <CurrencySelect value={field.value} onChange={field.onChange} />}
       />
-      <Controller
-        control={form.control}
-        name="commitment"
-        render={({ field }) => (
-          <FormFieldset
-            legend="Commitment before a Project starts"
-            description="A share of the agreed price that Clients pay you directly before you start. Modgeto does not collect it."
-          >
-            <RadioGroup value={field.value} onValueChange={(v) => field.onChange(v)}>
-              <RadioItem value="PERCENT" label="Ask for a commitment" />
-              <RadioItem
-                value="NONE"
-                label="No commitment"
-                description="You can start once terms are agreed."
-              />
-            </RadioGroup>
-          </FormFieldset>
-        )}
-      />
-      {commitment === "PERCENT" && (
-        <Controller
-          control={form.control}
-          name="commitmentPercent"
-          render={({ field, fieldState }) => (
-            <FormField
-              label="Commitment percentage"
-              error={fieldState.error?.message}
-              required
-              className="max-w-48"
-            >
-              <div className="relative">
-                <Input {...field} value={field.value ?? ""} inputMode="decimal" className="pr-9" />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-body-sm text-foreground-secondary"
-                >
-                  %
-                </span>
-              </div>
-            </FormField>
-          )}
-        />
-      )}
+      <CommitmentFields control={form.control} legend="Commitment before a Project starts" />
       <Actions onBack={onBack}>
         <Button type="submit">
           Continue

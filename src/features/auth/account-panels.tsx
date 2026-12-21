@@ -8,16 +8,16 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Panel } from "@/components/layout/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FormField } from "@/components/ui/form-field";
+import { ControlledField } from "@/components/ui/controlled-field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Switch } from "@/components/ui/switch";
 import { TextLink } from "@/components/ui/text-link";
-import { toast } from "@/components/ui/toast";
+import { SAVE_FAILED, toast } from "@/components/ui/toast";
 import { resetPasswordSchema } from "@/lib/schemas";
 import { useMounted } from "@/lib/use-mounted";
 import type { User } from "@/types";
@@ -111,33 +111,20 @@ export function ChangePasswordPanel({ headingLevel }: { headingLevel?: "h2" | "h
           });
         })}
       >
-        <Controller
-          control={form.control}
-          name="current"
-          render={({ field, fieldState }) => (
-            <FormField label="Current password" required error={fieldState.error?.message}>
-              <PasswordInput {...field} autoComplete="current-password" />
-            </FormField>
-          )}
-        />
-        <Controller
-          control={form.control}
-          name="password"
-          render={({ field, fieldState }) => (
-            <FormField label="New password" required error={fieldState.error?.message}>
-              <PasswordInput {...field} autoComplete="new-password" />
-            </FormField>
-          )}
-        />
-        <Controller
+        <ControlledField control={form.control} name="current" label="Current password" required>
+          {(field) => <PasswordInput {...field} autoComplete="current-password" />}
+        </ControlledField>
+        <ControlledField control={form.control} name="password" label="New password" required>
+          {(field) => <PasswordInput {...field} autoComplete="new-password" />}
+        </ControlledField>
+        <ControlledField
           control={form.control}
           name="confirm"
-          render={({ field, fieldState }) => (
-            <FormField label="Confirm new password" required error={fieldState.error?.message}>
-              <PasswordInput {...field} autoComplete="new-password" />
-            </FormField>
-          )}
-        />
+          label="Confirm new password"
+          required
+        >
+          {(field) => <PasswordInput {...field} autoComplete="new-password" />}
+        </ControlledField>
         <Button type="submit" className="self-start">
           Change password
         </Button>
@@ -191,7 +178,7 @@ export function EmailPreferencesPanel({
                 disabled={!mounted}
                 onCheckedChange={(next) => {
                   const ok = onChange(e.id, next);
-                  if (!ok) toast.error("Couldn't save. Check your connection and try again.");
+                  if (!ok) toast.error(SAVE_FAILED);
                   setStatus(ok ? `Email ${next ? "on" : "off"}: ${e.label}.` : "");
                 }}
               />

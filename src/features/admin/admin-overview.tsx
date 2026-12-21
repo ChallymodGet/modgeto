@@ -9,8 +9,9 @@ import { CircleAlert, CreditCard, Search, ShieldAlert, Tags, UserX } from "lucid
 import NextLink from "next/link";
 import { PageContainer, PageHeader, Panel, Section } from "@/components/layout/page";
 import { AttentionItem } from "@/components/notifications/activity";
+import { StatTile } from "@/components/ui/stat-tile";
 import type { AuditEvent, Request, Service, Subscription, User } from "@/types";
-import { AuditList } from "./admin-parts";
+import { AdminLink, AuditList } from "./admin-parts";
 import { needsAttention, platformSnapshot } from "./model";
 import { useMergedAudit, useMergedUsers, useModeratedServices } from "./simulated-admin";
 
@@ -74,12 +75,7 @@ export function AdminOverview(props: {
       <Section id="snapshot" title="Platform snapshot">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
           {snapshot.map((s) => (
-            <div key={s.label} className="flex flex-col gap-1 rounded-xl bg-surface p-4">
-              <dt className="text-caption text-foreground-muted">{s.label}</dt>
-              <dd className="text-[1.75rem] leading-none text-numeral text-foreground tabular-nums">
-                {s.value}
-              </dd>
-            </div>
+            <StatTile key={s.label} label={s.label} value={s.value} />
           ))}
         </dl>
       </Section>
@@ -87,12 +83,9 @@ export function AdminOverview(props: {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Panel headingLevel="h2" title="Recent activity">
           <AuditList events={audit.slice(0, 6)} names={props.names} />
-          <NextLink
-            href="/admin/audit"
-            className="w-fit rounded-sm text-label text-primary-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
+          <AdminLink href="/admin/audit" className="w-fit text-label text-primary-text">
             See the full audit log
-          </NextLink>
+          </AdminLink>
         </Panel>
         <Panel headingLevel="h2" title="Quick actions">
           <ul className="flex flex-col gap-1">

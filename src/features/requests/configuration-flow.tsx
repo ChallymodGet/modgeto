@@ -5,7 +5,7 @@
  * CFG-007). Adaptive steps; the price updates as selections change; every
  * paid choice shows its effect first; Back keeps answers.
  */
-import { ArrowLeft, ArrowRight, Plus, RefreshCw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { ConfigurationShell } from "@/components/layout/flow-shells";
@@ -19,18 +19,20 @@ import {
 import { ServicePrice } from "@/components/service/price";
 import { DeliverableList } from "@/components/service/scope";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { toast } from "@/components/ui/toast";
 import { toPricingConfig } from "@/features/services/model";
 import { type DomainError, type Selection, validateSelection } from "@/lib/domain";
-import { cn } from "@/lib/utils";
 import type { Service } from "@/types";
 import {
   type ConfigStepId,
   configurationSteps,
+  flowSteps,
   initialSelection,
   stepForIssue,
 } from "./configuration-steps";
-import { saveDraft, useDraft } from "./draft-store";
+import { patchDraft, useDraft } from "./draft-store";
+import { FlowHeader, FlowSummaryCard, ServiceChangedNotice } from "./flow-parts";
 import { MobilePriceBar, PriceSummary } from "./price-summary";
 
 type Props = {
@@ -81,13 +83,7 @@ export function ConfigurationFlow(props: Props) {
   const [attempted, setAttempted] = useState<Partial<Record<ConfigStepId, boolean>>>({});
   const contentRef = useRef<HTMLDivElement>(null);
 
-  const update = (next: Selection) =>
-    saveDraft(service.id, {
-      selection: next,
-      answers: draft?.answers ?? {},
-      files: draft?.files,
-      validatedAgainstServiceAt: draft?.validatedAgainstServiceAt ?? service.updatedAt,
-    });
+  const update = (next: Selection) => patchDraft(service, { selection: next });
 
   const issues = validateSelection(config, selection);
   const stepIssues = (id: ConfigStepId) => issues.filter((i) => stepForIssue(i, service) === id);
@@ -96,11 +92,7 @@ export function ConfigurationFlow(props: Props) {
     visibleIssues.find((i) => i.target === target && (!codes || codes.includes(i.code)))?.message ??
     null;
   // ---------------------------------------------------------------- navigation
-  const shellSteps = [
-    ...steps.map((s) => ({ label: s.label, href: `${configureHref}?step=${s.id}` })),
-    { label: "Brief", href: briefHref },
-    { label: "Review", href: reviewHref },
-  ];
+  const shellSteps = flowSteps(steps, { configureHref, briefHref, reviewHref });
   const goTo = (id: ConfigStepId) => {
     router.push(`${configureHref}?step=${id}`, { scroll: false });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -176,47 +168,25 @@ export function ConfigurationFlow(props: Props) {
       steps={shellSteps}
       currentStep={stepIndex}
       summary={
-        <div className="rounded-xl bg-surface p-6 shadow-sm">
+        <FlowSummaryCard>
           <PriceSummary creativeName={creativeName} {...summaryInput} />
-        </div>
+        </FlowSummaryCard>
       }
       mobileBar={
         <MobilePriceBar creativeName={creativeName} {...summaryInput} onContinue={onContinue} />
       }
     >
       <div ref={contentRef} className="flex flex-col gap-8">
-        <header className="flex flex-col gap-1.5">
-          <p className="text-label text-foreground-secondary">
-            {service.name} · Step {stepIndex + 1} of {shellSteps.length}
-          </p>
-          <h1 className="text-h2 text-foreground">{stepTitle}</h1>
-        </header>
+        <FlowHeader
+          eyebrow={`${service.name} · Step ${stepIndex + 1} of ${shellSteps.length}`}
+          title={stepTitle}
+        />
 
         {changedSinceReview && (
-          <div
-            role="status"
-            className="flex flex-col gap-3 rounded-lg border border-info-border bg-info-subtle p-4 sm:flex-row sm:items-start"
-          >
-            <RefreshCw aria-hidden="true" className="size-5 shrink-0 text-info" />
-            <p className="flex-1 text-body-sm text-foreground">
-              {creativeName.split(" ")[0]} updated this Service since you started. Check your
-              choices before you continue.
-            </p>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                saveDraft(service.id, {
-                  selection,
-                  answers: draft?.answers ?? {},
-                  files: draft?.files,
-                  validatedAgainstServiceAt: service.updatedAt,
-                })
-              }
-            >
-              I&apos;ve checked
-            </Button>
-          </div>
+          <ServiceChangedNotice service={service}>
+            {creativeName.split(" ")[0]} updated this Service since you started. Check your choices
+            before you continue.
+          </ServiceChangedNotice>
         )}
 
         {stepId === "scope" && (
@@ -291,24 +261,26 @@ export function ConfigurationFlow(props: Props) {
                 />
                 {/* Dependencies: explain and offer the prerequisite (docs/06 §29). */}
                 {prerequisiteIssues.map((issue) => (
-                  <div
+                  <Callout
                     key={issue.target}
                     role="alert"
-                    className={cn(
-                      "flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between",
-                      attempted.customise
-                        ? "border-danger-border bg-danger-subtle"
-                        : "border-warning-border bg-warning-subtle",
-                    )}
+                    tone={attempted.customise ? "danger" : "warning"}
+                    className="text-foreground"
+                    action={
+                      prerequisiteName(issue) && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => addPrerequisite(issue)}
+                        >
+                          <Plus aria-hidden="true" />
+                          Add {prerequisiteName(issue)}
+                        </Button>
+                      )
+                    }
                   >
-                    <p className="text-body-sm text-foreground">{issue.message}</p>
-                    {prerequisiteName(issue) && (
-                      <Button size="sm" variant="secondary" onClick={() => addPrerequisite(issue)}>
-                        <Plus aria-hidden="true" />
-                        Add {prerequisiteName(issue)}
-                      </Button>
-                    )}
-                  </div>
+                    <p>{issue.message}</p>
+                  </Callout>
                 ))}
               </div>
             )}

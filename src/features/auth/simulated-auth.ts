@@ -42,7 +42,7 @@ function store(p: Pending) {
   }
 }
 
-export type AuthResult = { ok: true } | { ok: false; message: string };
+type AuthResult = { ok: true } | { ok: false; message: string };
 
 export function pendingAccount(): Pick<Pending, "email" | "phone" | "fullName"> | null {
   const p = load();
@@ -153,7 +153,7 @@ export async function sendPhoneCode(): Promise<AuthResult> {
   return { ok: true };
 }
 
-export type OtpResult =
+type OtpResult =
   | { ok: true }
   | { ok: false; reason: "WRONG_CODE"; attemptsLeft: number }
   | { ok: false; reason: "EXPIRED" | "TOO_MANY_ATTEMPTS" | "NO_CODE" };

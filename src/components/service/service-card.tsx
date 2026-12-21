@@ -3,7 +3,7 @@ import NextLink from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { standardTurnaround } from "@/features/services/model";
+import { displayTurnaround } from "@/features/services/model";
 import { serviceStatusLabel } from "@/lib/domain";
 import { formatTurnaround } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -23,6 +23,40 @@ export function ServiceStatusBadge({
       status={serviceStatusLabel(service.lifecycle, service.moderation)}
       className={className}
     />
+  );
+}
+
+const COVER_PLACEHOLDER = {
+  card: "bg-[radial-gradient(circle_at_30%_20%,var(--primary-subtle),transparent_60%),radial-gradient(circle_at_80%_80%,var(--secondary-subtle),transparent_55%)]",
+  hero: "bg-[radial-gradient(circle_at_25%_20%,var(--primary-subtle),transparent_55%),radial-gradient(circle_at_85%_85%,var(--secondary-subtle),transparent_50%)]",
+};
+
+/**
+ * A Service's cover image, or a soft placeholder when there is none. Decorative:
+ * the Service name sits beside it. Fills its container.
+ */
+export function ServiceCover({
+  src,
+  variant = "card",
+  imageClassName,
+}: {
+  src: string | null;
+  /** `card` for Service cards, `hero` for the larger Service page cover. */
+  variant?: keyof typeof COVER_PLACEHOLDER;
+  imageClassName?: string;
+}) {
+  return src ? (
+    // eslint-disable-next-line @next/next/no-img-element -- R2 images get next/image in Phase 10
+    <img src={src} alt="" className={cn("size-full object-cover", imageClassName)} />
+  ) : (
+    <div
+      aria-hidden="true"
+      className={cn("flex size-full items-center justify-center", COVER_PLACEHOLDER[variant])}
+    >
+      <ImageIcon
+        className={cn("text-foreground-disabled", variant === "hero" ? "size-10" : "size-8")}
+      />
+    </div>
   );
 }
 
@@ -47,7 +81,7 @@ export function ServiceCard({
   headingLevel: Heading = "h3",
   className,
 }: ServiceCardProps) {
-  const turnaround = standardTurnaround(service) ?? service.packages[0]?.turnaround ?? null;
+  const turnaround = displayTurnaround(service);
   const muted =
     service.lifecycle === "SUBSCRIPTION_INACTIVE" || service.moderation === "PLATFORM_DISABLED";
 
@@ -67,24 +101,13 @@ export function ServiceCard({
           manage ? "aspect-[16/7] md:aspect-[16/10]" : "aspect-[16/10]",
         )}
       >
-        {service.coverImageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- R2 images get next/image in Phase 10
-          <img
-            src={service.coverImageUrl}
-            alt=""
-            className={cn(
-              "size-full object-cover transition-transform duration-300 group-hover/card:scale-[1.02] motion-reduce:transition-none",
-              muted && "opacity-60 grayscale",
-            )}
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className="flex size-full items-center justify-center bg-[radial-gradient(circle_at_30%_20%,var(--primary-subtle),transparent_60%),radial-gradient(circle_at_80%_80%,var(--secondary-subtle),transparent_55%)]"
-          >
-            <ImageIcon className="size-8 text-foreground-disabled" />
-          </div>
-        )}
+        <ServiceCover
+          src={service.coverImageUrl}
+          imageClassName={cn(
+            "transition-transform duration-300 group-hover/card:scale-[1.02] motion-reduce:transition-none",
+            muted && "opacity-60 grayscale",
+          )}
+        />
         {manage ? (
           <ServiceStatusBadge service={service} className="absolute top-3 left-3 shadow-sm" />
         ) : (

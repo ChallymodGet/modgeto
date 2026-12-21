@@ -8,10 +8,10 @@
  * Settings is offered there straight away.
  */
 import { useMemo } from "react";
-import { createLocalStore } from "@/lib/local-store";
+import { createKeyedLocalStore } from "@/lib/local-store";
 import type { CreativeProfile, PaymentMethod } from "@/types";
 
-export type EditableProfile = Pick<
+type EditableProfile = Pick<
   CreativeProfile,
   | "displayName"
   | "professionalTitle"
@@ -37,17 +37,7 @@ type ProfileStore = {
 };
 
 const EMPTY: ProfileStore = {};
-const stores = new Map<string, ReturnType<typeof createLocalStore<ProfileStore>>>();
-
-function profileStore(userId: string) {
-  const key = `mg-sim-profile:${userId}`;
-  let store = stores.get(key);
-  if (!store) {
-    store = createLocalStore<ProfileStore>(key);
-    stores.set(key, store);
-  }
-  return store;
-}
+const profileStore = createKeyedLocalStore<ProfileStore>("mg-sim-profile");
 
 /** The Creative and their payment methods with this browser's changes applied. */
 export function useCreativeProfile(base: CreativeProfile, baseMethods: PaymentMethod[]) {
@@ -61,10 +51,7 @@ export function useCreativeProfile(base: CreativeProfile, baseMethods: PaymentMe
     const current = store.read() ?? {};
     return store.write({ ...current, profile: { ...current.profile, ...patch } });
   };
-  const savePaymentMethods = (methods: PaymentMethod[]) => {
-    const current = store.read() ?? {};
-    return store.write({ ...current, paymentMethods: methods });
-  };
+  const savePaymentMethods = (methods: PaymentMethod[]) => store.patch({ paymentMethods: methods });
 
   const emailPreferences = value.emailPreferences ?? {};
   const saveEmailPreference = (event: string, on: boolean) => {

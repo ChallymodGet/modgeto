@@ -7,7 +7,7 @@
  * update as the Creative types, using the domain pricing engine.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -16,7 +16,7 @@ import { ProposalComparison } from "@/components/request/proposals";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormField, FormFieldset } from "@/components/ui/form-field";
-import { IconButton } from "@/components/ui/icon-button";
+import { ReorderControls } from "@/components/ui/reorder-controls";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
 import {
@@ -46,18 +46,11 @@ import {
   percentToBps,
   toDecimalString,
 } from "@/lib/domain";
-import { formatModifier } from "@/lib/format";
+import { TURNAROUND_UNIT_OPTIONS, formatModifier } from "@/lib/format";
 import { proposalSchema } from "@/lib/schemas";
 import type { RequestDetail, TurnaroundUnit } from "@/types";
-import { keepFocusIn } from "@/features/services/builder-fields";
 import type { ProposalDraft } from "./request-actions";
 import { currentTerms } from "./request-actions";
-
-const UNITS: { value: TurnaroundUnit; label: string }[] = [
-  { value: "BUSINESS_DAYS", label: "Business days" },
-  { value: "CALENDAR_DAYS", label: "Calendar days" },
-  { value: "WEEKS", label: "Weeks" },
-];
 
 const editorSchema = (currency: Currency) =>
   z.intersection(
@@ -231,36 +224,13 @@ export function ProposalEditor({
                         </FormField>
                       )}
                     />
-                    <IconButton
-                      size="sm"
-                      label={`Move deliverable ${i + 1} up`}
-                      icon={<ArrowUp />}
-                      disabled={i === 0}
-                      data-move="up"
-                      onClick={(ev) => {
-                        deliverables.move(i, i - 1);
-                        keepFocusIn(ev.currentTarget.closest("li"));
-                      }}
-                      className="mb-1"
-                    />
-                    <IconButton
-                      size="sm"
-                      label={`Move deliverable ${i + 1} down`}
-                      icon={<ArrowDown />}
-                      disabled={i === deliverables.fields.length - 1}
-                      data-move="down"
-                      onClick={(ev) => {
-                        deliverables.move(i, i + 1);
-                        keepFocusIn(ev.currentTarget.closest("li"));
-                      }}
-                      className="mb-1"
-                    />
-                    <IconButton
-                      size="sm"
-                      label={`Remove deliverable ${i + 1}`}
-                      icon={<Trash2 />}
-                      onClick={() => deliverables.remove(i)}
-                      className="mb-1"
+                    <ReorderControls
+                      name={`deliverable ${i + 1}`}
+                      index={i}
+                      count={deliverables.fields.length}
+                      onMove={(delta) => deliverables.move(i, i + delta)}
+                      onRemove={() => deliverables.remove(i)}
+                      buttonClassName="mb-1"
                     />
                   </li>
                 ))}
@@ -414,7 +384,7 @@ export function ProposalEditor({
                 render={({ field }) => (
                   <FormField label="Unit">
                     <Select
-                      items={UNITS}
+                      items={TURNAROUND_UNIT_OPTIONS}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v)}
                     >
@@ -422,7 +392,7 @@ export function ProposalEditor({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {UNITS.map((u) => (
+                        {TURNAROUND_UNIT_OPTIONS.map((u) => (
                           <SelectItem key={u.value} value={u.value}>
                             {u.label}
                           </SelectItem>

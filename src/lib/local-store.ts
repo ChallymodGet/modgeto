@@ -61,5 +61,27 @@ export function createLocalStore<T>(key: string) {
     return useSyncExternalStore(subscribe, read, () => null);
   }
 
-  return { read, write, useValue };
+  /** Merges `next` into the stored object. Returns false when storage refuses the write. */
+  function patch(next: Partial<T>): boolean {
+    return write({ ...(read() ?? {}), ...next } as T);
+  }
+
+  return { read, write, patch, useValue };
+}
+
+/**
+ * One store per id under a shared prefix ("mg-sim-profile:<userId>"), created on
+ * first use and reused after that.
+ */
+export function createKeyedLocalStore<T>(prefix: string) {
+  const stores = new Map<string, ReturnType<typeof createLocalStore<T>>>();
+  return (id: string) => {
+    const key = `${prefix}:${id}`;
+    let store = stores.get(key);
+    if (!store) {
+      store = createLocalStore<T>(key);
+      stores.set(key, store);
+    }
+    return store;
+  };
 }

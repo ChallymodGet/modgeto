@@ -4,7 +4,6 @@ import {
   blockersFor,
   duplicateService,
   hasChanges,
-  moveItem,
   newServiceDraft,
   sectionProgress,
   slugify,
@@ -68,11 +67,6 @@ describe("Service Builder model", () => {
       workSamples: [],
     });
     expect(copy.packages).toEqual(brand.packages);
-  });
-
-  it("moves items without drag-and-drop (BRF-009)", () => {
-    expect(moveItem(["a", "b", "c"], 0, 1)).toEqual(["b", "a", "c"]);
-    expect(moveItem(["a", "b", "c"], 0, -1)).toEqual(["a", "b", "c"]);
   });
 
   it("detects changes to money values", () => {

@@ -14,10 +14,11 @@
  *   read as "Incomplete" rather than "Needs attention".
  */
 import { useMemo } from "react";
-import { createLocalStore } from "@/lib/local-store";
+import { byDisplayOrder } from "@/lib/collections";
+import { createKeyedLocalStore } from "@/lib/local-store";
 import type { Service } from "@/types";
 
-export type ServiceStore = {
+type ServiceStore = {
   saved?: Record<string, Service>;
   pending?: Record<string, Service>;
   order?: string[];
@@ -25,18 +26,8 @@ export type ServiceStore = {
 };
 
 const EMPTY: ServiceStore = {};
-const stores = new Map<string, ReturnType<typeof createLocalStore<ServiceStore>>>();
-
 /** One store instance per Creative, so every screen in the tab shares listeners. */
-export function serviceStore(creativeId: string) {
-  const key = `mg-sim-services:${creativeId}`;
-  let store = stores.get(key);
-  if (!store) {
-    store = createLocalStore<ServiceStore>(key);
-    stores.set(key, store);
-  }
-  return store;
-}
+export const serviceStore = createKeyedLocalStore<ServiceStore>("mg-sim-services");
 
 export function useServiceStore(creativeId: string) {
   const store = serviceStore(creativeId);
@@ -54,7 +45,7 @@ export function mergeServices(base: Service[], value: ServiceStore): Service[] {
     const ai = order.indexOf(a.id);
     const bi = order.indexOf(b.id);
     if (ai !== -1 || bi !== -1) return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
-    return a.displayOrder - b.displayOrder;
+    return byDisplayOrder(a, b);
   });
 }
 
@@ -81,8 +72,7 @@ export function savePending(store: Store, service: Service | null, id: string): 
 }
 
 export function setOrder(store: Store, order: string[]) {
-  const current = store.read() ?? {};
-  return store.write({ ...current, order });
+  return store.patch({ order });
 }
 
 export function markVisited(store: Store, serviceId: string, section: string) {
@@ -94,5 +84,3 @@ export function markVisited(store: Store, serviceId: string, section: string) {
     visited: { ...current.visited, [serviceId]: [...visited, section] },
   });
 }
-
-export { isLocalId, newLocalId } from "./builder-model";

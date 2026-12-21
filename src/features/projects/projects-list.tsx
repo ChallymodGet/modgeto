@@ -12,9 +12,9 @@ import { useState } from "react";
 import { PageContainer, PageHeader, SectionLayout } from "@/components/layout/page";
 import { ProjectCard } from "@/components/project/project-card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { useMergedProjects } from "@/features/requests/simulated-requests";
+import type { Participant } from "@/lib/domain";
 import type { Project } from "@/types";
 import {
   type ProjectGroup,
@@ -25,10 +25,8 @@ import {
   sortProjects,
 } from "./model";
 
-type Actor = "CREATIVE" | "CLIENT";
-
 const COPY: Record<
-  Actor,
+  Participant,
   {
     base: string;
     description: string;
@@ -73,7 +71,7 @@ export function ProjectsList({
   projects: base,
   names,
 }: {
-  actor: Actor;
+  actor: Participant;
   viewerId: string;
   projects: Project[];
   /** The other person on each Project, by user id. */
@@ -119,21 +117,13 @@ export function ProjectsList({
       >
         <div className="flex flex-col gap-5">
           {all.length > 0 && (
-            <FormField label="Search Projects" hideLabel className="sm:max-w-sm">
-              <div className="relative">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-foreground-muted"
-                />
-                <Input
-                  type="search"
-                  placeholder={`Search Projects or ${fallback}s`}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="pl-9"
-                />
-              </div>
-            </FormField>
+            <SearchInput
+              label="Search Projects"
+              placeholder={`Search Projects or ${fallback}s`}
+              value={query}
+              onValueChange={setQuery}
+              className="sm:max-w-sm"
+            />
           )}
           <p role="status" className="sr-only">
             {shown.length} {shown.length === 1 ? "Project" : "Projects"}

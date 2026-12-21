@@ -24,8 +24,10 @@ import {
 import type {
   CommercialAgreement,
   CommercialProposal,
+  PaymentDeclaration,
   PaymentMethod,
   Project,
+  Request,
   RequestDetail,
   RequestResponse,
   ScopeSnapshot,
@@ -164,18 +166,66 @@ export function currentTerms(detail: RequestDetail) {
   };
 }
 
+type Step = { state: RequestState; events: RequestEvent[] };
+
 function step(
   detail: RequestDetail,
   action: RequestAction,
   actor: Actor,
   ctx: CommandContext,
-): Result<{ state: RequestState; events: RequestEvent[] }> {
+): Result<Step> {
   const t = transitionRequest(requestState(detail), action, actor, ctx.participants);
   return t.ok ? ok(t.value) : t;
 }
 
-function withState(detail: RequestDetail, state: RequestState, now: string): RequestDetail {
-  return { ...detail, request: { ...detail.request, ...state, updatedAt: now } };
+/**
+ * The command's result: the new state, plus whatever the command recorded.
+ * `patch.request` is merged into the updated Request rather than replacing it.
+ */
+function commit(
+  detail: RequestDetail,
+  t: Step,
+  now: string,
+  patch: Partial<Omit<RequestDetail, "request">> & { request?: Partial<Request> } = {},
+  project?: Project,
+): Result<CommandResult> {
+  const request = { ...detail.request, ...t.state, updatedAt: now, ...patch.request };
+  return ok({
+    detail: { ...detail, ...patch, request },
+    events: t.events,
+    ...(project ? { project } : {}),
+  });
+}
+
+/** Marks an open proposal superseded: a new proposal or a closed Request replaces it (D-008, D-030). */
+function supersedeOpen(proposals: CommercialProposal[]): CommercialProposal[] {
+  return proposals.map((x) =>
+    x.status === "PROPOSED" ? { ...x, status: "SUPERSEDED" as const } : x,
+  );
+}
+
+/** A declaration the Creative can still answer. */
+function pendingDeclaration(detail: RequestDetail, id: string): Result<PaymentDeclaration> {
+  const declaration = detail.declarations.find((d) => d.id === id);
+  return declaration && declaration.resolution === "PENDING"
+    ? ok(declaration)
+    : err("NO_PENDING_DECLARATION", "This payment has already been dealt with.");
+}
+
+/** Decline (Creative) or Withdraw (Client): closes the Request with an optional reason. */
+function closeRequest(
+  detail: RequestDetail,
+  action: "DECLINE" | "WITHDRAW",
+  actor: Actor,
+  reason: string | null,
+  ctx: CommandContext,
+): Result<CommandResult> {
+  const t = step(detail, { type: action }, actor, ctx);
+  if (!t.ok) return t;
+  return commit(detail, t.value, ctx.now, {
+    request: { closedAt: ctx.now, closureReason: reason?.trim() || null },
+    proposals: supersedeOpen(detail.proposals),
+  });
 }
 
 function response(
@@ -231,10 +281,7 @@ export function applyCreativeCommand(
         commitmentAmountMinor: required,
         agreedAt: now,
       };
-      return ok({
-        detail: { ...withState(detail, t.value.state, now), agreement },
-        events: t.value.events,
-      });
+      return commit(detail, t.value, now, { agreement });
     }
 
     case "PROPOSE": {
@@ -275,12 +322,7 @@ export function applyCreativeCommand(
         respondedAt: null,
       };
       // A new proposal replaces an open one (D-008, D-030).
-      const proposals = [
-        ...detail.proposals.map((x) =>
-          x.status === "PROPOSED" ? { ...x, status: "SUPERSEDED" as const } : x,
-        ),
-        proposal,
-      ];
+      const proposals = [...supersedeOpen(detail.proposals), proposal];
       const responses = proposal.note
         ? [
             ...detail.responses,
@@ -294,56 +336,31 @@ export function applyCreativeCommand(
             ),
           ]
         : detail.responses;
-      return ok({
-        detail: { ...withState(detail, t.value.state, now), proposals, responses },
-        events: t.value.events,
-      });
+      return commit(detail, t.value, now, { proposals, responses });
     }
 
     case "ASK": {
       if (!command.message.trim()) return err("MESSAGE_REQUIRED", "Write your question.");
       const t = step(detail, { type: "REQUEST_CLARIFICATION" }, "CREATIVE", ctx);
       if (!t.ok) return t;
-      return ok({
-        detail: {
-          ...withState(detail, t.value.state, now),
-          responses: [
-            ...detail.responses,
-            response(detail, ctx, "CREATIVE", "CREATIVE_CLARIFICATION", command.message.trim()),
-          ],
-        },
-        events: t.value.events,
+      return commit(detail, t.value, now, {
+        responses: [
+          ...detail.responses,
+          response(detail, ctx, "CREATIVE", "CREATIVE_CLARIFICATION", command.message.trim()),
+        ],
       });
     }
 
     case "NOTE":
       return proposalMessage(detail, ctx, "CREATIVE", command.message);
 
-    case "DECLINE": {
-      const t = step(detail, { type: "DECLINE" }, "CREATIVE", ctx);
-      if (!t.ok) return t;
-      const next = withState(detail, t.value.state, now);
-      return ok({
-        detail: {
-          ...next,
-          request: {
-            ...next.request,
-            closedAt: now,
-            closureReason: command.reason?.trim() || null,
-          },
-          proposals: detail.proposals.map((x) =>
-            x.status === "PROPOSED" ? { ...x, status: "SUPERSEDED" as const } : x,
-          ),
-        },
-        events: t.value.events,
-      });
-    }
+    case "DECLINE":
+      return closeRequest(detail, "DECLINE", "CREATIVE", command.reason, ctx);
 
     case "CONFIRM_PAYMENT": {
-      const declaration = detail.declarations.find((d) => d.id === command.declarationId);
-      if (!declaration || declaration.resolution !== "PENDING") {
-        return err("NO_PENDING_DECLARATION", "This payment has already been dealt with.");
-      }
+      const pending = pendingDeclaration(detail, command.declarationId);
+      if (!pending.ok) return pending;
+      const declaration = pending.value;
       const t = step(
         detail,
         { type: "CONFIRM_PAYMENT", amountMinor: command.amountMinor, resolvesDeclaration: true },
@@ -351,55 +368,43 @@ export function applyCreativeCommand(
         ctx,
       );
       if (!t.ok) return t;
-      return ok({
-        detail: {
-          ...withState(detail, t.value.state, now),
-          declarations: detail.declarations.map((d) =>
-            d.id === declaration.id
-              ? { ...d, resolution: "CONFIRMED" as const, resolvedAt: now }
-              : d,
-          ),
-          confirmations: [
-            ...detail.confirmations,
-            {
-              id: ctx.newId("conf"),
-              requestId: r.id,
-              declarationId: declaration.id,
-              creativeId: r.creativeId,
-              confirmedAmountMinor: command.amountMinor,
-              currency: declaration.currency,
-              confirmedAt: now,
-            },
-          ],
-        },
-        events: t.value.events,
+      return commit(detail, t.value, now, {
+        declarations: detail.declarations.map((d) =>
+          d.id === declaration.id ? { ...d, resolution: "CONFIRMED" as const, resolvedAt: now } : d,
+        ),
+        confirmations: [
+          ...detail.confirmations,
+          {
+            id: ctx.newId("conf"),
+            requestId: r.id,
+            declarationId: declaration.id,
+            creativeId: r.creativeId,
+            confirmedAmountMinor: command.amountMinor,
+            currency: declaration.currency,
+            confirmedAt: now,
+          },
+        ],
       });
     }
 
     case "NOT_RECEIVED": {
       if (!command.note.trim())
         return err("NOTE_REQUIRED", "Add a short note for the Client.", "note");
-      const declaration = detail.declarations.find((d) => d.id === command.declarationId);
-      if (!declaration || declaration.resolution !== "PENDING") {
-        return err("NO_PENDING_DECLARATION", "This payment has already been dealt with.");
-      }
+      const pending = pendingDeclaration(detail, command.declarationId);
+      if (!pending.ok) return pending;
       const t = step(detail, { type: "MARK_NOT_RECEIVED" }, "CREATIVE", ctx);
       if (!t.ok) return t;
-      return ok({
-        detail: {
-          ...withState(detail, t.value.state, now),
-          declarations: detail.declarations.map((d) =>
-            d.id === declaration.id
-              ? {
-                  ...d,
-                  resolution: "NOT_RECEIVED" as const,
-                  resolutionNote: command.note.trim(),
-                  resolvedAt: now,
-                }
-              : d,
-          ),
-        },
-        events: t.value.events,
+      return commit(detail, t.value, now, {
+        declarations: detail.declarations.map((d) =>
+          d.id === pending.value.id
+            ? {
+                ...d,
+                resolution: "NOT_RECEIVED" as const,
+                resolutionNote: command.note.trim(),
+                resolvedAt: now,
+              }
+            : d,
+        ),
       });
     }
 
@@ -413,23 +418,19 @@ export function applyCreativeCommand(
         ctx,
       );
       if (!t.ok) return t;
-      return ok({
-        detail: {
-          ...withState(detail, t.value.state, now),
-          adjustments: [
-            ...detail.adjustments,
-            {
-              id: ctx.newId("adj"),
-              requestId: r.id,
-              creativeId: r.creativeId,
-              amountMinor: command.amountMinor,
-              currency: r.snapshot.service.currency,
-              reason: command.reason.trim(),
-              createdAt: now,
-            },
-          ],
-        },
-        events: t.value.events,
+      return commit(detail, t.value, now, {
+        adjustments: [
+          ...detail.adjustments,
+          {
+            id: ctx.newId("adj"),
+            requestId: r.id,
+            creativeId: r.creativeId,
+            amountMinor: command.amountMinor,
+            currency: r.snapshot.service.currency,
+            reason: command.reason.trim(),
+            createdAt: now,
+          },
+        ],
       });
     }
 
@@ -462,12 +463,7 @@ export function applyCreativeCommand(
         startedAt: now,
         completedAt: null,
       };
-      const next = withState(detail, t.value.state, now);
-      return ok({
-        detail: { ...next, request: { ...next.request, projectId, closedAt: now } },
-        events: t.value.events,
-        project,
-      });
+      return commit(detail, t.value, now, { request: { projectId, closedAt: now } }, project);
     }
   }
 }
@@ -485,15 +481,11 @@ export function applyClientCommand(
       if (!command.message.trim()) return err("MESSAGE_REQUIRED", "Write your reply.");
       const t = step(detail, { type: "RESPOND_TO_CLARIFICATION" }, "CLIENT", ctx);
       if (!t.ok) return t;
-      return ok({
-        detail: {
-          ...withState(detail, t.value.state, now),
-          responses: [
-            ...detail.responses,
-            response(detail, ctx, "CLIENT", "CLIENT_CLARIFICATION", command.message.trim()),
-          ],
-        },
-        events: t.value.events,
+      return commit(detail, t.value, now, {
+        responses: [
+          ...detail.responses,
+          response(detail, ctx, "CLIENT", "CLIENT_CLARIFICATION", command.message.trim()),
+        ],
       });
     }
 
@@ -527,15 +519,11 @@ export function applyClientCommand(
         commitmentAmountMinor: proposal.commitmentAmountMinor,
         agreedAt: now,
       };
-      return ok({
-        detail: {
-          ...withState(detail, t.value.state, now),
-          agreement,
-          proposals: detail.proposals.map((x) =>
-            x.id === proposal.id ? { ...x, status: "ACCEPTED" as const, respondedAt: now } : x,
-          ),
-        },
-        events: t.value.events,
+      return commit(detail, t.value, now, {
+        agreement,
+        proposals: detail.proposals.map((x) =>
+          x.id === proposal.id ? { ...x, status: "ACCEPTED" as const, respondedAt: now } : x,
+        ),
       });
     }
 
@@ -544,49 +532,41 @@ export function applyClientCommand(
       if (!proposal) return err("NO_OPEN_PROPOSAL", "There's no proposal to respond to.");
       const t = step(detail, { type: "REJECT_PROPOSAL" }, "CLIENT", ctx);
       if (!t.ok) return t;
-      return ok({
-        detail: {
-          ...withState(detail, t.value.state, now),
-          proposals: detail.proposals.map((x) =>
-            x.id === proposal.id ? { ...x, status: "REJECTED" as const, respondedAt: now } : x,
-          ),
-          responses: command.note?.trim()
-            ? [
-                ...detail.responses,
-                response(
-                  detail,
-                  ctx,
-                  "CLIENT",
-                  "PROPOSAL_RESPONSE",
-                  command.note.trim(),
-                  proposal.id,
-                ),
-              ]
-            : detail.responses,
-        },
-        events: t.value.events,
+      return commit(detail, t.value, now, {
+        proposals: detail.proposals.map((x) =>
+          x.id === proposal.id ? { ...x, status: "REJECTED" as const, respondedAt: now } : x,
+        ),
+        responses: command.note?.trim()
+          ? [
+              ...detail.responses,
+              response(
+                detail,
+                ctx,
+                "CLIENT",
+                "PROPOSAL_RESPONSE",
+                command.note.trim(),
+                proposal.id,
+              ),
+            ]
+          : detail.responses,
       });
     }
 
     case "ACCEPT_TERMS": {
       const t = step(detail, { type: "ACCEPT_TERMS" }, "CLIENT", ctx);
       if (!t.ok) return t;
-      return ok({
-        detail: {
-          ...withState(detail, t.value.state, now),
-          termsAcceptances: [
-            ...detail.termsAcceptances,
-            {
-              id: ctx.newId("terms"),
-              requestId: r.id,
-              clientId: r.clientId,
-              kind: "FINAL",
-              terms: r.snapshot.terms,
-              acceptedAt: now,
-            },
-          ],
-        },
-        events: t.value.events,
+      return commit(detail, t.value, now, {
+        termsAcceptances: [
+          ...detail.termsAcceptances,
+          {
+            id: ctx.newId("terms"),
+            requestId: r.id,
+            clientId: r.clientId,
+            kind: "FINAL",
+            terms: r.snapshot.terms,
+            acceptedAt: now,
+          },
+        ],
       });
     }
 
@@ -595,50 +575,29 @@ export function applyClientCommand(
         return err("INVALID_AMOUNT", "Enter the amount you sent.", "amount");
       const t = step(detail, { type: "DECLARE_PAYMENT" }, "CLIENT", ctx);
       if (!t.ok) return t;
-      return ok({
-        detail: {
-          ...withState(detail, t.value.state, now),
-          declarations: [
-            ...detail.declarations,
-            {
-              id: ctx.newId("decl"),
-              requestId: r.id,
-              clientId: r.clientId,
-              paymentMethod: command.method,
-              declaredAmountMinor: command.amountMinor,
-              currency: r.snapshot.service.currency,
-              paidOn: command.paidOn,
-              reference: command.reference,
-              evidenceAssetId: null,
-              resolution: "PENDING",
-              resolutionNote: null,
-              declaredAt: now,
-              resolvedAt: null,
-            },
-          ],
-        },
-        events: t.value.events,
+      return commit(detail, t.value, now, {
+        declarations: [
+          ...detail.declarations,
+          {
+            id: ctx.newId("decl"),
+            requestId: r.id,
+            clientId: r.clientId,
+            paymentMethod: command.method,
+            declaredAmountMinor: command.amountMinor,
+            currency: r.snapshot.service.currency,
+            paidOn: command.paidOn,
+            reference: command.reference,
+            evidenceAssetId: null,
+            resolution: "PENDING",
+            resolutionNote: null,
+            declaredAt: now,
+            resolvedAt: null,
+          },
+        ],
       });
     }
 
-    case "WITHDRAW": {
-      const t = step(detail, { type: "WITHDRAW" }, "CLIENT", ctx);
-      if (!t.ok) return t;
-      const next = withState(detail, t.value.state, now);
-      return ok({
-        detail: {
-          ...next,
-          request: {
-            ...next.request,
-            closedAt: now,
-            closureReason: command.reason?.trim() || null,
-          },
-          proposals: detail.proposals.map((x) =>
-            x.status === "PROPOSED" ? { ...x, status: "SUPERSEDED" as const } : x,
-          ),
-        },
-        events: t.value.events,
-      });
-    }
+    case "WITHDRAW":
+      return closeRequest(detail, "WITHDRAW", "CLIENT", command.reason, ctx);
   }
 }

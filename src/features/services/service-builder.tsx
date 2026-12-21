@@ -16,7 +16,7 @@ import { BuilderShell } from "@/components/layout/flow-shells";
 import { ServiceStatusBadge } from "@/components/service/service-card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { toast } from "@/components/ui/toast";
+import { SAVE_FAILED, toast } from "@/components/ui/toast";
 import {
   BUILDER_SECTIONS,
   type BuilderSection,
@@ -32,8 +32,21 @@ import type {
 } from "@/types";
 import { useCreativeProfile } from "@/features/creative-profile/simulated-profile";
 import { useSubscription } from "@/features/subscriptions/simulated-subscription";
-import { BriefSectionEditor } from "./brief-builder";
-import { SectionBlockers } from "./builder-fields";
+import {
+  AddOnsOptionsSection,
+  BasicsSection,
+  BriefSectionEditor,
+  type BuilderContext,
+  CommitmentPaymentSection,
+  DeliveryRevisionsSection,
+  PricingSection,
+  PublishSection,
+  type SectionProps,
+  ScopeSection,
+  SectionBlockers,
+  TermsSection,
+  WorkSamplesSection,
+} from "./builder";
 import {
   SECTION_META,
   blockersFor,
@@ -41,19 +54,6 @@ import {
   isBuilderSection,
   sectionProgress,
 } from "./builder-model";
-import { PublishSection } from "./builder-publish";
-import {
-  AddOnsOptionsSection,
-  BasicsSection,
-  type BuilderContext,
-  CommitmentPaymentSection,
-  DeliveryRevisionsSection,
-  PricingSection,
-  type SectionProps,
-  ScopeSection,
-  TermsSection,
-  WorkSamplesSection,
-} from "./builder-sections";
 import {
   markVisited,
   mergeServices,
@@ -270,7 +270,7 @@ function BuilderEditor({
     const ok = saveService(store, service) && savePending(store, null, service.id);
     if (!ok) {
       setSaveState("failed");
-      toast.error("Couldn't save. Check your connection and try again.");
+      toast.error(SAVE_FAILED);
       return;
     }
     setDraft(service);

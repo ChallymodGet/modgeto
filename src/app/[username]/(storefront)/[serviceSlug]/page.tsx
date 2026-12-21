@@ -2,17 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton, ResolveParams } from "@/components/layout/route-helpers";
-import { loadPublicCreative } from "@/features/creative-profile/queries";
+import { loadPublicCreative, requestBlockFor } from "@/features/creative-profile/queries";
 import { repositories } from "@/features/data";
 import { isPubliclyVisible, serviceCommitmentBps } from "@/features/services/model";
 import { ServiceDetail, ServiceUnavailable } from "@/features/services/service-detail";
-import { newRequestBlock } from "@/lib/domain";
 
 async function load(username: string, slug: string) {
   const found = await loadPublicCreative(username);
   if (!found) return null;
   const service = await repositories.services.getBySlug(found.creative.userId, slug);
-  if (!service) return { ...found, service: null };
   return { ...found, service };
 }
 
@@ -36,7 +34,7 @@ export async function generateMetadata({
 async function Detail({ username, slug }: { username: string; slug: string }) {
   const data = await load(username, slug);
   if (!data) notFound();
-  const { creative, accountStatus, service } = data;
+  const { creative, service } = data;
 
   if (!service || !isPubliclyVisible(service)) {
     const others = await repositories.services.listPublicByCreative(creative.userId);
@@ -49,13 +47,7 @@ async function Detail({ username, slug }: { username: string; slug: string }) {
   }
 
   // The reason stays internal; the page only knows whether Requests are open (CLAUDE.md §12).
-  const blocked = newRequestBlock({
-    creativeAccountOperational: accountStatus === "ACTIVE",
-    moderation: service.moderation,
-    availability: creative.availability,
-    lifecycle: service.lifecycle,
-    withinSubscriptionCapacity: true,
-  });
+  const blocked = requestBlockFor(data, service);
 
   return (
     <ServiceDetail

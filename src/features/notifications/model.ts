@@ -3,10 +3,11 @@
  * D-028, Brand Guidelines §26). Pure, so recipients and wording are tested,
  * and Phase 8 event handlers can produce the same notifications.
  */
-import { type RequestEvent, formatMoney, money } from "@/lib/domain";
+import { type Participant, type RequestEvent } from "@/lib/domain";
+import { formatAmount } from "@/lib/format";
 import type { Notification, RequestDetail } from "@/types";
 
-export type Workspace = "CREATIVE" | "CLIENT";
+export type Workspace = Participant;
 
 /** Every notification links into one workspace (D-039); that link decides where it shows. */
 export function workspaceOf(n: Pick<Notification, "href">): Workspace {
@@ -87,7 +88,7 @@ export function notificationsForEvents({
       readAt: null,
       createdAt: now,
     });
-  const fmt = (minor: bigint) => formatMoney(money(minor, r.snapshot.service.currency));
+  const fmt = (minor: bigint) => formatAmount(minor, r.snapshot.service.currency);
   const latestProposal = [...detail.proposals].sort((a, b) => b.version - a.version)[0];
   const latestConfirmation = detail.confirmations.at(-1);
   const latestDeclaration = [...detail.declarations]

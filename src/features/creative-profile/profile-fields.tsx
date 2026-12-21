@@ -8,32 +8,36 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import {
+  type Control,
+  type FieldPath,
+  type FieldValues,
+  Controller,
+  useForm,
+  useWatch,
+} from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ControlledField } from "@/components/ui/controlled-field";
 import { FormField, FormFieldset } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { PercentInput } from "@/components/ui/percent-input";
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { OptionSelect } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import type { Availability } from "@/lib/domain";
+import type { Availability, Currency } from "@/lib/domain";
+import { CURRENCY_OPTIONS } from "@/lib/format";
 import { paymentMethodSchema } from "@/lib/schemas";
-import type { PaymentMethodType } from "@/types";
+import type { CreativeLinkType, PaymentMethodType } from "@/types";
 
-export const DISCIPLINES = [
+const DISCIPLINES = [
   { id: "DESIGN", label: "Design" },
   { id: "DEVELOPMENT", label: "Development" },
   { id: "WRITING", label: "Writing" },
   { id: "MOTION_MEDIA", label: "Motion and Media" },
 ];
 
-export const LINK_TYPES = [
+const LINK_TYPES: { value: CreativeLinkType; label: string }[] = [
   { value: "PORTFOLIO", label: "Portfolio" },
   { value: "BEHANCE", label: "Behance" },
   { value: "DRIBBBLE", label: "Dribbble" },
@@ -55,13 +59,6 @@ export const METHOD_TYPES: { value: PaymentMethodType; label: string; hint: stri
   },
   { value: "MOBILE_MONEY", label: "Mobile money", hint: "Provider, account name and number." },
   { value: "CUSTOM", label: "Other method", hint: "Exactly how Clients should pay you." },
-];
-
-export const CURRENCIES = [
-  { value: "NGN", label: "Nigerian naira (₦)" },
-  { value: "USD", label: "US dollar ($)" },
-  { value: "GBP", label: "British pound (£)" },
-  { value: "EUR", label: "Euro (€)" },
 ];
 
 /** PUB-004: Limited still accepts Requests; Unavailable pauses new ones only. */
@@ -128,25 +125,171 @@ export function CurrencySelect({
   onChange,
   description = "Used for new Services.",
 }: {
-  value: string;
-  onChange: (v: string) => void;
+  value: Currency;
+  onChange: (v: Currency) => void;
   description?: string;
 }) {
   return (
     <FormField label="Default currency" description={description}>
-      <Select items={CURRENCIES} value={value} onValueChange={(v) => onChange(v as string)}>
-        <SelectTrigger className="sm:max-w-sm">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {CURRENCIES.map((c) => (
-            <SelectItem key={c.value} value={c.value}>
-              {c.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <OptionSelect
+        items={CURRENCY_OPTIONS}
+        value={value}
+        onValueChange={onChange}
+        triggerClassName="sm:max-w-sm"
+      />
     </FormField>
+  );
+}
+
+/** The type of a professional link. Put it inside a FormField for its label. */
+export function LinkTypeSelect({
+  value,
+  onChange,
+}: {
+  value: CreativeLinkType;
+  onChange: (v: CreativeLinkType) => void;
+}) {
+  return <OptionSelect items={LINK_TYPES} value={value} onValueChange={onChange} />;
+}
+
+// ------------------------------------------------------------- profile text fields
+
+/**
+ * A profile form field bound by name, so Onboarding and Public Profile share its
+ * copy. Accepts forms whose schema transforms values on submit (`TOut`).
+ */
+type ProfileFieldProps<T extends FieldValues, TOut extends FieldValues> = {
+  control: Control<T, unknown, TOut>;
+  name: FieldPath<T>;
+};
+
+export function ProfessionalTitleField<T extends FieldValues, TOut extends FieldValues>({
+  control,
+  name,
+  maxLength,
+}: ProfileFieldProps<T, TOut> & { maxLength?: number }) {
+  return (
+    <ControlledField
+      control={control}
+      name={name}
+      label="Professional title"
+      description="For example: Brand and UI Designer."
+      required
+    >
+      {(field) => <Input {...field} value={field.value ?? ""} maxLength={maxLength} />}
+    </ControlledField>
+  );
+}
+
+export function IntroductionField<T extends FieldValues, TOut extends FieldValues>({
+  control,
+  name,
+}: ProfileFieldProps<T, TOut>) {
+  return (
+    <ControlledField
+      control={control}
+      name={name}
+      label="Short introduction"
+      description="One or two sentences about who you help and how."
+      required
+    >
+      {(field) => (
+        <Textarea {...field} value={field.value ?? ""} rows={3} maxLength={160} showCount />
+      )}
+    </ControlledField>
+  );
+}
+
+export function LocationField<T extends FieldValues, TOut extends FieldValues>({
+  control,
+  name,
+  inputClassName,
+}: ProfileFieldProps<T, TOut> & { inputClassName?: string }) {
+  return (
+    <ControlledField
+      control={control}
+      name={name}
+      label="Location"
+      description="City and country."
+      optional
+    >
+      {(field) => (
+        <Input
+          {...field}
+          value={field.value ?? ""}
+          autoComplete="address-level2"
+          className={inputClassName}
+        />
+      )}
+    </ControlledField>
+  );
+}
+
+/** PUB-004: the optional note shown with Limited availability. */
+export function AvailabilityNoteField<T extends FieldValues, TOut extends FieldValues>({
+  control,
+  name,
+}: ProfileFieldProps<T, TOut>) {
+  return (
+    <ControlledField
+      control={control}
+      name={name}
+      label="Note for Clients"
+      description="For example: Booking projects that start from December."
+      optional
+    >
+      {(field) => <Input {...field} value={field.value ?? ""} maxLength={120} />}
+    </ControlledField>
+  );
+}
+
+// ------------------------------------------------------------- commitment
+
+type CommitmentValues = { commitment: "NONE" | "PERCENT"; commitmentPercent?: string };
+
+/**
+ * PROF-004 default commitment: ask for one or not, and the percentage when
+ * asked. The form must use the `commitment` and `commitmentPercent` names.
+ */
+export function CommitmentFields<
+  T extends FieldValues & CommitmentValues,
+  TOut extends FieldValues,
+>({ control: formControl, legend }: { control: Control<T, unknown, TOut>; legend: string }) {
+  const control = formControl as unknown as Control<CommitmentValues>;
+  const commitment = useWatch({ control, name: "commitment" });
+  return (
+    <>
+      <Controller
+        control={control}
+        name="commitment"
+        render={({ field }) => (
+          <FormFieldset
+            legend={legend}
+            description="A share of the agreed price that Clients pay you directly before you start. Modgeto does not collect it."
+          >
+            <RadioGroup value={field.value} onValueChange={(v) => field.onChange(v)}>
+              <RadioItem value="PERCENT" label="Ask for a commitment" />
+              <RadioItem
+                value="NONE"
+                label="No commitment"
+                description="You can start once terms are agreed."
+              />
+            </RadioGroup>
+          </FormFieldset>
+        )}
+      />
+      {commitment === "PERCENT" && (
+        <ControlledField
+          control={control}
+          name="commitmentPercent"
+          label="Commitment percentage"
+          required
+          className="max-w-48"
+        >
+          {(field) => <PercentInput {...field} value={field.value ?? ""} />}
+        </ControlledField>
+      )}
+    </>
   );
 }
 
@@ -162,7 +305,7 @@ export function SaveRow({ dirty, children }: { dirty: boolean; children: ReactNo
   );
 }
 
-export type PaymentMethodInput = { type: PaymentMethodType; label: string; instructions: string };
+type PaymentMethodInput = { type: PaymentMethodType; label: string; instructions: string };
 
 /**
  * Add or edit an external payment method (PAY-002). Until Q7 settles the
@@ -198,58 +341,29 @@ export function PaymentMethodForm({
       })}
     >
       <p className="text-label text-foreground">{title}</p>
-      <Controller
-        control={form.control}
-        name="type"
-        render={({ field }) => (
-          <FormField label="Type">
-            <Select
-              items={METHOD_TYPES}
-              value={field.value}
-              onValueChange={(v) => field.onChange(v)}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {METHOD_TYPES.map((m) => (
-                  <SelectItem key={m.value} value={m.value}>
-                    {m.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
+      <ControlledField control={form.control} name="type" label="Type">
+        {(field) => (
+          <OptionSelect items={METHOD_TYPES} value={field.value} onValueChange={field.onChange} />
         )}
-      />
-      <Controller
+      </ControlledField>
+      <ControlledField
         control={form.control}
         name="label"
-        render={({ field, fieldState }) => (
-          <FormField
-            label="Name Clients see"
-            description="For example: Bank transfer (Naira)."
-            error={fieldState.error?.message}
-            required
-          >
-            <Input {...field} />
-          </FormField>
-        )}
-      />
-      <Controller
+        label="Name Clients see"
+        description="For example: Bank transfer (Naira)."
+        required
+      >
+        {(field) => <Input {...field} />}
+      </ControlledField>
+      <ControlledField
         control={form.control}
         name="instructions"
-        render={({ field, fieldState }) => (
-          <FormField
-            label="Payment details"
-            description={hint}
-            error={fieldState.error?.message}
-            required
-          >
-            <Textarea {...field} rows={4} maxLength={500} />
-          </FormField>
-        )}
-      />
+        label="Payment details"
+        description={hint}
+        required
+      >
+        {(field) => <Textarea {...field} rows={4} maxLength={500} />}
+      </ControlledField>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="submit" variant="secondary">
           <Check aria-hidden="true" />

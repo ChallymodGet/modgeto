@@ -2,40 +2,35 @@
 
 /**
  * Small editors shared by the Service Builder sections: money, percentage,
- * price modifiers, turnaround, and reorderable lists with Move up / Move down
- * instead of drag-and-drop (docs/04 §38).
+ * price modifiers, turnaround, revisions, images and external links.
  */
-import { ArrowDown, ArrowUp, CircleAlert, Trash2 } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { Panel } from "@/components/layout/page";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
-import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { OptionSelect } from "@/components/ui/select";
 import {
   type BasisPoints,
   type Currency,
   type Modifier,
-  type PublishBlocker,
+  type RevisionPolicy,
   MINOR_DIGITS,
+  isSafeExternalUrl,
   money,
   parseMoney,
   percentToBps,
   toDecimalString,
 } from "@/lib/domain";
-import type { Turnaround, TurnaroundUnit } from "@/types";
+import { TURNAROUND_UNIT_OPTIONS } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { Turnaround } from "@/types";
 
 const SYMBOL: Record<Currency, string> = { NGN: "₦", USD: "$", GBP: "£", EUR: "€" };
 
 /** 25000000n NGN → "250,000"; keeps kobo/cents only when present. */
-export function toAmountInput(minor: bigint | null | undefined, currency: Currency): string {
+function toAmountInput(minor: bigint | null | undefined, currency: Currency): string {
   if (minor === null || minor === undefined) return "";
   const [whole, fraction] = toDecimalString(money(minor, currency)).split(".");
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -190,6 +185,11 @@ export function PercentField({
   );
 }
 
+const MODIFIER_KINDS = [
+  { value: "FIXED", label: "Fixed amount" },
+  { value: "PERCENT", label: "Percentage of the price" },
+] as const;
+
 /** A price change that is either a fixed amount or a percentage (D-010). */
 export function ModifierField({
   label,
@@ -205,33 +205,18 @@ export function ModifierField({
   error?: string | null;
 }) {
   const kind = value?.kind ?? "FIXED";
-  const kinds = [
-    { value: "FIXED", label: "Fixed amount" },
-    { value: "PERCENT", label: "Percentage of the price" },
-  ];
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
       <FormField label={`${label} type`}>
-        <Select
-          items={kinds}
+        <OptionSelect
+          items={MODIFIER_KINDS}
           value={kind}
           onValueChange={(v) =>
             onChange(
               v === "PERCENT" ? { kind: "PERCENT", bps: 0 } : { kind: "FIXED", amountMinor: 0n },
             )
           }
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {kinds.map((k) => (
-              <SelectItem key={k.value} value={k.value}>
-                {k.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        />
       </FormField>
       {kind === "PERCENT" ? (
         <PercentField
@@ -257,12 +242,6 @@ export function ModifierField({
   );
 }
 
-export const TURNAROUND_UNITS: { value: TurnaroundUnit; label: string }[] = [
-  { value: "BUSINESS_DAYS", label: "Business days" },
-  { value: "CALENDAR_DAYS", label: "Calendar days" },
-  { value: "WEEKS", label: "Weeks" },
-];
-
 export function TurnaroundField({
   label,
   value,
@@ -286,133 +265,167 @@ export function TurnaroundField({
         />
       </FormField>
       <FormField label="Unit">
-        <Select
-          items={TURNAROUND_UNITS}
+        <OptionSelect
+          items={TURNAROUND_UNIT_OPTIONS}
           value={value.unit}
-          onValueChange={(v) => onChange({ ...value, unit: v as TurnaroundUnit })}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TURNAROUND_UNITS.map((u) => (
-              <SelectItem key={u.value} value={u.value}>
-                {u.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onValueChange={(unit) => onChange({ ...value, unit })}
+        />
       </FormField>
     </div>
   );
 }
 
-/** A titled block inside a Builder section. */
-export const BuilderBlock = Panel;
+const REVISION_KINDS = [
+  { value: "NONE", label: "No revisions" },
+  { value: "FIXED", label: "A set number" },
+  { value: "UNLIMITED", label: "Unlimited" },
+] as const;
 
-/**
- * One item in a reorderable list: a header with its name and Move up / Move
- * down / Remove, then its fields. Focus follows a moved item (BRF-009).
- */
-export function ListItem({
-  title,
-  index,
-  count,
-  onMove,
-  onRemove,
-  removeLabel = "Remove",
-  children,
+export function RevisionsField({
+  label,
+  value,
+  onChange,
+  error,
 }: {
-  title: string;
-  index: number;
-  count: number;
-  onMove: (delta: -1 | 1) => void;
-  onRemove: () => void;
-  removeLabel?: string;
-  children: ReactNode;
+  label: string;
+  value: RevisionPolicy;
+  onChange: (p: RevisionPolicy) => void;
+  error?: string | null;
 }) {
-  const name = title || `Item ${index + 1}`;
-  const id = useId();
-  const moveAndFocus = (delta: -1 | 1, from: HTMLElement) => {
-    onMove(delta);
-    // The list re-renders with this item elsewhere: keep focus on the same control,
-    // or its partner if that control is now disabled.
-    const which = from.dataset.move;
-    requestAnimationFrame(() => {
-      const root = document.getElementById(id);
-      const target = root?.querySelector<HTMLButtonElement>(`[data-move="${which}"]`);
-      if (target && !target.disabled) target.focus();
-      else root?.querySelector<HTMLButtonElement>(`[data-move]:not(:disabled)`)?.focus();
-    });
-  };
   return (
-    <li id={id} className="flex flex-col gap-4 rounded-lg border border-border p-4">
-      <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-label text-foreground">{name}</span>
-        <IconButton
-          size="sm"
-          variant="ghost"
-          label={`Move ${name} up`}
-          icon={<ArrowUp />}
-          data-move="up"
-          disabled={index === 0}
-          onClick={(e) => moveAndFocus(-1, e.currentTarget)}
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 sm:max-w-md">
+      <FormField label={label}>
+        <OptionSelect
+          items={REVISION_KINDS}
+          value={value.kind}
+          onValueChange={(v) => onChange(v === "FIXED" ? { kind: "FIXED", count: 2 } : { kind: v })}
         />
-        <IconButton
-          size="sm"
-          variant="ghost"
-          label={`Move ${name} down`}
-          icon={<ArrowDown />}
-          data-move="down"
-          disabled={index === count - 1}
-          onClick={(e) => moveAndFocus(1, e.currentTarget)}
-        />
-        <IconButton
-          size="sm"
-          variant="ghost"
-          label={`${removeLabel} ${name}`}
-          icon={<Trash2 />}
-          onClick={onRemove}
-        />
-      </div>
-      {children}
-    </li>
-  );
-}
-
-/** "To publish, fix:" list for the current section. Not an alert: it's guidance. */
-export function SectionBlockers({ blockers }: { blockers: readonly PublishBlocker[] }) {
-  if (blockers.length === 0) return null;
-  return (
-    <div className="flex gap-3 rounded-lg border border-warning-border bg-warning-subtle p-4">
-      <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-warning-text" />
-      <div className="flex flex-col gap-1">
-        <p className="text-label text-foreground">Before you can publish</p>
-        <ul className="list-disc pl-5 text-body-sm text-foreground-secondary">
-          {blockers.map((b, i) => (
-            <li key={`${b.code}-${b.target ?? i}`}>{b.message}</li>
-          ))}
-        </ul>
-      </div>
+      </FormField>
+      {value.kind === "FIXED" && (
+        <FormField label="Revision rounds" error={error}>
+          <NumberInput
+            min={1}
+            max={20}
+            value={value.count || null}
+            onValueChange={(v) => onChange({ kind: "FIXED", count: v ?? 0 })}
+            unitLabel="rounds"
+          />
+        </FormField>
+      )}
     </div>
   );
 }
 
-/** First error message for an item, by its id. */
-export function errorFor(blockers: readonly PublishBlocker[], target: string): string | null {
-  return blockers.find((b) => b.target === target)?.message ?? null;
+/** Simulated image upload: stored as a small data URL until R2 arrives (Phase 10). */
+export function CoverField({
+  value,
+  onChange,
+  label = "Cover image",
+  description = "A wide image of your work, at least 1600 × 1000 pixels. JPG, PNG or WebP.",
+}: {
+  value: string | null;
+  onChange: (v: string | null) => void;
+  label?: string;
+  description?: string;
+}) {
+  const id = useId();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <FormField label={label} optional description={description} error={error}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-lg bg-surface-subtle sm:w-56">
+          {value ? (
+            // eslint-disable-next-line @next/next/no-img-element -- local preview; R2 images get next/image in Phase 10
+            <img src={value} alt={`${label} preview`} className="size-full object-cover" />
+          ) : (
+            <ImagePlus aria-hidden="true" className="size-8 text-foreground-disabled" />
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <label
+            htmlFor={id}
+            className={cn(
+              buttonVariants({ variant: "secondary", size: "sm" }),
+              "cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
+            )}
+          >
+            {value ? "Replace image" : "Choose image"}
+            <input
+              id={id}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+                  setError("Choose a JPG, PNG or WebP image.");
+                  return;
+                }
+                if (file.size > 2 * 1024 * 1024) {
+                  setError("For now, choose an image under 2 MB.");
+                  return;
+                }
+                setError(null);
+                const reader = new FileReader();
+                reader.onload = () => onChange(String(reader.result));
+                reader.readAsDataURL(file);
+              }}
+            />
+          </label>
+          {value && (
+            <Button variant="ghost" size="sm" onClick={() => onChange(null)}>
+              Remove image
+            </Button>
+          )}
+        </div>
+      </div>
+    </FormField>
+  );
 }
 
 /**
- * After a move, the pressed button may now be disabled (top or bottom of the
- * list), which drops focus to the page. Keep it on the item's other move button.
+ * A user-supplied external link (security review M4). The text is kept while
+ * typing, but only an empty value or a safe http(s) link is ever saved, so an
+ * invalid or unsafe link never reaches the Service.
  */
-export function keepFocusIn(item: Element | null) {
-  requestAnimationFrame(() => {
-    const active = document.activeElement as HTMLButtonElement | null;
-    if (active && active !== document.body && !active.disabled) return;
-    item?.querySelector<HTMLButtonElement>("button[data-move]:not(:disabled)")?.focus();
-  });
+export function ExternalLinkField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string | null;
+  onChange: (url: string | null) => void;
+}) {
+  const [text, setText] = useState(value ?? "");
+  // Follow outside changes (e.g. Discard changes) without fighting the typist.
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    if ((value ?? "") !== text.trim()) setText(value ?? "");
+  }
+  const invalid = text.trim() !== "" && !isSafeExternalUrl(text);
+  return (
+    <FormField
+      label={label}
+      optional
+      error={invalid ? "Enter a full link starting with https://." : null}
+    >
+      <Input
+        type="url"
+        inputMode="url"
+        value={text}
+        placeholder="https://"
+        onChange={(e) => {
+          const next = e.target.value;
+          setText(next);
+          const trimmed = next.trim();
+          if (!trimmed) onChange(null);
+          else if (isSafeExternalUrl(trimmed)) onChange(trimmed);
+        }}
+      />
+    </FormField>
+  );
 }
-
-export const newItemId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;

@@ -8,12 +8,12 @@
  * user and there is no impersonation (docs/04 §32).
  */
 import { RotateCcw, UserX } from "lucide-react";
-import NextLink from "next/link";
 import { useState } from "react";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
+import { FactList } from "@/components/ui/fact-list";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { toast } from "@/components/ui/toast";
+import { SAVE_FAILED, toast } from "@/components/ui/toast";
 import {
   accountStatusLabel,
   availabilityLabel,
@@ -23,6 +23,7 @@ import {
   serviceStatusLabel,
   subscriptionStatusLabel,
 } from "@/lib/domain";
+import { newId } from "@/lib/id";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type {
   AuditEvent,
@@ -33,7 +34,7 @@ import type {
   Subscription,
   User,
 } from "@/types";
-import { AuditList, Facts, ReasonDialog } from "./admin-parts";
+import { AdminLink, AuditList, ReasonDialog } from "./admin-parts";
 import { applyAccountCommand, isModerationEvent, userRoles } from "./model";
 import {
   saveAccountResult,
@@ -54,17 +55,6 @@ type Props = {
   audit: AuditEvent[];
   names: Record<string, string>;
 };
-
-function RecordLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <NextLink
-      href={href}
-      className="rounded-sm text-label text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-    >
-      {children}
-    </NextLink>
-  );
-}
 
 function RecordList<T>({
   items,
@@ -104,7 +94,7 @@ export function UserDetail(props: Props) {
       {
         adminId: props.adminId,
         now: new Date().toISOString(),
-        newId: () => `ae-${crypto.randomUUID().slice(0, 8)}`,
+        newId: () => newId("ae"),
       },
     );
     if (!result.ok) {
@@ -112,7 +102,7 @@ export function UserDetail(props: Props) {
       return false;
     }
     if (!saveAccountResult(result.value)) {
-      toast.error("Couldn't save. Check your connection and try again.");
+      toast.error(SAVE_FAILED);
       return false;
     }
     setDialog(null);
@@ -146,7 +136,7 @@ export function UserDetail(props: Props) {
 
       <div className="flex flex-col gap-6">
         <Panel id="account" headingLevel="h2" title="Account">
-          <Facts
+          <FactList
             rows={[
               ["Full name", user.fullName],
               ["Email", user.email],
@@ -157,7 +147,7 @@ export function UserDetail(props: Props) {
         </Panel>
 
         <Panel id="verification" headingLevel="h2" title="Verification">
-          <Facts
+          <FactList
             rows={[
               [
                 "Email",
@@ -177,7 +167,7 @@ export function UserDetail(props: Props) {
 
         {props.creative && (
           <Panel id="creative" headingLevel="h2" title="Creative profile">
-            <Facts
+            <FactList
               rows={[
                 ["Display name", props.creative.displayName],
                 ["Username", `@${props.creative.username}`],
@@ -194,7 +184,7 @@ export function UserDetail(props: Props) {
         {props.creative && (
           <Panel id="subscription" headingLevel="h2" title="Subscription">
             {props.subscription ? (
-              <Facts
+              <FactList
                 rows={[
                   [
                     "Status",
@@ -235,7 +225,7 @@ export function UserDetail(props: Props) {
               empty="No Services yet."
               render={(s) => (
                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <RecordLink href={`/admin/services/${s.id}`}>{s.name}</RecordLink>
+                  <AdminLink href={`/admin/services/${s.id}`}>{s.name}</AdminLink>
                   <StatusBadge status={serviceStatusLabel(s.lifecycle, s.moderation)} />
                 </li>
               )}
@@ -259,9 +249,9 @@ export function UserDetail(props: Props) {
                 empty="None."
                 render={(r) => (
                   <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                    <RecordLink href={`/admin/requests/${r.id}`}>
+                    <AdminLink href={`/admin/requests/${r.id}`}>
                       {r.title} · {r.reference}
-                    </RecordLink>
+                    </AdminLink>
                     <StatusBadge
                       status={creativeRequestLabel({
                         status: r.status,
@@ -282,9 +272,9 @@ export function UserDetail(props: Props) {
               empty="None."
               render={(r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <RecordLink href={`/admin/requests/${r.id}`}>
+                  <AdminLink href={`/admin/requests/${r.id}`}>
                     {r.title} · {r.reference}
-                  </RecordLink>
+                  </AdminLink>
                   <StatusBadge
                     status={clientRequestLabel({
                       status: r.status,
@@ -303,9 +293,9 @@ export function UserDetail(props: Props) {
             empty="No Projects."
             render={(p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <RecordLink href={`/admin/projects/${p.id}`}>
+                <AdminLink href={`/admin/projects/${p.id}`}>
                   {p.title} · {p.creativeId === user.id ? "as Creative" : "as Client"}
-                </RecordLink>
+                </AdminLink>
                 <StatusBadge status={projectStatusLabel(p.status)} />
               </li>
             )}

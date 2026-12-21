@@ -4,6 +4,7 @@
  * Admins inspect and moderate; they never act for a Creative or Client
  * (docs/04 §29, §32), so there are no commercial commands here.
  */
+import { matchesQuery } from "@/lib/collections";
 import { type Result, err, ok, transitionAccount } from "@/lib/domain";
 import type { AuditEvent, CreativeProfile, Request, Service, Subscription, User } from "@/types";
 
@@ -16,13 +17,6 @@ export const USER_GROUP_LABELS: Record<UserGroup, string> = {
   CREATIVES: "Creatives",
   CLIENTS: "Clients",
   SUSPENDED: "Suspended",
-};
-
-export const USER_GROUP_SLUGS: Record<UserGroup, string> = {
-  ALL: "all",
-  CREATIVES: "creatives",
-  CLIENTS: "clients",
-  SUSPENDED: "suspended",
 };
 
 export type UserRow = {
@@ -62,8 +56,7 @@ export function searchUsers(rows: UserRow[], query: string): UserRow[] {
   const digits = q.replace(/[\s()-]/g, "");
   return rows.filter(
     (r) =>
-      r.user.fullName.toLowerCase().includes(q) ||
-      r.user.email.toLowerCase().includes(q) ||
+      matchesQuery(q, [r.user.fullName, r.user.email]) ||
       (digits.length > 2 && (r.user.phone ?? "").includes(digits)) ||
       (r.creative?.username.toLowerCase().includes(q.replace(/^@/, "")) ?? false),
   );
@@ -205,14 +198,18 @@ const ACTION_WORDS: Record<string, string> = {
   USER_RESTORED: "Account restored",
 };
 
-/** Audit actions in plain words; unknown actions fall back to sentence case. */
-export function auditActionLabel(action: string): string {
-  if (ACTION_WORDS[action]) return ACTION_WORDS[action];
-  const words = action.toLowerCase().replaceAll("_", " ");
+/** "PLATFORM_DISABLED" → "Platform disabled". Raw enums never reach the UI. */
+export function sentenceCase(value: string): string {
+  const words = value.toLowerCase().replaceAll("_", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export const MODERATION_ACTIONS = ["USER_SUSPENDED", "USER_RESTORED", "SERVICE_MODERATED"];
+/** Audit actions in plain words; unknown actions fall back to sentence case. */
+export function auditActionLabel(action: string): string {
+  return ACTION_WORDS[action] ?? sentenceCase(action);
+}
+
+const MODERATION_ACTIONS = ["USER_SUSPENDED", "USER_RESTORED", "SERVICE_MODERATED"];
 
 export function isModerationEvent(e: Pick<AuditEvent, "action">): boolean {
   return MODERATION_ACTIONS.includes(e.action);

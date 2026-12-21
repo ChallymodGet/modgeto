@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Section } from "@/components/layout/page";
 import { PageSkeleton } from "@/components/layout/route-helpers";
-import { getViewer } from "@/features/auth/viewer";
+import { getCreativeViewer } from "@/features/auth/viewer";
 import { repositories } from "@/features/data";
 import { NotificationSettings } from "@/features/creative-profile/settings-screens";
 
 export const metadata: Metadata = { title: "Notifications" };
 
 async function Content() {
-  const viewer = await getViewer();
-  const creative = viewer.creative!;
+  const viewer = await getCreativeViewer();
+  const creative = viewer.creative;
   const paymentMethods = await repositories.creatives.listPaymentMethods(creative.userId);
   return (
     <NotificationSettings

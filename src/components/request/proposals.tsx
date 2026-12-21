@@ -14,7 +14,7 @@ import {
   formatMoney,
   money,
 } from "@/lib/domain";
-import { formatDate, formatPercent, formatTurnaround } from "@/lib/format";
+import { formatDate, formatPercent, formatTurnaround, formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CommercialProposal, Turnaround } from "@/types";
 
@@ -73,38 +73,31 @@ export function ProposalCard({
       )}
 
       <dl className="flex flex-col gap-2 text-body-sm">
-        <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-foreground-secondary">Subtotal</dt>
-          <dd className="tabular-nums">
-            {formatMoney(money(proposal.subtotalMinor, proposal.currency))}
-          </dd>
-        </div>
+        <PriceRow label="Subtotal" valueClassName="tabular-nums">
+          {formatAmount(proposal.subtotalMinor, proposal.currency)}
+        </PriceRow>
         {adjustments.map((line, i) => (
-          <div
+          <PriceRow
             key={`${line.kind}-${line.refId ?? i}`}
-            className="flex items-baseline justify-between gap-4"
+            label={
+              <>
+                {line.label}
+                {line.kind === "DISCOUNT" && <span className="sr-only"> (discount)</span>}
+              </>
+            }
+            valueClassName="tabular-nums"
           >
-            <dt className="text-foreground-secondary">
-              {line.label}
-              {line.kind === "DISCOUNT" && <span className="sr-only"> (discount)</span>}
-            </dt>
-            <dd className="tabular-nums">{formatMoney(line.amount, { signed: true })}</dd>
-          </div>
+            {formatMoney(line.amount, { signed: true })}
+          </PriceRow>
         ))}
-        <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2">
-          <dt className="text-label text-foreground">Total</dt>
-          <dd>
-            <MoneyDisplay
-              amountMinor={proposal.totalMinor}
-              currency={proposal.currency}
-              size="lg"
-            />
-          </dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-foreground-secondary">Timeline</dt>
-          <dd>{formatTurnaround(proposal.turnaround)}</dd>
-        </div>
+        <PriceRow
+          label="Total"
+          className="border-t border-border pt-2"
+          labelClassName="text-label text-foreground"
+        >
+          <MoneyDisplay amountMinor={proposal.totalMinor} currency={proposal.currency} size="lg" />
+        </PriceRow>
+        <PriceRow label="Timeline">{formatTurnaround(proposal.turnaround)}</PriceRow>
       </dl>
 
       <CommitmentSummary
@@ -128,7 +121,62 @@ export function ProposalCard({
   );
 }
 
-export type ComparableTerms = {
+/** A label and amount on one line of a proposal's price list. */
+function PriceRow({
+  label,
+  children,
+  className,
+  labelClassName = "text-foreground-secondary",
+  valueClassName,
+}: {
+  label: ReactNode;
+  children: ReactNode;
+  className?: string;
+  labelClassName?: string;
+  valueClassName?: string;
+}) {
+  return (
+    <div className={cn("flex items-baseline justify-between gap-4", className)}>
+      <dt className={labelClassName}>{label}</dt>
+      <dd className={valueClassName}>{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * Earlier versions of a negotiation, newest first, folded away under a
+ * summary such as "Previous proposals (2)".
+ */
+export function PreviousProposals({
+  proposals,
+  openId,
+  summary,
+  className,
+}: {
+  proposals: CommercialProposal[];
+  /** The open proposal, shown elsewhere, so left out here. */
+  openId: string | undefined;
+  /** "Previous proposals" or "Earlier proposals"; the count is added. */
+  summary: string;
+  className?: string;
+}) {
+  const earlier = proposals.filter((p) => p.id !== openId).sort((a, b) => b.version - a.version);
+  if (earlier.length === 0) return null;
+  return (
+    <details className={cn("rounded-lg border border-border", className)}>
+      <summary className="flex min-h-11 cursor-pointer items-center px-4 text-label text-foreground focus-visible:outline-2 focus-visible:outline-focus">
+        {summary} ({earlier.length})
+      </summary>
+      <div className="flex flex-col gap-3 p-4 pt-0">
+        {earlier.map((p) => (
+          <ProposalCard key={p.id} proposal={p} headingLevel="h4" />
+        ))}
+      </div>
+    </details>
+  );
+}
+
+type ComparableTerms = {
   totalMinor: bigint;
   turnaround: Turnaround;
   commitmentBps: number | null;
@@ -161,7 +209,7 @@ export function ProposalComparison({
   const commitment = (t: ComparableTerms) =>
     t.commitmentBps === null || t.commitmentAmountMinor === null
       ? "None"
-      : `${formatPercent(t.commitmentBps)} · ${formatMoney(money(t.commitmentAmountMinor, currency))}`;
+      : `${formatPercent(t.commitmentBps)} · ${formatAmount(t.commitmentAmountMinor, currency)}`;
   const commitmentChanged = commitment(previous) !== commitment(proposed);
 
   return (

@@ -126,7 +126,53 @@ function SelectSeparator({ className, ...props }: SelectPrimitive.Separator.Prop
   );
 }
 
+type SelectOption<V extends string> = { value: V; label: string };
+
+type OptionSelectProps<V extends string> = {
+  items: readonly SelectOption<V>[];
+  value: V | null;
+  onValueChange: (value: V) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  triggerClassName?: string;
+  "aria-label"?: string;
+};
+
+/** A Select built from a list of `{ value, label }` options. Put it inside a FormField for its label. */
+function OptionSelect<V extends string>({
+  items,
+  value,
+  onValueChange,
+  placeholder,
+  disabled,
+  triggerClassName,
+  "aria-label": ariaLabel,
+}: OptionSelectProps<V>) {
+  return (
+    <Select
+      items={items}
+      value={value}
+      disabled={disabled}
+      onValueChange={(v) => {
+        if (v !== null) onValueChange(v as V);
+      }}
+    >
+      <SelectTrigger className={triggerClassName} aria-label={ariaLabel}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export {
+  OptionSelect,
   Select,
   SelectContent,
   SelectGroup,
@@ -136,3 +182,4 @@ export {
   SelectTrigger,
   SelectValue,
 };
+export type { OptionSelectProps, SelectOption };

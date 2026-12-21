@@ -8,24 +8,23 @@
  * Reads this browser's simulated subscription so it matches the Creative's view.
  */
 import { ArrowRight, Eye } from "lucide-react";
-import NextLink from "next/link";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
 import { capacityPriceLabel } from "@/components/subscription/subscription";
+import { servicesCount } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
+import { FactList } from "@/components/ui/fact-list";
 import { ButtonLink } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useBillingEvents, useSubscription } from "@/features/subscriptions/simulated-subscription";
 import {
   consumesCapacity,
   effectiveCapacity,
-  formatMoney,
   graceEndsAt,
   MARKET_CURRENCY,
-  money,
   serviceStatusLabel,
   subscriptionStatusLabel,
 } from "@/lib/domain";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatAmount } from "@/lib/format";
 import type {
   AuditEvent,
   CreativeProfile,
@@ -33,8 +32,8 @@ import type {
   Subscription,
   SubscriptionBillingEvent,
 } from "@/types";
-import { AuditList, Facts, linkClass } from "./admin-parts";
-import { BILLING_EVENT_WORDS, MARKET_WORDS, servicesCount } from "./subscriptions-model";
+import { AdminLink, AuditList } from "./admin-parts";
+import { BILLING_EVENT_WORDS, MARKET_WORDS } from "./subscriptions-model";
 
 export function AdminSubscriptionDetail(props: {
   subscription: Subscription;
@@ -52,7 +51,7 @@ export function AdminSubscriptionDetail(props: {
   const freeId = props.creative?.selectedFreeServiceId ?? null;
   const services = props.services.filter((x) => x.lifecycle !== "ARCHIVED");
   const amount = (minor: bigint | null) =>
-    minor === null || !s.market ? "None" : formatMoney(money(minor, MARKET_CURRENCY[s.market]));
+    minor === null || !s.market ? "None" : formatAmount(minor, MARKET_CURRENCY[s.market]);
 
   return (
     <PageContainer>
@@ -77,7 +76,7 @@ export function AdminSubscriptionDetail(props: {
         </p>
 
         <Panel id="capacity" headingLevel="h2" title="Capacity">
-          <Facts
+          <FactList
             rows={[
               ["Purchased", servicesCount(s.publishedServiceLimit)],
               ["In effect now", servicesCount(inEffect)],
@@ -101,7 +100,7 @@ export function AdminSubscriptionDetail(props: {
         </Panel>
 
         <Panel id="period" headingLevel="h2" title="Billing period">
-          <Facts
+          <FactList
             rows={[
               [
                 "Period",
@@ -138,9 +137,7 @@ export function AdminSubscriptionDetail(props: {
               {services.map((x) => (
                 <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <span className="flex flex-wrap items-center gap-2">
-                    <NextLink href={`/admin/services/${x.id}`} className={linkClass}>
-                      {x.name}
-                    </NextLink>
+                    <AdminLink href={`/admin/services/${x.id}`}>{x.name}</AdminLink>
                     {x.id === freeId && <Badge tone="neutral">Free Service</Badge>}
                   </span>
                   <StatusBadge status={serviceStatusLabel(x.lifecycle, x.moderation)} />

@@ -87,6 +87,16 @@ export function TurnaroundSummary({
   );
 }
 
+/** Marks the package the Creative recommends, in words as well as colour. */
+export function RecommendedBadge() {
+  return (
+    <Badge tone="primary">
+      <Star aria-hidden="true" />
+      Recommended
+    </Badge>
+  );
+}
+
 /**
  * A package's details for display (Service detail). For choosing a package,
  * `PackageSelector` puts the same content on a selection card.
@@ -112,12 +122,7 @@ export function PackageCard({
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Heading className="text-h4 text-foreground">{pkg.name}</Heading>
-          {pkg.recommended && (
-            <Badge tone="primary">
-              <Star aria-hidden="true" />
-              Recommended
-            </Badge>
-          )}
+          {pkg.recommended && <RecommendedBadge />}
         </div>
         <MoneyDisplay amountMinor={pkg.amountMinor} currency={currency} size="lg" />
         {pkg.description && (

@@ -37,7 +37,7 @@ const asString = (v: AnswerValue | undefined) => (typeof v === "string" ? v : ""
 const asList = (v: AnswerValue | undefined): string[] => (Array.isArray(v) ? [...v] : []);
 
 /** SHORT_TEXT, LONG_TEXT, URL and NUMBER. */
-export function TextQuestion({ question, value, onChange, error, description }: QuestionProps) {
+function TextQuestion({ question, value, onChange, error, description }: QuestionProps) {
   const common = {
     label: question.label,
     description,
@@ -95,7 +95,7 @@ export function TextQuestion({ question, value, onChange, error, description }: 
 }
 
 /** SINGLE_CHOICE (radios), MULTIPLE_CHOICE (checkboxes) and DROPDOWN (select). */
-export function ChoiceQuestion({ question, value, onChange, error, description }: QuestionProps) {
+function ChoiceQuestion({ question, value, onChange, error, description }: QuestionProps) {
   const choices = question.choices ?? [];
   if (question.type === "DROPDOWN") {
     return (
@@ -177,7 +177,7 @@ export function ChoiceQuestion({ question, value, onChange, error, description }
  * Selection shows through a check, border and tint, not colour alone. Each
  * example's label doubles as its text description.
  */
-export function VisualChoiceQuestion({
+function VisualChoiceQuestion({
   question,
   value,
   onChange,

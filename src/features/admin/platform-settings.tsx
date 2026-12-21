@@ -3,9 +3,11 @@
  * set elsewhere, with where each comes from. No switches and no editable
  * values; an editable setting needs its own decision first.
  */
-import { ArrowRight, Info } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
+import { Callout } from "@/components/ui/callout";
 import { ButtonLink } from "@/components/ui/button";
+import { FactList } from "@/components/ui/fact-list";
 import {
   EMAIL_LINK_EXPIRY_HOURS,
   OTP_EXPIRY_MINUTES,
@@ -14,7 +16,6 @@ import {
   OTP_RESEND_COOLDOWN_SECONDS,
 } from "@/features/auth/policy";
 import { MAX_CAPACITY, MIN_CAPACITY, PAST_DUE_GRACE_DAYS } from "@/lib/domain";
-import { Facts } from "./admin-parts";
 import { MARKET_WORDS } from "./subscriptions-model";
 
 export function AdminPlatformSettings({ previewRoutes }: { previewRoutes: boolean }) {
@@ -25,11 +26,10 @@ export function AdminPlatformSettings({ previewRoutes }: { previewRoutes: boolea
         description="Rules the platform runs on, and where each one is decided."
       />
       <div className="flex flex-col gap-6">
-        <p className="flex items-start gap-2 rounded-lg bg-surface-subtle px-4 py-3 text-body-sm text-foreground-secondary">
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-foreground-muted" />
+        <Callout>
           Read-only. These values come from approved product decisions, so changing one starts with
           a new decision.
-        </p>
+        </Callout>
 
         <Panel
           id="verification"
@@ -37,7 +37,7 @@ export function AdminPlatformSettings({ previewRoutes }: { previewRoutes: boolea
           title="Phone and email verification"
           description="Every Creative and Client verifies both (AUTH-004, D-041)."
         >
-          <Facts
+          <FactList
             rows={[
               ["Code length", `${OTP_LENGTH} digits`],
               ["Code expires after", `${OTP_EXPIRY_MINUTES} minutes`],
@@ -59,7 +59,7 @@ export function AdminPlatformSettings({ previewRoutes }: { previewRoutes: boolea
           title="Subscriptions"
           description="Creative billing for Published-Service capacity (D-001, D-014, D-015)."
         >
-          <Facts
+          <FactList
             rows={[
               ["Capacity", `${MIN_CAPACITY} to ${MAX_CAPACITY} Published Services`],
               ["Always free", "1 Published Service"],
@@ -100,7 +100,7 @@ export function AdminPlatformSettings({ previewRoutes }: { previewRoutes: boolea
           title="Preview areas"
           description="Unfinished product areas and the component showcase (D-040)."
         >
-          <Facts
+          <FactList
             rows={[
               [
                 "In this environment",

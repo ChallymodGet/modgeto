@@ -30,10 +30,10 @@ export type NavItem = {
 export const CREATIVE_HOME = "/app/creative";
 export const CLIENT_HOME = "/app/client";
 export const ADMIN_HOME = "/admin";
-export const HELP_HREF = "mailto:modgetdesigns@gmail.com?subject=Modgeto%20help";
+const HELP_HREF = "mailto:modgetdesigns@gmail.com?subject=Modgeto%20help";
 
 /** Desktop top bar. Settings sits apart as a utility (docs/04 §7). */
-export const creativeNav: NavItem[] = [
+const creativeNav: NavItem[] = [
   { href: CREATIVE_HOME, label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: `${CREATIVE_HOME}/requests`, label: "Requests", icon: Inbox },
   { href: `${CREATIVE_HOME}/services`, label: "Services", icon: Package },
@@ -49,14 +49,14 @@ export const creativeSettings: NavItem = {
 };
 
 /** Tablet and phone bottom bar: Home, Requests, Services, Projects, More (docs/04 §36). */
-export const creativeBottomNav: NavItem[] = [
+const creativeBottomNav: NavItem[] = [
   { ...creativeNav[0], label: "Home", icon: Home },
   creativeNav[1],
   creativeNav[2],
   creativeNav[3],
 ];
 
-export const creativeMoreNav: NavItem[] = [
+const creativeMoreNav: NavItem[] = [
   creativeNav[4],
   creativeNav[5],
   creativeSettings,
@@ -65,14 +65,14 @@ export const creativeMoreNav: NavItem[] = [
 ];
 
 /** Desktop and tablet top bar (docs/04 §19). Account lives in the account menu. */
-export const clientNav: NavItem[] = [
+const clientNav: NavItem[] = [
   { href: CLIENT_HOME, label: "Home", icon: Home, exact: true },
   { href: `${CLIENT_HOME}/requests`, label: "Requests", icon: Inbox },
   { href: `${CLIENT_HOME}/projects`, label: "Projects", icon: Briefcase },
 ];
 
 /** Phone bottom bar (docs/04 §39). */
-export const clientBottomNav: NavItem[] = [
+const clientBottomNav: NavItem[] = [
   ...clientNav,
   { href: `${CLIENT_HOME}/account`, label: "Account", icon: UserRound },
 ];

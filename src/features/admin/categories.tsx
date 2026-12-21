@@ -23,7 +23,8 @@ import {
 import { FormField } from "@/components/ui/form-field";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/components/ui/toast";
+import { SAVE_FAILED, toast } from "@/components/ui/toast";
+import { newId } from "@/lib/id";
 import type { ServiceCategory } from "@/types";
 import { type CategoryCommand, applyCategoryCommand, orderCategories } from "./services-model";
 import { saveCategories, useCategories } from "./simulated-admin";
@@ -44,14 +45,10 @@ export function Categories({
   const listRef = useRef<HTMLOListElement>(null);
 
   const run = (command: CategoryCommand): { ok: boolean; error?: string } => {
-    const r = applyCategoryCommand(
-      categories,
-      command,
-      () => `cat-${crypto.randomUUID().slice(0, 8)}`,
-    );
+    const r = applyCategoryCommand(categories, command, () => newId("cat"));
     if (!r.ok) return { ok: false, error: r.error.message };
     if (!saveCategories(r.value)) {
-      toast.error("Couldn't save. Check your connection and try again.");
+      toast.error(SAVE_FAILED);
       return { ok: false };
     }
     return { ok: true };

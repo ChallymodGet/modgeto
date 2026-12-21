@@ -18,14 +18,17 @@ import {
   Plus,
 } from "lucide-react";
 import NextLink from "next/link";
+import { StatTile } from "@/components/ui/stat-tile";
 import type { ReactNode } from "react";
-import { PageContainer, Section } from "@/components/layout/page";
+import { PageContainer, PageHeader, Panel, Section } from "@/components/layout/page";
 import { AttentionItem } from "@/components/notifications/activity";
 import { ProjectCard } from "@/components/project/project-card";
 import { CapacityUsage } from "@/components/subscription/subscription";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { TextLink } from "@/components/ui/text-link";
 import { CREATIVE_GROUP_LABELS } from "@/lib/domain";
+import { displayUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import type {
   CreativeProfile,
@@ -43,6 +46,7 @@ import {
   requestOverview,
 } from "./dashboard";
 import { ShareLink } from "./share-link";
+import { plural } from "@/lib/format";
 
 const ICONS: Record<AttentionKind, ReactNode> = {
   READY_TO_START: <PlayCircle />,
@@ -71,31 +75,6 @@ type Props = {
   siteUrl: string;
 };
 
-function Panel({
-  title,
-  action,
-  children,
-  className,
-}: {
-  title: string;
-  action?: ReactNode;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section
-      className={cn("flex flex-col gap-4 rounded-xl bg-surface p-5 md:p-6", className)}
-      aria-label={title}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-h4 text-foreground">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 export function CreativeDashboard({
   creative,
   details,
@@ -107,7 +86,6 @@ export function CreativeDashboard({
   siteUrl,
 }: Props) {
   const firstName = creative.displayName.split(" ")[0];
-  const link = `${siteUrl.replace(/^https?:\/\//, "")}/${creative.username}`;
   const fullLink = `${siteUrl}/${creative.username}`;
   const attention = attentionItems({ details, services, subscription, clientNames });
   const overview = requestOverview(details);
@@ -119,31 +97,32 @@ export function CreativeDashboard({
   return (
     <PageContainer className="flex flex-col gap-8 md:gap-10">
       {/* Greeting (D-031) */}
-      <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-h1 text-foreground">Welcome back, {firstName}</h1>
-          <p className="text-body text-foreground-secondary">
-            {attention.length > 0
-              ? `${attention.length} ${attention.length === 1 ? "thing needs" : "things need"} your attention.`
-              : isNew
-                ? "Let's get your first Service live."
-                : "You're all caught up."}
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 md:items-end">
-          <NextLink
-            href={`/${creative.username}`}
-            className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-body-sm text-foreground-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            <Link2 aria-hidden="true" className="size-4 text-primary-text" />
-            <span className="truncate">
-              {link.split("/")[0]}/
-              <span className="font-semibold text-foreground">{creative.username}</span>
-            </span>
-          </NextLink>
-          <ShareLink url={fullLink} size="sm" />
-        </div>
-      </header>
+      <PageHeader
+        className="mb-0 md:mb-0"
+        title={`Welcome back, ${firstName}`}
+        description={
+          attention.length > 0
+            ? `${plural(attention.length, "thing needs", "things need")} your attention.`
+            : isNew
+              ? "Let's get your first Service live."
+              : "You're all caught up."
+        }
+        actions={
+          <div className="flex flex-col gap-2 md:items-end">
+            <NextLink
+              href={`/${creative.username}`}
+              className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-body-sm text-foreground-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            >
+              <Link2 aria-hidden="true" className="size-4 text-primary-text" />
+              <span className="truncate">
+                {displayUrl(siteUrl)}/
+                <span className="font-semibold text-foreground">{creative.username}</span>
+              </span>
+            </NextLink>
+            <ShareLink url={fullLink} size="sm" />
+          </div>
+        }
+      />
 
       {isNew ? (
         <ActivationChecklist
@@ -189,17 +168,11 @@ export function CreativeDashboard({
               <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 {(Object.keys(overview) as (keyof typeof overview)[]).map((g) => (
                   <li key={g}>
-                    <NextLink
+                    <StatTile
                       href={`/app/creative/requests?group=${GROUP_PARAM[g]}`}
-                      className="flex h-full flex-col gap-2 rounded-xl bg-surface p-4 transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:p-5"
-                    >
-                      <span className="text-body-sm text-foreground-secondary">
-                        {CREATIVE_GROUP_LABELS[g]}
-                      </span>
-                      <span className="text-[2.25rem] leading-none text-numeral text-foreground">
-                        {overview[g]}
-                      </span>
-                    </NextLink>
+                      label={CREATIVE_GROUP_LABELS[g]}
+                      value={overview[g]}
+                    />
                   </li>
                 ))}
               </ul>
@@ -251,14 +224,12 @@ export function CreativeDashboard({
 
             <div className="flex flex-col gap-6">
               <Panel
+                headingLevel="h2"
                 title="Service capacity"
-                action={
-                  <NextLink
-                    href="/app/creative/subscription"
-                    className="rounded-sm text-label text-primary-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
-                  >
+                actions={
+                  <TextLink href="/app/creative/subscription" className="text-label">
                     Manage
-                  </NextLink>
+                  </TextLink>
                 }
               >
                 <CapacityUsage used={cap.used} limit={cap.limit} />
@@ -279,7 +250,7 @@ function QuickActions({ username }: { username: string }) {
     { href: "/app/creative/services", label: "Manage Services", icon: <Package /> },
   ];
   return (
-    <Panel title="Quick actions">
+    <Panel headingLevel="h2" title="Quick actions">
       <ul className="flex flex-col gap-1">
         {actions.map((a) => (
           <li key={a.href}>

@@ -6,7 +6,7 @@ import type { DomainError, Selection } from "@/lib/domain";
 import type { Service } from "@/types";
 
 export type ConfigStepId = "scope" | "customise" | "delivery";
-export type ConfigStep = { id: ConfigStepId; label: string };
+type ConfigStep = { id: ConfigStepId; label: string };
 
 type StepService = Pick<
   Service,
@@ -61,4 +61,16 @@ export function initialSelection(
     quantities: Object.fromEntries(service.quantityRules.map((r) => [r.id, r.defaultQuantity])),
     deliveryOptionId: service.deliveryOptions.find((d) => d.isStandard)?.id,
   };
+}
+
+/** The flow's progress steps: the configuration steps, then Brief and Review. */
+export function flowSteps(
+  steps: ConfigStep[],
+  hrefs: { configureHref: string; briefHref: string; reviewHref: string },
+) {
+  return [
+    ...steps.map((s) => ({ label: s.label, href: `${hrefs.configureHref}?step=${s.id}` })),
+    { label: "Brief", href: hrefs.briefHref },
+    { label: "Review", href: hrefs.reviewHref },
+  ];
 }

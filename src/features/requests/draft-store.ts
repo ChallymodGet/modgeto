@@ -11,6 +11,8 @@
  */
 import { useSyncExternalStore } from "react";
 import type { Answers, Selection } from "@/lib/domain";
+import type { Service } from "@/types";
+import { initialSelection } from "./configuration-steps";
 
 export type Draft = {
   selection: Selection;
@@ -60,6 +62,22 @@ export function saveDraft(serviceId: string, draft: Omit<Draft, "updatedAt">) {
     memory.set(serviceId, raw);
   }
   listeners.forEach((l) => l());
+}
+
+/**
+ * Saves part of the draft, keeping its other parts, or the Service's starting
+ * selection when there is no draft yet. The idempotency key is kept only when
+ * the patch carries it: a changed draft gets a fresh key at submission.
+ */
+export function patchDraft(service: Service, patch: Partial<Omit<Draft, "updatedAt">>) {
+  const current = read(service.id);
+  saveDraft(service.id, {
+    selection: current?.selection ?? initialSelection(service),
+    answers: current?.answers ?? {},
+    files: current?.files,
+    validatedAgainstServiceAt: current?.validatedAgainstServiceAt ?? service.updatedAt,
+    ...patch,
+  });
 }
 
 export function clearDraft(serviceId: string) {

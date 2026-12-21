@@ -3,7 +3,7 @@
  * Helps the Client decide before configuring. Desktop: content beside a
  * sticky summary. Phone: stacked, with a sticky Configure bar.
  */
-import { ArrowRight, ChevronLeft, ImageIcon, PauseCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, ChevronLeft, PauseCircle, ShieldCheck } from "lucide-react";
 import NextLink from "next/link";
 import type { ReactNode } from "react";
 import { BottomActionBar, PageContainer } from "@/components/layout/page";
@@ -15,14 +15,14 @@ import {
   RevisionSummary,
   TurnaroundSummary,
 } from "@/components/service/scope";
-import { ServiceCard } from "@/components/service/service-card";
+import { ServiceCard, ServiceCover } from "@/components/service/service-card";
 import { WorkSampleCard } from "@/components/service/work-sample";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
-import { formatMoney, money } from "@/lib/domain";
+import { byDisplayOrder } from "@/lib/collections";
 import { formatPercent, formatTurnaround } from "@/lib/format";
 import type { CreativeProfile, Service } from "@/types";
-import { servicePriceSummary, standardTurnaround } from "./model";
+import { addOnPriceLabel, displayTurnaround, quantityLimits, servicePriceSummary } from "./model";
 
 type Props = {
   creative: CreativeProfile;
@@ -75,12 +75,10 @@ export function ServiceDetail({
 }: Props) {
   const firstName = creative.displayName.split(" ")[0];
   const profileHref = `/${creative.username}`;
-  const turnaround = standardTurnaround(service) ?? service.packages[0]?.turnaround ?? null;
+  const turnaround = displayTurnaround(service);
   const sharedDeliverables = service.deliverables.filter((d) => d.packageId === null);
-  const activeAddOns = service.addOns
-    .filter((a) => a.active)
-    .sort((a, b) => a.displayOrder - b.displayOrder);
-  const packages = [...service.packages].sort((a, b) => a.displayOrder - b.displayOrder);
+  const activeAddOns = service.addOns.filter((a) => a.active).sort(byDisplayOrder);
+  const packages = [...service.packages].sort(byDisplayOrder);
   const rule = service.quantityRules[0];
   const summary = servicePriceSummary(service);
   const termsParagraphs = service.terms.content.split(/\n\s*\n/).filter(Boolean);
@@ -153,17 +151,7 @@ export function ServiceDetail({
           <div className="lg:hidden">{summaryCard}</div>
 
           <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-surface-subtle">
-            {service.coverImageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- R2 images get next/image in Phase 10
-              <img src={service.coverImageUrl} alt="" className="size-full object-cover" />
-            ) : (
-              <div
-                aria-hidden="true"
-                className="flex size-full items-center justify-center bg-[radial-gradient(circle_at_25%_20%,var(--primary-subtle),transparent_55%),radial-gradient(circle_at_85%_85%,var(--secondary-subtle),transparent_50%)]"
-              >
-                <ImageIcon className="size-10 text-foreground-disabled" />
-              </div>
-            )}
+            <ServiceCover src={service.coverImageUrl} variant="hero" />
           </div>
 
           {service.detailedDescription && (
@@ -202,11 +190,7 @@ export function ServiceDetail({
               <p className="text-body text-foreground">
                 <MoneyDisplay amountMinor={rule.unitAmountMinor} currency={service.currency} /> per{" "}
                 {rule.unitName.toLowerCase()}
-                <span className="text-foreground-secondary">
-                  {" "}
-                  ·{" "}
-                  {rule.maximum ? `${rule.minimum} to ${rule.maximum}` : `at least ${rule.minimum}`}
-                </span>
+                <span className="text-foreground-secondary"> · {quantityLimits(rule)}</span>
               </p>
             </Section>
           )}
@@ -228,8 +212,7 @@ export function ServiceDetail({
                       )}
                     </span>
                     <span className="shrink-0 text-body-sm font-medium text-foreground tabular-nums">
-                      {formatMoney(money(a.amountMinor, service.currency), { signed: true })}
-                      {a.allowsQuantity ? " each" : ""}
+                      {addOnPriceLabel(a, service.currency)}
                     </span>
                   </li>
                 ))}

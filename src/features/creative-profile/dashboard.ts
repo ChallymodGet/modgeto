@@ -20,7 +20,7 @@ export type AttentionKind =
   | "SERVICE_ISSUE"
   | "SUBSCRIPTION_ISSUE";
 
-export type Attention = {
+type Attention = {
   kind: AttentionKind;
   count: number;
   title: string;
@@ -30,7 +30,8 @@ export type Attention = {
 };
 
 const REQUESTS = "/app/creative/requests";
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+/** Picks the singular or plural wording for a count (the word only, no number). */
+const wordFor = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 type Input = {
   details: RequestDetail[];
@@ -64,7 +65,7 @@ export function attentionItems({
           : "These Requests have everything they need. Start each Project when you're ready.",
       action: {
         href: toOne(ready, "ready"),
-        label: plural(ready.length, "Start Project", "View Requests"),
+        label: wordFor(ready.length, "Start Project", "View Requests"),
       },
       tone: "success",
     });
@@ -75,14 +76,14 @@ export function attentionItems({
     items.push({
       kind: "PAYMENT_TO_CONFIRM",
       count: payments.length,
-      title: plural(payments.length, "Payment to confirm", "Payments to confirm"),
+      title: wordFor(payments.length, "Payment to confirm", "Payments to confirm"),
       description:
         payments.length === 1
           ? `${name(payments[0])} says they've paid for ${payments[0].request.title}. Check your account, then confirm what arrived.`
           : "Clients say they've paid. Check your account, then confirm what arrived.",
       action: {
         href: toOne(payments, "payment"),
-        label: plural(payments.length, "Confirm Amount Received", "Review payments"),
+        label: wordFor(payments.length, "Confirm Amount Received", "Review payments"),
       },
       tone: "warning",
     });
@@ -93,11 +94,11 @@ export function attentionItems({
     items.push({
       kind: "NEW_REQUEST",
       count: fresh.length,
-      title: plural(fresh.length, "New Request", "New Requests"),
+      title: wordFor(fresh.length, "New Request", "New Requests"),
       description: "Read the Brief, then accept, propose changes, send a quote or decline.",
       action: {
         href: toOne(fresh, "new"),
-        label: plural(fresh.length, "Review Request", "Review Requests"),
+        label: wordFor(fresh.length, "Review Request", "Review Requests"),
       },
       tone: "info",
     });
@@ -108,14 +109,14 @@ export function attentionItems({
     items.push({
       kind: "CLIENT_RESPONSE",
       count: replies.length,
-      title: plural(replies.length, "Client reply", "Client replies"),
+      title: wordFor(replies.length, "Client reply", "Client replies"),
       description:
         replies.length === 1
           ? `${name(replies[0])} replied about ${replies[0].request.title}. Respond to keep things moving.`
           : "Clients have replied. Respond to keep things moving.",
       action: {
         href: toOne(replies, "awaiting-client"),
-        label: plural(replies.length, "Read reply", "Read replies"),
+        label: wordFor(replies.length, "Read reply", "Read replies"),
       },
       tone: "info",
     });
@@ -129,7 +130,7 @@ export function attentionItems({
     items.push({
       kind: "SERVICE_ISSUE",
       count: issues.length,
-      title: plural(issues.length, "Service not live", "Services not live"),
+      title: wordFor(issues.length, "Service not live", "Services not live"),
       description: disabled
         ? "Modgeto has disabled a Service. Check Services for the reason."
         : "Some Services are inactive because they're over your capacity. Add capacity or choose which stay live.",
