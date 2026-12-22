@@ -9,7 +9,6 @@
  * code is checked, and a delivery failure never verifies anything.
  */
 import { createHash, randomInt } from "node:crypto";
-import { headers } from "next/headers";
 import { phoneSchema } from "@/lib/schemas";
 import { realAuthEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
@@ -29,19 +28,12 @@ import {
   type PhoneSendResult,
   type PhoneVerifyResult,
 } from "./policy";
+import { clientIp } from "./request-ip";
 import { sessionUserId } from "./session-viewer";
 
 /** sha256 of "<user id>:<code>": the only form of the code the database sees. */
 function hashCode(userId: string, code: string): string {
   return createHash("sha256").update(`${userId}:${code}`).digest("hex");
-}
-
-/** The visitor's address, for the per-network limit. Vercel sets x-forwarded-for. */
-async function clientIp(): Promise<string | null> {
-  const h = await headers();
-  const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || h.get("x-real-ip")?.trim();
-  return ip ? ip.slice(0, 64) : null;
 }
 
 /**

@@ -17,6 +17,7 @@ import {
 import { SITE_URL } from "@/lib/site";
 import { realAuthEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
+import { guestId, moveGuestDrafts } from "./guest-drafts";
 import {
   countryNotSupportedMessage,
   parseCountryCodes,
@@ -65,7 +66,8 @@ export async function signUpAction(input: unknown, next: string | null): Promise
   }
 
   const supabase = await serverClient();
-  const { error } = await supabase.auth.signUp({
+  const guest = await guestId(supabase);
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -74,6 +76,17 @@ export async function signUpAction(input: unknown, next: string | null): Promise
       data: { full_name: fullName, pending_phone: phone },
     },
   });
+  // The new account takes the Guest's drafts now, so they are there whichever
+  // browser opens the email link (D-054). A confirmed email returns a user with
+  // no identities; a repeated unconfirmed one returns the earlier account, which
+  // the database refuses, so another person's email can't receive drafts.
+  // The Guest session then ends here.
+  if (!error && guest && data.user && (data.user.identities?.length ?? 0) > 0) {
+    const moved = await moveGuestDrafts(guest, data.user.id, true);
+    // Otherwise the Guest keeps its session and drafts, which move when the
+    // email link is opened here or they sign in.
+    if (moved && !data.session) await supabase.auth.signOut({ scope: "local" });
+  }
   if (error) {
     if (isRateLimited(error.code)) return { ok: false, message: RATE_LIMITED };
     if (error.code === "weak_password") {
@@ -93,8 +106,12 @@ export async function signInAction(input: unknown): Promise<AuthActionResult> {
   if (!parsed.success) return { ok: false, message: INVALID };
 
   const supabase = await serverClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const guest = await guestId(supabase);
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (!error) {
+    // The Guest's drafts join the account; a Guest draft replaces the account's
+    // draft for the same Service (D-054).
+    if (guest && data.user) await moveGuestDrafts(guest, data.user.id, false);
     // The new session is already on this client, so row level security returns their own profile.
     const { data: profile } = await supabase
       .from("profiles")

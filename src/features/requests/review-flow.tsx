@@ -18,7 +18,7 @@ import { CommitmentSummary, PriceBreakdown } from "@/components/service/price";
 import { Avatar } from "@/components/ui/avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { withNext } from "@/features/auth/policy";
-import { currentIdentity, subscribeIdentity } from "@/features/auth/simulated-auth";
+import { type Identity, currentIdentity, subscribeIdentity } from "@/features/auth/simulated-auth";
 import { toPricingConfig } from "@/features/services/model";
 import {
   calculatePrice,
@@ -44,6 +44,11 @@ type Props = {
   briefHref: string;
   reviewHref: string;
   submittedHref: string;
+  /**
+   * The real account with Supabase (null for Guests and signed-out visitors).
+   * Left out in sample-data mode, which uses the simulated sign-in.
+   */
+  identity?: Identity | null;
 };
 
 function Card({
@@ -98,7 +103,8 @@ export function ReviewFlow(props: Props) {
   const draft = useDraft(service.id);
   const selection = draft?.selection ?? initialSelection(service);
   const answers = draft?.answers ?? {};
-  const identity = useSyncExternalStore(subscribeIdentity, currentIdentity, () => null);
+  const simulatedIdentity = useSyncExternalStore(subscribeIdentity, currentIdentity, () => null);
+  const identity = props.identity !== undefined ? props.identity : simulatedIdentity;
   const hydrated = useMounted();
   const [acknowledged, setAcknowledged] = useState(false);
   const [attempted, setAttempted] = useState(false);
@@ -132,11 +138,22 @@ export function ReviewFlow(props: Props) {
       href: section ? `${briefHref}?section=${section.id}` : briefHref,
     });
   }
-  if (!verified)
-    problems.push({
-      message: "Verify your email and phone to submit.",
-      href: withNext("/auth/sign-up", reviewHref),
-    });
+  // Where to finish the account: sign up, or the verification step still to do.
+  const accountStep = !identity
+    ? {
+        message: "Verify your email and phone to submit.",
+        href: withNext("/auth/sign-up", reviewHref),
+      }
+    : !identity.emailVerified
+      ? {
+          message: "Verify your email to submit.",
+          href: withNext("/auth/verify-email", reviewHref),
+        }
+      : {
+          message: "Verify your phone number to submit.",
+          href: withNext("/auth/verify-phone", reviewHref),
+        };
+  if (!verified) problems.push(accountStep);
   if (!acknowledged) problems.push({ message: "Confirm you've read the terms." });
 
   const onSubmit = async () => {
@@ -370,6 +387,19 @@ export function ReviewFlow(props: Props) {
                 <UserRound aria-hidden="true" className="size-4 text-foreground-muted" />
                 Submitting as <span className="font-semibold">{identity?.email}</span>
               </p>
+            ) : identity ? (
+              <div className="flex flex-col gap-3">
+                <p className="text-body-sm text-foreground-secondary">
+                  Signed in as{" "}
+                  <span className="font-semibold text-foreground">{identity.email}</span>.{" "}
+                  {accountStep.message} Your choices and Brief stay saved.
+                </p>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <ButtonLink href={accountStep.href}>
+                    {identity.emailVerified ? "Verify phone" : "Verify email"}
+                  </ButtonLink>
+                </div>
+              </div>
             ) : (
               <div className="flex flex-col gap-3">
                 <p className="text-body-sm text-foreground-secondary">

@@ -7,6 +7,7 @@ import "server-only";
 import { loadCreative } from "@/features/data/supabase-repositories";
 import { serverClient } from "@/lib/supabase/server-client";
 import type { User } from "@/types";
+import type { Identity } from "./simulated-auth";
 import type { Viewer } from "./viewer";
 
 /** The verified session's user id, or null when signed out or a Guest. */
@@ -47,4 +48,26 @@ export async function loadSessionViewer(): Promise<Viewer | null> {
     ? await loadCreative(db, creativeRow.data, { own: true })
     : null;
   return { user, creative, isAdmin: admin.data === true, unreadIds: { CREATIVE: [], CLIENT: [] } };
+}
+
+/**
+ * Who is signed in, for public pages that only need to know whether they may
+ * submit (Review, CFG-005). Guests and signed-out visitors get null.
+ */
+export async function loadSessionIdentity(): Promise<Identity | null> {
+  const userId = await sessionUserId();
+  if (!userId) return null;
+  const db = await serverClient();
+  const { data } = await db
+    .from("profiles")
+    .select("email, full_name, email_verified_at, phone_verified_at")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    email: data.email,
+    fullName: data.full_name,
+    emailVerified: Boolean(data.email_verified_at),
+    phoneVerified: Boolean(data.phone_verified_at),
+  };
 }

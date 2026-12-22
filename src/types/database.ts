@@ -858,6 +858,25 @@ export type Database = {
           },
         ];
       };
+      guest_starts: {
+        Row: {
+          created_at: string;
+          id: number;
+          ip: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          ip: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          ip?: string;
+        };
+        Relationships: [];
+      };
       notification_email_preferences: {
         Row: {
           email_enabled: boolean;
@@ -2512,6 +2531,11 @@ export type Database = {
         Args: { market: Database["public"]["Enums"]["subscription_market"] };
         Returns: Database["public"]["Enums"]["currency"];
       };
+      move_guest_drafts: {
+        Args: { p_guest: string; p_new_account?: boolean; p_user: string };
+        Returns: number;
+      };
+      note_guest_start: { Args: { p_ip: string }; Returns: boolean };
       open_phone_code: {
         Args: { p_user: string };
         Returns: {

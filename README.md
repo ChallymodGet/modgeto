@@ -24,12 +24,13 @@ Rules that matter most: don't invent features; don't change product rules to sim
   - Cleanup removed unused code (`ScreenPlaceholder`, `signOut`, `otpSchema`, unused types, `ui/separator.tsx`) and the not-yet-used `@supabase/ssr`.
 - **Phase 9a (sign-in):** real email/password sign-in with Supabase when `DATA_SOURCE=supabase` (D-052). See the ROADMAP row.
 - **Phase 9b (phone codes):** done 22 Dec 2026 (`12ee8b4`, D-053). Termii voice calls for now, tested live on 22 Dec 2026; see the ROADMAP row.
-- **Next:** 9c (Guest anonymous sign-in and draft merge), then 8e-2: personal reads as the signed-in user, every Request action as a checked Server Action, and the roadmap's security gates.
+- **Phase 9c (Guest drafts):** built 22 Dec 2026, waiting for review (D-054). A Guest's choices and Brief are saved on the server from their first choice and move to their account at sign-up or sign-in; see the ROADMAP row.
+- **Next:** 8e-2: personal reads as the signed-in user, every Request action as a checked Server Action (including real Submit), and the roadmap's security gates.
 
 ## Waiting on the owner
 
 - Open questions Q6, Q7, Q8, Q12 (ROADMAP), Q10 before launch (D-052), and account deletion with Request history.
-- Before launch, on the hosted Supabase project: Brevo as the custom SMTP, the email templates from `supabase/templates/`, the site URL and redirect URLs, and email confirmation on.
+- Before launch, on the hosted Supabase project: Brevo as the custom SMTP, the email templates from `supabase/templates/`, the site URL and redirect URLs, email confirmation on, anonymous sign-ins on (Guests), and higher anonymous and sign-in/sign-up rate limits, because the server calls Supabase Auth for everyone (D-054).
 - Phone codes: before launch, the Termii and `SUPABASE_SERVICE_ROLE_KEY` values in Vercel. For texts instead of calls: CAC registration, a website with a Nigerian address, and the saved "Modgeto" Sender ID request finished in Termii (2–4 weeks).
 - Numbers outside Nigeria: Termii coverage must be checked and added to `PHONE_CODE_COUNTRIES` before international Creatives and Clients can verify (tracked risk, §6 of the decisions log).
 

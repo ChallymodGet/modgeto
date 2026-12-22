@@ -232,6 +232,8 @@ Guests use Supabase anonymous sign-in so drafts and uploads are stored server-si
 - **Sign-up:** the anonymous user is converted to a permanent user, keeping the same user ID and data.
 - **Sign-in to an existing account:** a merge step moves the draft configuration and uploads to the existing account.
 
+_Sign-up amended by D-054: drafts move to the new account instead of the Guest keeping its ID._
+
 ### D-025 Analytics (C6)
 
 V1 records analytics in a Postgres `analytics_events` table. A third-party analytics vendor may be added later. Private Brief content must never be written to analytics.
@@ -489,6 +491,18 @@ AUTH-004 and D-041 set the code rules; D-041 left the send limits to Phase 9. V1
 - **Countries.** A setting lists the country calling codes we can reach (Nigeria, +234, for now). Other numbers are told up front at sign-up and on Verify phone, and the list grows without code changes.
 - Issuing and checking codes is done only by the server's service role, so a signed-in person can't verify a phone without receiving its code.
 - **Clean-up (approved 22 December 2026).** Phone-code records, which hold network addresses, are deleted 30 days after they are created. The scheduled deletion is built before launch (Phase 14).
+
+### D-054 Guest drafts (approved 22 December 2026, amends D-024)
+
+Supabase can make a Guest into a full account with the same user ID only in two steps: the email first, then a password after the email link is opened. Modgeto keeps its one-form sign-up instead.
+
+- **Sign-up moves the drafts.** Sign-up creates a new account as usual, and the server moves the Guest's drafts to it at that moment, so they are there whichever browser opens the email link. The empty Guest is then removed. Drafts move at sign-up only into an account created moments ago whose email is unconfirmed, and replace nothing there, because Supabase answers a repeated sign-up for an unconfirmed email with the earlier account: someone else's email can never be used to plant a draft. Otherwise the Guest keeps its drafts until it signs in or opens the email link.
+- **Email link moves the drafts.** Opening a sign-up or reset link as a Guest moves the Guest's drafts to that account, as sign-in does: the link proves the account is theirs.
+- **Sign-in moves the drafts.** When a Guest signs in, their drafts move to the account. **A Guest draft replaces the account's draft for the same Service**, because it is the one they were just working on. Drafts for other Services are kept.
+- **When a Guest starts.** Browsing creates nothing. A Guest session starts on the visitor's first choice in Configure or the Brief, and each change is saved to the server a moment later.
+- **Abuse.** The server starts Guest sessions, so Supabase sees the server's address for every visitor. The app therefore limits Guest starts to **30 an hour per network address** itself, and Supabase's own Guest limit is raised so it never applies to everyone at once. Before launch (Phase 14): Cloudflare Turnstile on Guest starts, and Guest accounts and their drafts deleted 30 days after last use, with the Guest start records.
+- Moving drafts is done only by the server's service role, with both people taken from verified sessions. Guests can write nothing but their own drafts, for public Services. File uploads join drafts with file storage (Phase 10).
+- Signing out removes draft copies from that browser, so the next person on a shared device never sees them. A change that couldn't be saved to the server is kept in the browser and sent again.
 
 ---
 

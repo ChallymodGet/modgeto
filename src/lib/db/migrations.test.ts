@@ -21,6 +21,7 @@ import {
   OTP_EXPIRY_MINUTES,
   OTP_MAX_ATTEMPTS,
   OTP_RESEND_COOLDOWN_SECONDS,
+  GUEST_STARTS_PER_NETWORK_HOUR,
   PHONE_SEND_LIMITS,
 } from "@/features/auth/policy";
 
@@ -100,6 +101,12 @@ describe("database mirrors the domain", () => {
     expect(constant("per_phone_day")).toBe(PHONE_SEND_LIMITS.perPhoneDay);
     expect(constant("per_account_day")).toBe(PHONE_SEND_LIMITS.perAccountDay);
     expect(constant("per_ip_hour")).toBe(PHONE_SEND_LIMITS.perIpHour);
+  });
+
+  it("limits Guest sessions per network as approved (D-054)", () => {
+    const m = sql.match(/guest_starts_per_ip_hour constant int := (\d+);/);
+    expect(m).not.toBeNull();
+    expect(Number(m![1])).toBe(GUEST_STARTS_PER_NETWORK_HOUR);
   });
 
   it("enables row level security on every table it creates", () => {

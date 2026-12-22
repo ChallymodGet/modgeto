@@ -24,6 +24,9 @@ export const PHONE_SEND_LIMITS = {
   perIpHour: 20,
 } as const;
 
+/** Guest sessions one network address may start in an hour (D-054). */
+export const GUEST_STARTS_PER_NETWORK_HOUR = 30;
+
 /** How a phone code reaches the person (D-053): read out in a call, or texted. */
 export type PhoneCodeChannel = "voice" | "sms";
 

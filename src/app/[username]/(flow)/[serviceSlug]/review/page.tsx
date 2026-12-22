@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton, ResolveParams } from "@/components/layout/route-helpers";
+import { loadSessionIdentity } from "@/features/auth/session-viewer";
 import { loadCommissionableService } from "@/features/creative-profile/queries";
 import { ReviewFlow } from "@/features/requests/review-flow";
+import { realAuthEnabled } from "@/lib/supabase/env";
 
 export const metadata: Metadata = {
   title: "Review your Project Request",
@@ -12,6 +14,8 @@ export const metadata: Metadata = {
 async function Review({ username, slug }: { username: string; slug: string }) {
   const { creative, service, commitmentBps, hrefs, submittedHref } =
     await loadCommissionableService(username, slug);
+  // With Supabase, the real account decides whether they may submit (Phase 9c).
+  const identity = realAuthEnabled() ? await loadSessionIdentity() : undefined;
   return (
     <ReviewFlow
       service={service}
@@ -24,6 +28,7 @@ async function Review({ username, slug }: { username: string; slug: string }) {
       commitmentBps={commitmentBps}
       {...hrefs}
       submittedHref={submittedHref}
+      identity={identity}
     />
   );
 }

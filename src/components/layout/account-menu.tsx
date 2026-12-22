@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOutAction } from "@/features/auth/actions";
+import { clearLocalDrafts } from "@/features/requests/draft-store";
 import { cn } from "@/lib/utils";
 import { CLIENT_HOME, CREATIVE_HOME } from "./nav-items";
 
@@ -90,7 +91,12 @@ export function AccountMenu({ name, email, avatarUrl, workspace, hasCreative }: 
             {workspace === "client" ? "Account" : "Settings"}
           </MenuLink>
         )}
-        <DropdownMenuItem onClick={() => void signOutAction()}>
+        <DropdownMenuItem
+          onClick={() => {
+            clearLocalDrafts();
+            void signOutAction();
+          }}
+        >
           <LogOut aria-hidden="true" />
           Sign out
         </DropdownMenuItem>

@@ -3,6 +3,7 @@ import {
   accountNameSchema,
   creativeLinkSchema,
   creativeProfileSchema,
+  draftSaveSchema,
   emailSchema,
   moneyInput,
   paymentDeclarationSchema,
@@ -173,5 +174,35 @@ describe("accountNameSchema (AUTH-005)", () => {
     });
     expect(accountNameSchema.safeParse({ fullName: "   " }).success).toBe(false);
     expect(accountNameSchema.safeParse({ fullName: "a".repeat(101) }).success).toBe(false);
+  });
+});
+
+describe("draft saves (D-049, D-054)", () => {
+  const base = {
+    serviceId: "00000000-0000-0000-0000-000000005001",
+    selection: { packageId: "pkg-1", addOns: { "add-1": 2 }, options: { g1: ["o1"] } },
+    answers: { q1: "Bloom & Co", q2: 3, q3: ["a", "b"] },
+    validatedAgainstServiceAt: "2026-12-01T10:00:00.000Z",
+  };
+
+  it("accepts a well-formed draft", () => {
+    expect(draftSaveSchema.safeParse(base).success).toBe(true);
+  });
+
+  it("refuses unknown selection fields and odd values", () => {
+    expect(draftSaveSchema.safeParse({ ...base, selection: { price: 1 } }).success).toBe(false);
+    expect(draftSaveSchema.safeParse({ ...base, selection: { addOns: { a: -1 } } }).success).toBe(
+      false,
+    );
+    expect(draftSaveSchema.safeParse({ ...base, answers: { q1: { nested: true } } }).success).toBe(
+      false,
+    );
+    expect(draftSaveSchema.safeParse({ ...base, serviceId: "svc-1" }).success).toBe(false);
+  });
+
+  it("keeps answers bounded", () => {
+    expect(
+      draftSaveSchema.safeParse({ ...base, answers: { q1: "x".repeat(20_001) } }).success,
+    ).toBe(false);
   });
 });
