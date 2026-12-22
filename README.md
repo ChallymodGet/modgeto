@@ -23,7 +23,7 @@ Rules that matter most: don't invent features; don't change product rules to sim
   - `supabase/seed.sql` generated from the fixtures (`src/lib/db/seed-from-fixtures.ts`); pgTAP files start from an empty database.
   - Cleanup removed unused code (`ScreenPlaceholder`, `signOut`, `otpSchema`, unused types, `ui/separator.tsx`) and the not-yet-used `@supabase/ssr`.
 - **Phase 9a (sign-in):** real email/password sign-in with Supabase when `DATA_SOURCE=supabase` (D-052). See the ROADMAP row.
-- **Phase 9b (phone codes):** built 22 Dec 2026, waiting for review (D-053). Termii voice calls for now, tested live on 22 Dec 2026; see the ROADMAP row.
+- **Phase 9b (phone codes):** done 22 Dec 2026 (`12ee8b4`, D-053). Termii voice calls for now, tested live on 22 Dec 2026; see the ROADMAP row.
 - **Next:** 9c (Guest anonymous sign-in and draft merge), then 8e-2: personal reads as the signed-in user, every Request action as a checked Server Action, and the roadmap's security gates.
 
 ## Waiting on the owner

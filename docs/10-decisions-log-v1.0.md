@@ -488,6 +488,7 @@ AUTH-004 and D-041 set the code rules; D-041 left the send limits to Phase 9. V1
 - **Wrong number.** Verify phone lets the person correct the number in place; a new code is sent and counts toward the limits.
 - **Countries.** A setting lists the country calling codes we can reach (Nigeria, +234, for now). Other numbers are told up front at sign-up and on Verify phone, and the list grows without code changes.
 - Issuing and checking codes is done only by the server's service role, so a signed-in person can't verify a phone without receiving its code.
+- **Clean-up (approved 22 December 2026).** Phone-code records, which hold network addresses, are deleted 30 days after they are created. The scheduled deletion is built before launch (Phase 14).
 
 ---
 
