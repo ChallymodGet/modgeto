@@ -6,6 +6,7 @@
  * links, selected work, Service order and sharing. Account details live in
  * Settings. Saves are SIMULATED in this browser until Phase 8.
  */
+import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowDown,
@@ -38,7 +39,7 @@ import {
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { TextLink } from "@/components/ui/text-link";
-import { toastSaved } from "@/components/ui/toast";
+import { SAVE_FAILED, toast, toastSaved } from "@/components/ui/toast";
 import { byDisplayOrder } from "@/lib/collections";
 import {
   availabilitySchema,
@@ -55,6 +56,8 @@ import type {
   Service,
 } from "@/types";
 import { isPubliclyVisible } from "@/features/services/model";
+import { useRealData } from "@/features/data/data-mode";
+import { reorderServicesAction } from "@/features/services/service-actions";
 import { setOrder, useMergedServices } from "@/features/services/simulated-services";
 import {
   AvailabilityNoteField,
@@ -347,6 +350,8 @@ export function ProfileManager({
 }) {
   const { creative, saveProfile } = useCreativeProfile(baseCreative, baseMethods);
   const { services, store } = useMergedServices(baseServices, creative.userId);
+  const real = useRealData();
+  const router = useRouter();
   const [previewing, setPreviewing] = useState(false);
   const profileUrl = `${siteUrl}/${creative.username}`;
   const publicServices = services.filter(isPubliclyVisible);
@@ -360,7 +365,13 @@ export function ProfileManager({
     const j = index + delta;
     if (j < 0 || j >= ids.length) return;
     [ids[index], ids[j]] = [ids[j], ids[index]];
-    setOrder(store, ids);
+    if (real) {
+      void reorderServicesAction(ids)
+        .catch(() => ({ ok: false }))
+        .then((r) => (r.ok ? router.refresh() : toast.error(SAVE_FAILED)));
+    } else {
+      setOrder(store, ids);
+    }
     setMoved(`${published[index].name} moved to position ${j + 1} of ${ids.length}.`);
     const id = published[index].id;
     requestAnimationFrame(() => {

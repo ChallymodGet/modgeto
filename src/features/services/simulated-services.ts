@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * SIMULATED Service writes for the fixture phase. Phase 8 replaces this with
- * Server Actions and Supabase; screens keep the same shape of calls.
+ * SIMULATED Service writes for sample-data mode. With Supabase (Phase 8e-2b)
+ * Services are saved by Server Actions (service-actions.ts) and this store
+ * only remembers which Builder sections were opened.
  *
  * - `saved`: the stored version of a Service, overriding the fixture (or a
  *   Service created in this browser, whose id starts with "local-").
@@ -14,6 +15,7 @@
  *   read as "Incomplete" rather than "Needs attention".
  */
 import { useMemo } from "react";
+import { useRealData } from "@/features/data/data-mode";
 import { byDisplayOrder } from "@/lib/collections";
 import { createKeyedLocalStore } from "@/lib/local-store";
 import type { Service } from "@/types";
@@ -51,7 +53,8 @@ export function mergeServices(base: Service[], value: ServiceStore): Service[] {
 
 export function useMergedServices(base: Service[], creativeId: string) {
   const { value, store } = useServiceStore(creativeId);
-  const services = useMemo(() => mergeServices(base, value), [base, value]);
+  const real = useRealData();
+  const services = useMemo(() => (real ? base : mergeServices(base, value)), [real, base, value]);
   return { services, value, store };
 }
 

@@ -509,6 +509,13 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 - **Five parts, following the work.** 8e-2a Creative onboarding, profile and settings; 8e-2b Services and the Service builder (save, publish, live edits, capacity); 8e-2c Requests and Projects (real Submit, every action as a checked Server Action, the payment-method gate); 8e-2d Client home, notifications, Client account and Subscription; 8e-2e Admin (`is_admin()` checked on every page and action). Each part has its own checks, quality review and commit, and is tested with real accounts made in the app.
 - **Subscription before Paystack (Phase 12).** With real accounts the Subscription screen shows the Creative's real plan and capacity; upgrade, downgrade and cancel are turned off with a short note that billing opens soon. Sample-data mode keeps the full simulation.
 
+### D-056 Service working copy (approved 22 December 2026, extends D-042)
+
+- **One private working copy per Service.** The Service Builder autosaves every Service, Draft or live, to one private working copy that only its Creative can read. Clients and visitors never see it.
+- **The Service tables hold only checked Services.** Content goes into the Service tables only when the Creative selects Publish or Publish changes. The server checks the publish rules the Builder shows, then writes the whole Service in one step and removes the working copy. A live Service stays exactly as published until then, and Discard removes the working copy.
+- **Drafts.** A new Draft is created with the name "Untitled Service" and a placeholder link address. Once the Creative types a valid name and link address, the Draft takes them, so lists show the name and the address is held for that Draft. A link address another of their Services already uses is reported at Publish.
+- Writing content, publishing and the other lifecycle actions are done only by the server's service role, with the Creative taken from the verified session. Saving the working copy, creating a Draft and reordering run as the Creative, so row level security applies.
+
 ---
 
 ## 6. Tracked Risks

@@ -2399,6 +2399,10 @@ export type Database = {
           outcome: string;
         }[];
       };
+      apply_service_changes: {
+        Args: { p_rows: Json; p_service: string; p_user: string };
+        Returns: string;
+      };
       ask_client: {
         Args: {
           p_attachments?: string[];
@@ -2459,6 +2463,15 @@ export type Database = {
           p_request: string;
         };
         Returns: string;
+      };
+      create_service_draft: {
+        Args: {
+          p_currency: Database["public"]["Enums"]["currency"];
+          p_display_order: number;
+          p_document: Json;
+          p_id: string;
+        };
+        Returns: undefined;
       };
       declare_payment: {
         Args: {
@@ -2599,6 +2612,10 @@ export type Database = {
           default_currency: Database["public"]["Enums"]["currency"];
         }[];
       };
+      publish_service: {
+        Args: { p_rows: Json; p_service: string; p_user: string };
+        Returns: string;
+      };
       record_payment_adjustment: {
         Args: { p_amount_minor: number; p_creative: string; p_reason: string; p_request: string };
         Returns: string;
@@ -2610,6 +2627,10 @@ export type Database = {
       reply_to_clarification: {
         Args: { p_attachments?: string[]; p_client: string; p_message: string; p_request: string };
         Returns: string;
+      };
+      save_service_working_copy: {
+        Args: { p_document: Json; p_name: string; p_service: string; p_slug: string };
+        Returns: undefined;
       };
       send_proposal: {
         Args: {
@@ -2639,12 +2660,18 @@ export type Database = {
         };
         Returns: boolean;
       };
+      service_write_problem: { Args: { p_constraint: string; p_state: string }; Returns: string };
       set_creative_disciplines: {
         Args: { p_disciplines: Database["public"]["Enums"]["discipline"][] };
         Returns: undefined;
       };
       set_creative_links: { Args: { p_links: Json }; Returns: undefined };
       set_creative_payment_methods: { Args: { p_methods: Json }; Returns: undefined };
+      set_service_lifecycle: {
+        Args: { p_action: string; p_service: string; p_user: string };
+        Returns: string;
+      };
+      set_service_order: { Args: { p_ids: string[] }; Returns: undefined };
       start_project: { Args: { p_creative: string; p_request: string }; Returns: string };
       submit_request: {
         Args: {
@@ -2667,6 +2694,7 @@ export type Database = {
         Returns: string;
       };
       username_problem: { Args: { candidate: string; for_creative?: string }; Returns: string };
+      write_service_content: { Args: { p_rows: Json; p_service: string }; Returns: undefined };
     };
     Enums: {
       account_status: "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED" | "DELETION_PENDING";

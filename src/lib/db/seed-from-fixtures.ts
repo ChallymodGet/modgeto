@@ -12,7 +12,13 @@ import { createHash } from "node:crypto";
 import { byDisplayOrder } from "@/lib/collections";
 import * as data from "@/lib/fixtures";
 import type { Service } from "@/types";
-import { modifierColumns, revisionColumns } from "./codecs";
+import {
+  SERVICE_CHILD_TABLES,
+  type ServiceIds,
+  serviceChildRows,
+  serviceContentRow,
+  type RowValue,
+} from "./service-rows";
 
 /** A fixed, valid UUID (version 5 layout) for a fixture key. */
 export function fixtureUuid(key: string): string {
@@ -24,7 +30,7 @@ export function fixtureUuid(key: string): string {
 /** Keys for ids that are only unique inside one Service. */
 export const serviceKey = (serviceId: string, ...ids: string[]) => [serviceId, ...ids].join("/");
 
-type Value = string | number | bigint | boolean | null | undefined;
+type Value = RowValue;
 
 function lit(v: Value): string {
   if (v === null || v === undefined) return "null";
@@ -43,31 +49,22 @@ function insert(table: string, rows: Record<string, Value>[], schema = "public")
 }
 
 function serviceSql(s: Service): string {
-  const k = (...ids: string[]) => fixtureUuid(serviceKey(s.id, ...ids));
   const sid = fixtureUuid(s.id);
-  const out: string[] = [];
-
-  out.push(
+  const ids: ServiceIds = {
+    service: sid,
+    creative: fixtureUuid(s.creativeId),
+    child: (...keys) => fixtureUuid(serviceKey(s.id, ...keys)),
+    category: (c) => fixtureUuid(c),
+    paymentMethod: (m) => fixtureUuid(m),
+  };
+  const out: string[] = [
     insert("services", [
       {
         id: sid,
-        creative_id: fixtureUuid(s.creativeId),
-        category_id: s.categoryId === null ? null : fixtureUuid(s.categoryId),
-        name: s.name,
-        slug: s.slug,
-        short_description: s.shortDescription,
-        detailed_description: s.detailedDescription,
-        currency: s.currency,
-        pricing_mode: s.pricingMode,
-        base_amount_minor: s.baseAmountMinor,
-        ...revisionColumns(s.revisions.policy),
-        additional_revision_amount_minor: s.revisions.additionalRevisionAmountMinor,
-        commitment_mode: s.commitment.mode,
-        commitment_bps: s.commitment.mode === "CUSTOM" ? s.commitment.bps : null,
-        terms_content: s.terms.content,
+        creative_id: ids.creative,
+        ...serviceContentRow(s, ids),
         terms_version: s.terms.version,
         terms_updated_at: s.terms.updatedAt,
-        brief_intro: s.brief.intro ?? null,
         lifecycle: s.lifecycle,
         moderation: s.moderation,
         display_order: s.displayOrder,
@@ -76,239 +73,9 @@ function serviceSql(s: Service): string {
         published_at: s.publishedAt,
       },
     ]),
-  );
-
-  out.push(
-    insert(
-      "service_packages",
-      s.packages.map((p) => ({
-        id: k(p.id),
-        service_id: sid,
-        name: p.name,
-        description: p.description,
-        amount_minor: p.amountMinor,
-        recommended: p.recommended,
-        turnaround_value: p.turnaround.value,
-        turnaround_unit: p.turnaround.unit,
-        ...revisionColumns(p.revisions),
-        limits_addons: p.eligibleAddOnIds !== undefined,
-        display_order: p.displayOrder,
-      })),
-    ),
-  );
-  out.push(
-    insert(
-      "service_addons",
-      s.addOns.map((a) => ({
-        id: k(a.id),
-        service_id: sid,
-        name: a.name,
-        description: a.description,
-        amount_minor: a.amountMinor,
-        allows_quantity: a.allowsQuantity,
-        minimum_quantity: a.minimumQuantity,
-        maximum_quantity: a.maximumQuantity,
-        active: a.active,
-        display_order: a.displayOrder,
-      })),
-    ),
-  );
-  out.push(
-    insert(
-      "service_package_addons",
-      s.packages.flatMap((p) =>
-        (p.eligibleAddOnIds ?? []).map((a) => ({
-          service_id: sid,
-          package_id: k(p.id),
-          addon_id: k(a),
-        })),
-      ),
-    ),
-  );
-  out.push(
-    insert(
-      "service_deliverables",
-      s.deliverables.map((d) => ({
-        id: k(d.id),
-        service_id: sid,
-        package_id: d.packageId === null ? null : k(d.packageId),
-        name: d.name,
-        description: d.description,
-        display_order: d.displayOrder,
-      })),
-    ),
-  );
-  out.push(
-    insert(
-      "service_option_groups",
-      s.optionGroups.map((g, i) => ({
-        id: k(g.id),
-        service_id: sid,
-        label: g.label,
-        selection_mode: g.selectionMode,
-        required: g.required,
-        display_order: i,
-      })),
-    ),
-  );
-  out.push(
-    insert(
-      "service_options",
-      s.optionGroups.flatMap((g) =>
-        g.options.map((o, i) => ({
-          id: k(o.id),
-          service_id: sid,
-          option_group_id: k(g.id),
-          label: o.label,
-          price_modifier_minor: o.priceModifierMinor,
-          display_order: i,
-        })),
-      ),
-    ),
-  );
-  out.push(
-    insert(
-      "service_quantity_rules",
-      s.quantityRules.map((q, i) => ({
-        id: k(q.id),
-        service_id: sid,
-        unit_name: q.unitName,
-        unit_amount_minor: q.unitAmountMinor,
-        minimum: q.minimum,
-        maximum: q.maximum,
-        default_quantity: q.defaultQuantity,
-        display_order: i,
-      })),
-    ),
-  );
-  out.push(
-    insert(
-      "service_dependencies",
-      s.dependencies.map((d) => ({
-        service_id: sid,
-        prerequisite_type: d.prerequisite.type,
-        prerequisite_id: k(d.prerequisite.id),
-        dependent_type: d.dependent.type,
-        dependent_id: k(d.dependent.id),
-      })),
-    ),
-  );
-  out.push(
-    insert(
-      "service_delivery_options",
-      s.deliveryOptions.map((d, i) => ({
-        id: k(d.id),
-        service_id: sid,
-        label: d.label,
-        is_standard: d.isStandard,
-        ...modifierColumns(d.modifier),
-        turnaround_value: d.turnaround.value,
-        turnaround_unit: d.turnaround.unit,
-        display_order: i,
-      })),
-    ),
-  );
-  out.push(
-    insert(
-      "service_charges",
-      s.charges.map((c, i) => ({
-        id: k(c.id),
-        service_id: sid,
-        label: c.label,
-        ...modifierColumns(c.modifier),
-        display_order: i,
-      })),
-    ),
-  );
-  out.push(
-    insert(
-      "service_payment_methods",
-      s.paymentMethodIds.map((m) => ({
-        service_id: sid,
-        creative_id: fixtureUuid(s.creativeId),
-        payment_method_id: fixtureUuid(m),
-      })),
-    ),
-  );
-  out.push(
-    insert(
-      "service_work_samples",
-      s.workSamples.map((w) => ({
-        id: k(w.id),
-        service_id: sid,
-        title: w.title,
-        description: w.description,
-        external_url: w.externalUrl,
-        display_order: w.displayOrder,
-      })),
-    ),
-  );
-
-  // Brief: sections, then questions (conditions point at earlier questions), then choices.
-  out.push(
-    insert(
-      "brief_sections",
-      s.brief.sections.map((sec, i) => ({
-        id: k(sec.id),
-        service_id: sid,
-        title: sec.title,
-        intro: sec.intro ?? null,
-        display_order: i,
-      })),
-    ),
-  );
-  out.push(
-    insert(
-      "brief_questions",
-      s.brief.sections.flatMap((sec) =>
-        sec.questions.map((q, i) => ({
-          id: k(q.id),
-          service_id: sid,
-          section_id: k(sec.id),
-          type: q.type,
-          label: q.label,
-          description: q.description ?? null,
-          guidance: q.guidance ?? null,
-          required: q.required,
-          allow_multiple: q.allowMultiple ?? false,
-          condition_source_question_id: q.condition ? k(q.condition.sourceQuestionId) : null,
-          condition_equals: q.condition
-            ? k(q.condition.sourceQuestionId, q.condition.equals)
-            : null,
-          display_order: i,
-        })),
-      ),
-    ),
-  );
-  const questions = s.brief.sections.flatMap((sec) => sec.questions);
-  out.push(
-    insert(
-      "brief_question_choices",
-      questions.flatMap((q) =>
-        (q.choices ?? []).map((c, i) => ({
-          id: k(q.id, c.id),
-          service_id: sid,
-          question_id: k(q.id),
-          label: c.label,
-          display_order: i,
-        })),
-      ),
-    ),
-  );
-  out.push(
-    insert(
-      "brief_visual_examples",
-      questions.flatMap((q) =>
-        (q.visualExamples ?? []).map((v, i) => ({
-          id: k(q.id, v.id),
-          service_id: sid,
-          question_id: k(q.id),
-          label: v.label,
-          display_order: i,
-        })),
-      ),
-    ),
-  );
+  ];
+  const children = serviceChildRows(s, ids);
+  for (const table of SERVICE_CHILD_TABLES) out.push(insert(table, children[table]));
   return out.filter(Boolean).join("");
 }
 

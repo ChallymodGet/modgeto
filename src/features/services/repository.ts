@@ -10,5 +10,14 @@ export interface ServiceRepository {
   listPublicByCreative(creativeId: string): Promise<Service[]>;
   getBySlug(creativeId: string, slug: string): Promise<Service | null>;
   getById(serviceId: string): Promise<Service | null>;
+  /**
+   * A Service the Creative is editing: the version in the tables and the
+   * Builder's private working copy, if any (D-042, D-056). Null unless it is
+   * theirs.
+   */
+  getForBuilder(
+    creativeId: string,
+    serviceId: string,
+  ): Promise<{ live: Service; workingCopy: Service | null } | null>;
   listCategories(): Promise<ServiceCategory[]>;
 }

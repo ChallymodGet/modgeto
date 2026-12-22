@@ -31,6 +31,7 @@ import type {
   Subscription,
 } from "@/types";
 import { useCreativeProfile } from "@/features/creative-profile/simulated-profile";
+import { useRealData } from "@/features/data/data-mode";
 import { useSubscription } from "@/features/subscriptions/simulated-subscription";
 import {
   AddOnsOptionsSection,
@@ -61,6 +62,14 @@ import {
   saveService,
   useServiceStore,
 } from "./simulated-services";
+import {
+  type ServiceActionResult,
+  discardChangesAction,
+  publishChangesAction,
+  publishServiceAction,
+  saveWorkingCopyAction,
+  setServiceLifecycleAction,
+} from "./service-actions";
 
 type SaveState = "idle" | "saving" | "saved" | "failed";
 
@@ -83,6 +92,8 @@ type Props = {
   serviceId: string;
   /** The repository version, or null for a Service created in this browser. */
   base: Service | null;
+  /** With Supabase: the private working copy the Builder last saved (D-042, D-056). */
+  workingCopy?: Service | null;
   /** All of the Creative's Services from the repository, for capacity and slugs. */
   creativeServices: Service[];
   creative: CreativeProfile;
@@ -100,9 +111,10 @@ export function ServiceBuilder(baseProps: Props) {
   const subscription = useSubscription(baseProps.subscription, baseProps.creative.userId);
   const props = { ...baseProps, creative, paymentMethods, subscription };
   const { value, store } = useServiceStore(props.creative.userId);
+  const real = useRealData();
   // The store only exists in the browser: wait for it before reading the draft.
   const mounted = useMounted();
-  const live = value.saved?.[props.serviceId] ?? props.base;
+  const live = real ? props.base : (value.saved?.[props.serviceId] ?? props.base);
 
   if (!mounted) return <BuilderSkeleton />;
   if (!live) {
@@ -115,16 +127,18 @@ export function ServiceBuilder(baseProps: Props) {
       />
     );
   }
-  const pending = value.pending?.[props.serviceId] ?? null;
+  const pending = real ? (props.workingCopy ?? null) : (value.pending?.[props.serviceId] ?? null);
   return (
     <BuilderEditor
-      key={props.serviceId}
+      // A status change (publish, unpublish, restore) starts again from the server's copy.
+      key={`${props.serviceId}:${live.lifecycle}`}
       {...props}
       live={live}
       initial={pending ?? live}
       store={store}
+      real={real}
       visited={value.visited?.[props.serviceId] ?? []}
-      allServices={mergeServices(props.creativeServices, value)}
+      allServices={real ? props.creativeServices : mergeServices(props.creativeServices, value)}
     />
   );
 }
@@ -152,12 +166,14 @@ function BuilderEditor({
   live,
   initial,
   store,
+  real,
   visited,
   allServices,
 }: Props & {
   live: Service;
   initial: Service;
   store: ReturnType<typeof useServiceStore>["store"];
+  real: boolean;
   visited: string[];
   allServices: Service[];
 }) {
@@ -175,13 +191,27 @@ function BuilderEditor({
   // ---- Autosave (SRV-002) -------------------------------------------------
   const persist = useCallback(
     (service: Service) => {
+      if (real) {
+        // A live Service with nothing changed has no working copy (D-042).
+        const save =
+          isLive && !hasChanges(service, live)
+            ? discardChangesAction(service.id)
+            : saveWorkingCopyAction(service.id, service);
+        void save
+          .catch(() => ({ ok: false }))
+          .then((r) => {
+            // A newer edit is waiting to save: its result decides the status.
+            if (!timer.current) setSaveState(r.ok ? "saved" : "failed");
+          });
+        return true;
+      }
       const ok = isLive
         ? savePending(store, hasChanges(service, live) ? service : null, service.id)
         : saveService(store, { ...service, updatedAt: new Date().toISOString() });
       setSaveState(ok ? "saved" : "failed");
       return ok;
     },
-    [isLive, live, store],
+    [real, isLive, live, store],
   );
 
   const update = useCallback(
@@ -286,7 +316,65 @@ function BuilderEditor({
   const now = () => new Date().toISOString();
   const publicHref = `/${creative.username}/${draft.slug}`;
 
-  const actions = {
+  // With Supabase each action runs on the server, then the page reloads the Service.
+  const running = useRef(false);
+  const run = async (
+    fn: () => Promise<ServiceActionResult>,
+    message: string,
+    action?: { label: string; href: string },
+  ) => {
+    if (running.current) return;
+    running.current = true;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    setSaveState("saving");
+    const result = await fn().catch(() => ({ ok: false as const, message: SAVE_FAILED }));
+    running.current = false;
+    if (!result.ok) {
+      setSaveState("idle");
+      toast.error(result.message);
+      return;
+    }
+    setSaveState("saved");
+    toast.success(
+      message,
+      action
+        ? { action: { label: action.label, onClick: () => router.push(action.href) } }
+        : undefined,
+    );
+    router.refresh();
+  };
+
+  const realActions = {
+    publish: () =>
+      run(
+        () => publishServiceAction(serviceId, latest.current),
+        `${draft.name} is published. Clients can send Requests now.`,
+        { label: "View", href: publicHref },
+      ),
+    publishChanges: () =>
+      run(
+        () => publishChangesAction(serviceId, latest.current),
+        "Your changes are live. Requests already submitted keep their original details.",
+      ),
+    discardChanges: () => {
+      setDraft(live);
+      latest.current = live;
+      void run(() => discardChangesAction(serviceId), "Changes discarded");
+    },
+    unpublish: () =>
+      run(
+        () => setServiceLifecycleAction(serviceId, "UNPUBLISH"),
+        `${draft.name} is a Draft again. Your published slot is free.`,
+      ),
+    restore: () =>
+      run(
+        () => setServiceLifecycleAction(serviceId, "RESTORE_TO_DRAFT"),
+        `${draft.name} is a Draft again.`,
+      ),
+  };
+
+  const simulatedActions = {
     publish: () =>
       commit(
         { ...draft, lifecycle: "PUBLISHED", publishedAt: now(), updatedAt: now() },
@@ -325,6 +413,7 @@ function BuilderEditor({
     restore: () =>
       commit({ ...draft, lifecycle: "DRAFT", updatedAt: now() }, `${draft.name} is a Draft again.`),
   };
+  const actions = real ? realActions : simulatedActions;
 
   // ---- Render -------------------------------------------------------------
   const Section = section === "preview-publish" ? null : SECTION_COMPONENTS[section];

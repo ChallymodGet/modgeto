@@ -9,6 +9,7 @@
  * Project payments.
  */
 import { useMemo } from "react";
+import { useRealData } from "@/features/data/data-mode";
 import { createKeyedLocalStore } from "@/lib/local-store";
 import type { Subscription, SubscriptionBillingEvent } from "@/types";
 import type { ChangePlan } from "./plan";
@@ -32,12 +33,16 @@ export function useSubscriptionState(base: Subscription | null, creativeId: stri
   return { subscription, value, store };
 }
 
-/** The subscription with this browser's confirmed changes applied. */
+/**
+ * The subscription with this browser's confirmed changes applied. With
+ * Supabase it is the real plan, which is what publishing is checked against.
+ */
 export function useSubscription(
   base: Subscription | null,
   creativeId: string,
 ): Subscription | null {
-  return useSubscriptionState(base, creativeId).subscription;
+  const simulated = useSubscriptionState(base, creativeId).subscription;
+  return useRealData() ? base : simulated;
 }
 
 export function useBillingEvents(base: SubscriptionBillingEvent[], creativeId: string) {

@@ -48,7 +48,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { ReorderControls } from "@/components/ui/reorder-controls";
 import { SearchInput } from "@/components/ui/search-input";
 import { TextLink } from "@/components/ui/text-link";
-import { toast, toastSaved } from "@/components/ui/toast";
+import { SAVE_FAILED, toast, toastSaved } from "@/components/ui/toast";
 import { moveItem } from "@/lib/collections";
 import { type ServiceLifecycle, effectiveCapacity, usedCapacity } from "@/lib/domain";
 import { formatRelative } from "@/lib/format";
@@ -57,6 +57,15 @@ import type { Service, Subscription } from "@/types";
 import { useSubscription } from "@/features/subscriptions/simulated-subscription";
 import { duplicateService, newLocalId } from "./builder-model";
 import { isPubliclyVisible } from "./model";
+import { useRouter } from "next/navigation";
+import { useRealData } from "@/features/data/data-mode";
+import {
+  type ServiceActionResult,
+  type ServiceLifecycleAction,
+  duplicateServiceAction,
+  reorderServicesAction,
+  setServiceLifecycleAction,
+} from "./service-actions";
 import { saveService, setOrder, useMergedServices } from "./simulated-services";
 
 type Filter = "ALL" | ServiceLifecycle | "DISABLED";
@@ -101,11 +110,32 @@ export function ServicesScreen({
   const [archiving, setArchiving] = useState<Service | null>(null);
   const nowDate = useMemo(() => new Date(now), [now]);
 
-  const setLifecycle = (s: Service, lifecycle: ServiceLifecycle, message: string) =>
+  const real = useRealData();
+  const router = useRouter();
+  /** With Supabase: runs on the server, then reloads the list. */
+  const onServer = (result: Promise<ServiceActionResult>) =>
+    result
+      .catch(() => ({ ok: false as const, message: SAVE_FAILED }))
+      .then((r) => {
+        if (r.ok) router.refresh();
+        else toast.error(r.message);
+        return r.ok;
+      });
+
+  const setLifecycle = (s: Service, lifecycle: ServiceLifecycle, message: string) => {
+    if (real) {
+      const action = lifecycleAction(s.lifecycle, lifecycle);
+      if (!action) return;
+      void onServer(setServiceLifecycleAction(s.id, action)).then(
+        (ok) => ok && toast.success(message),
+      );
+      return;
+    }
     toastSaved(
       saveService(store, { ...s, lifecycle, updatedAt: new Date().toISOString() }),
       message,
     );
+  };
 
   const limit = subscription
     ? effectiveCapacity(subscription.status, subscription.publishedServiceLimit)
@@ -132,10 +162,9 @@ export function ServicesScreen({
   const move = (i: number, delta: -1 | 1) => {
     const j = i + delta;
     if (j < 0 || j >= published.length) return;
-    setOrder(
-      store,
-      moveItem(published, i, delta).map((s) => s.id),
-    );
+    const order = moveItem(published, i, delta).map((s) => s.id);
+    if (real) void onServer(reorderServicesAction(order));
+    else setOrder(store, order);
     setMoved(`${published[i].name} moved to position ${j + 1} of ${published.length}.`);
   };
 
@@ -183,6 +212,16 @@ export function ServicesScreen({
             )}
             <DropdownMenuItem
               onClick={() => {
+                if (real) {
+                  void onServer(duplicateServiceAction(s.id)).then(
+                    (ok) =>
+                      ok &&
+                      toast.success("Duplicated as a Draft", {
+                        description: "Clients, Requests and Projects aren't copied.",
+                      }),
+                  );
+                  return;
+                }
                 const copy = duplicateService(s, {
                   id: newLocalId(),
                   now: new Date().toISOString(),
@@ -428,4 +467,17 @@ export function ServicesScreen({
       </Dialog>
     </PageContainer>
   );
+}
+
+/** The server action for a status change chosen on this screen. */
+function lifecycleAction(
+  from: ServiceLifecycle,
+  to: ServiceLifecycle,
+): ServiceLifecycleAction | null {
+  if (to === "ARCHIVED") return "ARCHIVE";
+  if (from === "ARCHIVED" && to === "DRAFT") return "RESTORE_TO_DRAFT";
+  if (from === "PUBLISHED" && to === "UNAVAILABLE") return "MAKE_UNAVAILABLE";
+  if (from === "UNAVAILABLE" && to === "PUBLISHED") return "RESTORE_AVAILABILITY";
+  if (to === "DRAFT") return "UNPUBLISH";
+  return null;
 }

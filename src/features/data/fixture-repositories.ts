@@ -65,6 +65,10 @@ export const fixtureRepositories: Repositories = {
     async getById(serviceId) {
       return copy(data.services.find((s) => s.id === serviceId) ?? null);
     },
+    async getForBuilder(creativeId, serviceId) {
+      const live = data.services.find((s) => s.id === serviceId && s.creativeId === creativeId);
+      return live ? { live: copy(live), workingCopy: null } : null;
+    },
     async listCategories() {
       return copy(data.categories.filter((c) => c.active).sort(byDisplayOrder));
     },

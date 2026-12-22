@@ -12,20 +12,21 @@ export const metadata: Metadata = { title: "Service Builder" };
 
 async function Builder({ serviceId }: { serviceId: string }) {
   const creative = (await getCreativeViewer()).creative;
-  const [base, creativeServices, categories, paymentMethods, subscription] = await Promise.all([
-    isLocalId(serviceId) ? null : repositories.services.getById(serviceId),
+  const [found, creativeServices, categories, paymentMethods, subscription] = await Promise.all([
+    isLocalId(serviceId) ? null : repositories.services.getForBuilder(creative.userId, serviceId),
     repositories.services.listByCreative(creative.userId),
     repositories.services.listCategories(),
     repositories.creatives.listPaymentMethods(creative.userId),
     repositories.subscriptions.getForCreative(creative.userId),
   ]);
   // Only the owning Creative can open a Service in the Builder (SRV-001).
-  if (!isLocalId(serviceId) && (!base || base.creativeId !== creative.userId)) notFound();
+  if (!isLocalId(serviceId) && !found) notFound();
 
   return (
     <ServiceBuilder
       serviceId={serviceId}
-      base={base}
+      base={found?.live ?? null}
+      workingCopy={found?.workingCopy ?? null}
       creativeServices={creativeServices}
       creative={creative}
       categories={categories}

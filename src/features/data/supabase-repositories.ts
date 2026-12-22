@@ -11,8 +11,9 @@ import { decodeModifier, decodeRevisionPolicy } from "@/lib/db/codecs";
 import type { BriefQuestion, BriefSection } from "@/lib/domain";
 import { type PublicClient, publicClient } from "@/lib/supabase/public-client";
 import { serverClient } from "@/lib/supabase/server-client";
-import type { CreativeProfile, Service } from "@/types";
+import type { CreativeProfile, Service, Subscription } from "@/types";
 import type { Database } from "@/types/database";
+import { decodeServiceDoc } from "@/features/services/service-doc";
 import { fixtureRepositories as fixtures } from "./fixture-repositories";
 import type { Repositories } from "./index";
 
@@ -327,6 +328,59 @@ async function loadServices(db: PublicClient, rows: Row<"services">[]): Promise<
 // Repositories
 // ---------------------------------------------------------------------------
 
+/** Working copies (D-042, D-056) by Service id, read as their owner. */
+async function workingCopies(db: PublicClient, ids: string[]) {
+  const copies = new Map<string, { service: Service; updatedAt: string }>();
+  if (ids.length === 0) return copies;
+  const rows = must(
+    await db
+      .from("service_pending_changes")
+      .select("service_id, document, updated_at")
+      .in("service_id", ids),
+  );
+  for (const r of rows) {
+    copies.set(r.service_id, {
+      service: decodeServiceDoc(r.document),
+      updatedAt: iso(r.updated_at),
+    });
+  }
+  return copies;
+}
+
+/** A working copy with the facts only the tables decide: owner, status, order, dates. */
+function asStored(copy: Service, stored: Service, updatedAt: string): Service {
+  return {
+    ...copy,
+    id: stored.id,
+    creativeId: stored.creativeId,
+    lifecycle: stored.lifecycle,
+    moderation: stored.moderation,
+    displayOrder: stored.displayOrder,
+    createdAt: stored.createdAt,
+    publishedAt: stored.publishedAt,
+    updatedAt,
+  };
+}
+
+function toSubscription(r: Row<"creative_subscriptions">): Subscription {
+  return {
+    id: r.id,
+    creativeId: r.creative_id,
+    market: r.market,
+    status: r.status,
+    publishedServiceLimit: r.published_service_limit,
+    scheduledServiceLimit: r.scheduled_service_limit,
+    pastDueSince: r.past_due_since === null ? null : iso(r.past_due_since),
+    currentPeriodStart: r.current_period_start === null ? null : iso(r.current_period_start),
+    currentPeriodEnd: r.current_period_end === null ? null : iso(r.current_period_end),
+    cancelAtPeriodEnd: r.cancel_at_period_end,
+    paystackCustomerCode: r.paystack_customer_code,
+    paystackSubscriptionCode: r.paystack_subscription_code,
+    createdAt: iso(r.created_at),
+    updatedAt: iso(r.updated_at),
+  };
+}
+
 export function createSupabaseRepositories(): Repositories {
   const db = publicClient;
   return {
@@ -399,11 +453,92 @@ export function createSupabaseRepositories(): Repositories {
         );
         return row ? ((await loadServices(db(), [row]))[0] ?? null) : null;
       },
+      async listByCreative(creativeId) {
+        if (!UUID.test(creativeId)) return fixtures.services.listByCreative(creativeId);
+        // The Creative's own Services, Drafts included: row level security
+        // returns them only to their owner.
+        const own = await serverClient();
+        const rows = must(
+          await own
+            .from("services")
+            .select("*")
+            .eq("creative_id", creativeId)
+            .order("display_order")
+            .order("created_at"),
+        );
+        const [services, copies] = await Promise.all([
+          loadServices(own, rows),
+          workingCopies(
+            own,
+            rows.filter((r) => r.lifecycle === "DRAFT").map((r) => r.id),
+          ),
+        ]);
+        // A Draft is shown as its working copy, which holds what the Creative typed.
+        return services.map((s) => {
+          const doc = copies.get(s.id);
+          return doc ? asStored(doc.service, s, doc.updatedAt) : s;
+        });
+      },
+      async getForBuilder(creativeId, serviceId) {
+        if (!UUID.test(serviceId)) return fixtures.services.getForBuilder(creativeId, serviceId);
+        const own = await serverClient();
+        const row = must(
+          await own
+            .from("services")
+            .select("*")
+            .eq("id", serviceId)
+            .eq("creative_id", creativeId)
+            .maybeSingle(),
+        );
+        if (!row) return null;
+        const [[live], copies] = await Promise.all([
+          loadServices(own, [row]),
+          workingCopies(own, [serviceId]),
+        ]);
+        const doc = copies.get(serviceId);
+        return {
+          live: live!,
+          workingCopy: doc ? asStored(doc.service, live!, doc.updatedAt) : null,
+        };
+      },
+      async listCategories() {
+        const rows = must(
+          await db()
+            .from("service_categories")
+            .select("id, name, display_order, active")
+            .eq("active", true)
+            .order("display_order"),
+        );
+        return rows.map((c) => ({
+          id: c.id,
+          name: c.name,
+          displayOrder: c.display_order,
+          active: c.active,
+        }));
+      },
       async getById(serviceId) {
         // Requests made in this browser can still point at fixture Services (8e-2).
         if (!UUID.test(serviceId)) return fixtures.services.getById(serviceId);
         const row = must(await db().from("services").select("*").eq("id", serviceId).maybeSingle());
         return row ? ((await loadServices(db(), [row]))[0] ?? null) : null;
+      },
+    },
+
+    subscriptions: {
+      ...fixtures.subscriptions,
+      async getForCreative(creativeId) {
+        if (!UUID.test(creativeId)) return fixtures.subscriptions.getForCreative(creativeId);
+        // Platform billing record, readable only by its Creative (8d-1).
+        const row = must(
+          await (
+            await serverClient()
+          )
+            .from("creative_subscriptions")
+            .select("*")
+            .eq("creative_id", creativeId)
+            .maybeSingle(),
+        );
+        return row ? toSubscription(row) : null;
       },
     },
   };
