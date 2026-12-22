@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { signOutAction } from "@/features/auth/actions";
 import { cn } from "@/lib/utils";
 import { CLIENT_HOME, CREATIVE_HOME } from "./nav-items";
 
@@ -89,11 +90,10 @@ export function AccountMenu({ name, email, avatarUrl, workspace, hasCreative }: 
             {workspace === "client" ? "Account" : "Settings"}
           </MenuLink>
         )}
-        {/* Becomes a sign-out Server Action with Supabase Auth (Phase 9). */}
-        <MenuLink href="/auth/sign-in">
+        <DropdownMenuItem onClick={() => void signOutAction()}>
           <LogOut aria-hidden="true" />
           Sign out
-        </MenuLink>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -1,0 +1,172 @@
+"use server";
+
+/**
+ * Real sign-in (Phase 9a), used when DATA_SOURCE=supabase. Supabase Auth with
+ * email and password only (AUTH-001); every input is checked again here with
+ * the same schemas the forms use. Messages follow docs/09 and never reveal
+ * whether an email has an account (D-041).
+ */
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import {
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  signInSchema,
+  signUpSchema,
+} from "@/lib/schemas";
+import { SITE_URL } from "@/lib/site";
+import { realAuthEnabled } from "@/lib/supabase/env";
+import { serverClient } from "@/lib/supabase/server-client";
+import { safeNext } from "./policy";
+
+export type AuthActionResult =
+  { ok: true } | { ok: false; message: string; code?: "EMAIL_NOT_CONFIRMED" | "LINK_EXPIRED" };
+
+const INVALID = "Check the highlighted details and try again.";
+const UNAVAILABLE = "We couldn't reach Modgeto just now. Try again in a moment.";
+const RATE_LIMITED = "Too many tries. Wait a few minutes, then try again.";
+
+function notEnabled(): AuthActionResult {
+  return { ok: false, message: UNAVAILABLE };
+}
+
+/** Where emailed links point. Production uses SITE_URL; local runs use the page's own address. */
+async function appOrigin(): Promise<string> {
+  if (process.env.NODE_ENV === "production" && process.env.SITE_URL) return SITE_URL;
+  return (await headers()).get("origin") ?? SITE_URL;
+}
+
+/** The link in the email returns here first (`/auth/confirm`), then to `next`. */
+async function confirmUrl(next: string | null | undefined): Promise<string> {
+  const safe = safeNext(next, "");
+  const query = safe ? `?next=${encodeURIComponent(safe)}` : "?next=%2Fapp";
+  return `${await appOrigin()}/auth/confirm${query}`;
+}
+
+function isRateLimited(code: string | undefined): boolean {
+  return code === "over_request_rate_limit" || code === "over_email_send_rate_limit";
+}
+
+export async function signUpAction(input: unknown, next: string | null): Promise<AuthActionResult> {
+  if (!realAuthEnabled()) return notEnabled();
+  const parsed = signUpSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: INVALID };
+  const { fullName, email, phone, password } = parsed.data;
+
+  const supabase = await serverClient();
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: await confirmUrl(next),
+      // The phone is confirmed by code before it is saved to the profile (Phase 9b).
+      data: { full_name: fullName, pending_phone: phone },
+    },
+  });
+  if (error) {
+    if (isRateLimited(error.code)) return { ok: false, message: RATE_LIMITED };
+    if (error.code === "weak_password") {
+      return { ok: false, message: "Choose a stronger password. Avoid common words and patterns." };
+    }
+    // An existing email gets the same answer as a new one (no account discovery).
+    if (error.code !== "user_already_exists" && error.code !== "email_exists") {
+      return { ok: false, message: UNAVAILABLE };
+    }
+  }
+  return { ok: true };
+}
+
+export async function signInAction(input: unknown): Promise<AuthActionResult> {
+  if (!realAuthEnabled()) return notEnabled();
+  const parsed = signInSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: INVALID };
+
+  const supabase = await serverClient();
+  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (!error) return { ok: true };
+  if (error.code === "email_not_confirmed") {
+    return {
+      ok: false,
+      code: "EMAIL_NOT_CONFIRMED",
+      message: "Confirm your email first. Open the link we sent you, or send a new one.",
+    };
+  }
+  if (isRateLimited(error.code)) return { ok: false, message: RATE_LIMITED };
+  if (error.code === "invalid_credentials") {
+    return {
+      ok: false,
+      message: "That email and password don't match. Try again or reset your password.",
+    };
+  }
+  return { ok: false, message: UNAVAILABLE };
+}
+
+export async function resendVerificationAction(
+  email: string,
+  next: string | null,
+): Promise<AuthActionResult> {
+  if (!realAuthEnabled()) return notEnabled();
+  const parsed = forgotPasswordSchema.safeParse({ email });
+  // Same reply either way, so this can't be used to discover accounts.
+  if (!parsed.success) return { ok: true };
+  const supabase = await serverClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: parsed.data.email,
+    options: { emailRedirectTo: await confirmUrl(next) },
+  });
+  if (error && isRateLimited(error.code)) return { ok: false, message: RATE_LIMITED };
+  return { ok: true };
+}
+
+/** AUTH-007: always the same reply, whether or not the email has an account. */
+export async function requestPasswordResetAction(
+  input: unknown,
+  next: string | null,
+): Promise<AuthActionResult> {
+  if (!realAuthEnabled()) return notEnabled();
+  const parsed = forgotPasswordSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: INVALID };
+  const supabase = await serverClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: await confirmUrl(next),
+  });
+  if (error && isRateLimited(error.code)) return { ok: false, message: RATE_LIMITED };
+  return { ok: true };
+}
+
+/**
+ * Saves a new password for the person who opened a reset link, then signs
+ * them out everywhere so they sign in again with it.
+ */
+export async function resetPasswordAction(input: unknown): Promise<AuthActionResult> {
+  if (!realAuthEnabled()) return notEnabled();
+  const parsed = resetPasswordSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: INVALID };
+  const supabase = await serverClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) {
+    return { ok: false, code: "LINK_EXPIRED", message: "That link has expired." };
+  }
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    if (error.code === "same_password") {
+      return { ok: false, message: "Choose a password you haven't used for this account." };
+    }
+    if (error.code === "weak_password") {
+      return { ok: false, message: "Choose a stronger password. Avoid common words and patterns." };
+    }
+    return { ok: false, message: UNAVAILABLE };
+  }
+  await supabase.auth.signOut({ scope: "global" });
+  return { ok: true };
+}
+
+/** Signs out on this device. Sample-data mode has no session, so it only navigates. */
+export async function signOutAction(): Promise<never> {
+  if (realAuthEnabled()) {
+    const supabase = await serverClient();
+    await supabase.auth.signOut({ scope: "local" });
+  }
+  redirect("/auth/sign-in");
+}

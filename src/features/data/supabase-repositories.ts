@@ -35,14 +35,25 @@ function must<T>(result: { data: T | null; error: { message: string } | null }):
 // Creatives
 // ---------------------------------------------------------------------------
 
-async function loadCreative(
+/**
+ * A Creative profile with its disciplines, links and commercial defaults.
+ * `own` reads the defaults directly (the Creative's own session); otherwise
+ * through the public function, which only answers for active Creatives.
+ */
+export async function loadCreative(
   db: PublicClient,
   row: Row<"creative_profiles">,
+  { own = false }: { own?: boolean } = {},
 ): Promise<CreativeProfile> {
   const [disciplines, links, defaults] = await Promise.all([
     db.from("creative_disciplines").select("*").eq("creative_id", row.user_id),
     db.from("creative_links").select("*").eq("creative_id", row.user_id),
-    db.rpc("public_commercial_defaults", { creative: row.user_id }),
+    own
+      ? db
+          .from("creative_commercial_defaults")
+          .select("default_currency, default_commitment_bps")
+          .eq("creative_id", row.user_id)
+      : db.rpc("public_commercial_defaults", { creative: row.user_id }),
   ]);
   const d = must(defaults)[0];
   return {

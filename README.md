@@ -13,7 +13,7 @@ A link-first platform for independent Creatives: package Services, share one lin
 
 Rules that matter most: don't invent features; don't change product rules to simplify code; record new rulings in the decisions log; money is integer minor units; Client Project payments never touch Paystack; ask the owner before consequential changes (schema, auth, dependencies, accepted risks).
 
-## Where the build is (16 Dec 2026)
+## Where the build is (21 Dec 2026)
 
 - **Done and committed:** Phases 0–7 (UI on typed fixtures, domain logic with tests) and Phase 8a–8d-2 (Supabase schema, RLS, server-only transactional functions, pgTAP tests).
 - **Done and committed (`be808d6`):** Phase 8e-1 (see the ROADMAP row), plus a code cleanup:
@@ -22,12 +22,13 @@ Rules that matter most: don't invent features; don't change product rules to sim
   - `src/features/data/supabase-repositories.ts`: with `DATA_SOURCE=supabase`, the public profile and Service pages read from Supabase; everything else stays on fixtures.
   - `supabase/seed.sql` generated from the fixtures (`src/lib/db/seed-from-fixtures.ts`); pgTAP files start from an empty database.
   - Cleanup removed unused code (`ScreenPlaceholder`, `signOut`, `otpSchema`, unused types, `ui/separator.tsx`) and the not-yet-used `@supabase/ssr`.
-- **Next:** Phase 9 (Supabase Auth email/password, Termii phone OTP, route protection, guest draft merge). Add `@supabase/ssr` then (already approved). Then 8e-2: personal reads as the signed-in user, every Request action as a checked Server Action, and the roadmap's security gates.
+- **Phase 9a (sign-in):** real email/password sign-in with Supabase when `DATA_SOURCE=supabase` (D-052). See the ROADMAP row.
+- **Next:** 9b (Termii phone codes; needs the Termii key as a secret and a choice of where rate limits are stored), 9c (Guest anonymous sign-in and draft merge), then 8e-2: personal reads as the signed-in user, every Request action as a checked Server Action, and the roadmap's security gates.
 
 ## Waiting on the owner
 
-- D-044 accepted risk #1 expires "Phase 8"; the fix now lands in 8e-2 (after Phase 9). Proposed: restate the expiry as "8e-2, before any real Creative or Client data". Not changed yet.
-- Open questions Q6, Q7, Q8, Q10, Q12 (ROADMAP), and account deletion with Request history.
+- Open questions Q6, Q7, Q8, Q12 (ROADMAP), Q10 before launch (D-052), and account deletion with Request history.
+- Before launch, on the hosted Supabase project: Brevo as the custom SMTP, the email templates from `supabase/templates/`, the site URL and redirect URLs, and email confirmation on.
 
 ## Running it
 
@@ -50,7 +51,7 @@ pnpm db:types            # regenerate src/types/database.ts after a migration
 pnpm db:seed             # regenerate supabase/seed.sql after changing fixtures
 ```
 
-To read public pages from the local database, set in `.env.local` (values from `pnpm exec supabase status`; never commit them): `DATA_SOURCE=supabase`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The same two variables enable the integration test in `src/features/data/supabase-repositories.integration.test.ts` (skipped otherwise).
+To read public pages from the local database and use real sign-in, set in `.env.local` (values from `pnpm exec supabase status`; never commit them): `DATA_SOURCE=supabase`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Run the app at `http://127.0.0.1:3000` (the address local Supabase allows in emailed links). Seeded accounts have no passwords: sign up a new account and open its emails in the local mailbox at `http://127.0.0.1:54324`. The same two variables enable the integration test in `src/features/data/supabase-repositories.integration.test.ts` (skipped otherwise).
 
 ## Conventions
 

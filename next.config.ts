@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Don't advertise the framework (security review L1).
   poweredByHeader: false,
+  // The dev server would otherwise print Server Action arguments, including
+  // passwords typed into sign-in and reset forms (Phase 9a).
+  logging: { serverFunctions: false },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

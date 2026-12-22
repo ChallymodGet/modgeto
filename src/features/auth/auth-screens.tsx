@@ -33,7 +33,8 @@ import {
   safeNext,
   withNext,
 } from "./policy";
-import * as auth from "./simulated-auth";
+import { useAuthBackend } from "./auth-backend";
+import * as phone from "./simulated-auth";
 import { plural } from "@/lib/format";
 
 // ------------------------------------------------------------------ shared
@@ -102,13 +103,14 @@ function useCooldown(seconds: number) {
 }
 
 /**
- * Stands in for the email link and SMS until Phase 9. Safe to render: /auth is
- * only reachable where preview routes are enabled (D-040), and Phase 9 removes it.
+ * Stands in for the email link (sample-data mode) and the SMS (until Termii,
+ * Phase 9b). Safe to render: /auth is only reachable where preview routes are
+ * enabled (D-040).
  */
-function DevNote({ children }: { children: ReactNode }) {
+function DevNote({ children, until = "Phase 9" }: { children: ReactNode; until?: string }) {
   return (
     <div className="flex flex-col gap-2 rounded-md border border-dashed border-border-strong px-4 py-3 text-caption text-foreground-secondary">
-      <p className="font-semibold tracking-wide uppercase">Simulated until Phase 9</p>
+      <p className="font-semibold tracking-wide uppercase">Simulated until {until}</p>
       {children}
     </div>
   );
@@ -117,6 +119,7 @@ function DevNote({ children }: { children: ReactNode }) {
 // ------------------------------------------------------------------ Sign up
 
 export function SignUpScreen() {
+  const auth = useAuthBackend();
   const router = useRouter();
   const next = useNext();
   const [error, setError] = useState<string | null>(null);
@@ -137,7 +140,7 @@ export function SignUpScreen() {
         className="flex flex-col gap-5"
         onSubmit={form.handleSubmit(async (values) => {
           setError(null);
-          const result = await auth.signUp(values);
+          const result = await auth.signUp(values, next);
           if (!result.ok) return setError(result.message);
           router.push(withNext("/auth/verify-email", next));
         })}
@@ -189,6 +192,7 @@ export function SignUpScreen() {
 // ------------------------------------------------------------------ Sign in
 
 export function SignInScreen() {
+  const auth = useAuthBackend();
   const router = useRouter();
   const next = useNext();
   const params = useSearchParams();
@@ -213,6 +217,11 @@ export function SignInScreen() {
         onSubmit={form.handleSubmit(async (values) => {
           setError(null);
           const result = await auth.signIn(values);
+          if (!result.ok && result.code === "EMAIL_NOT_CONFIRMED") {
+            auth.rememberPending({ email: values.email, phone: "" });
+            router.push(withNext("/auth/verify-email", next));
+            return;
+          }
           if (!result.ok) {
             setError(result.message);
             form.setFocus("password");
@@ -243,12 +252,14 @@ export function SignInScreen() {
         New to Modgeto?{" "}
         <TextLink href={withNext("/auth/sign-up", next)}>Create an account</TextLink>
       </p>
-      <DevNote>
-        <p>
-          Any email and password sign in. Use the password &quot;wrong-password&quot; to see the
-          error.
-        </p>
-      </DevNote>
+      {auth.mode === "simulated" && (
+        <DevNote>
+          <p>
+            Any email and password sign in. Use the password &quot;wrong-password&quot; to see the
+            error.
+          </p>
+        </DevNote>
+      )}
     </div>
   );
 }
@@ -258,6 +269,7 @@ export function SignInScreen() {
 const subscribeNoop = () => () => {};
 
 export function VerifyEmailScreen() {
+  const auth = useAuthBackend();
   const router = useRouter();
   const next = useNext();
   const params = useSearchParams();
@@ -270,11 +282,15 @@ export function VerifyEmailScreen() {
   const cooldown = useCooldown(OTP_RESEND_COOLDOWN_SECONDS);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const resend = async () => {
     setSending(true);
-    await auth.resendVerificationEmail();
+    setError(null);
+    setNotice(null);
+    const result = await auth.resendVerificationEmail(next);
     setSending(false);
+    if (!result.ok) return setError(result.message);
     cooldown.start();
     setNotice("We've sent a new link. Check your inbox and spam folder.");
   };
@@ -308,6 +324,7 @@ export function VerifyEmailScreen() {
           {notice}
         </p>
       )}
+      <FormError message={error} />
       <div className="flex flex-col gap-3">
         <Button
           variant={expired ? "primary" : "secondary"}
@@ -321,20 +338,22 @@ export function VerifyEmailScreen() {
           Wrong email? <TextLink href={withNext("/auth/sign-up", next)}>Change it</TextLink>
         </p>
       </div>
-      <DevNote>
-        <p>No email is sent yet. Use this to act as if you opened the link.</p>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="self-start"
-          onClick={async () => {
-            await auth.simulateEmailLinkOpened();
-            router.push(withNext("/auth/verify-phone", next));
-          }}
-        >
-          Open the verification link
-        </Button>
-      </DevNote>
+      {auth.mode === "simulated" && (
+        <DevNote>
+          <p>No email is sent yet. Use this to act as if you opened the link.</p>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="self-start"
+            onClick={async () => {
+              await phone.simulateEmailLinkOpened();
+              router.push(withNext("/auth/verify-phone", next));
+            }}
+          >
+            Open the verification link
+          </Button>
+        </DevNote>
+      )}
     </div>
   );
 }
@@ -342,12 +361,13 @@ export function VerifyEmailScreen() {
 // ------------------------------------------------------------------ Verify phone
 
 export function VerifyPhoneScreen() {
+  const auth = useAuthBackend();
   const router = useRouter();
   const next = useNext();
   const fieldId = useId();
-  const phone = useSyncExternalStore(
+  const phoneNumber = useSyncExternalStore(
     subscribeNoop,
-    () => auth.pendingAccount()?.phone ?? null,
+    () => auth.pendingAccount()?.phone || null,
     () => null,
   );
   const cooldown = useCooldown(OTP_RESEND_COOLDOWN_SECONDS);
@@ -358,7 +378,7 @@ export function VerifyPhoneScreen() {
   const [sent, setSent] = useState(false);
 
   const send = async () => {
-    await auth.sendPhoneCode();
+    await phone.sendPhoneCode();
     setSent(true);
     setBlocked(false);
     setError(null);
@@ -368,7 +388,7 @@ export function VerifyPhoneScreen() {
   // Send the first code when the screen opens (docs/05 §34).
   useEffect(() => {
     let active = true;
-    auth.sendPhoneCode().then(() => {
+    phone.sendPhoneCode().then(() => {
       if (!active) return;
       setSent(true);
       cooldown.start();
@@ -385,7 +405,7 @@ export function VerifyPhoneScreen() {
       return;
     }
     setBusy(true);
-    const result = await auth.verifyPhoneCode(value);
+    const result = await phone.verifyPhoneCode(value);
     setBusy(false);
     if (result.ok) {
       router.push(safeNext(next));
@@ -413,8 +433,8 @@ export function VerifyPhoneScreen() {
         description={
           <>
             {sent ? "We texted a code to " : "Sending a code to "}
-            {phone ? (
-              <span className="font-semibold text-foreground tabular-nums">{phone}</span>
+            {phoneNumber ? (
+              <span className="font-semibold text-foreground tabular-nums">{phoneNumber}</span>
             ) : (
               "your phone"
             )}
@@ -461,7 +481,7 @@ export function VerifyPhoneScreen() {
           Wrong number? <TextLink href={withNext("/auth/sign-up", next)}>Change it</TextLink>
         </p>
       </div>
-      <DevNote>
+      <DevNote until="Phase 9b">
         <p>No SMS is sent yet. The code is 123456; any other code uses up a try.</p>
       </DevNote>
     </div>
@@ -471,8 +491,10 @@ export function VerifyPhoneScreen() {
 // ------------------------------------------------------------------ Forgot password
 
 export function ForgotPasswordScreen() {
+  const auth = useAuthBackend();
   const next = useNext();
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const form = useForm({
     resolver: zodResolver(forgotPasswordSchema),
     defaultValues: { email: "" },
@@ -495,16 +517,18 @@ export function ForgotPasswordScreen() {
         <ButtonLink href={withNext("/auth/sign-in", next)} variant="secondary" fullWidth>
           Back to sign in
         </ButtonLink>
-        <DevNote>
-          <ButtonLink
-            href={withNext("/auth/reset-password", next)}
-            size="sm"
-            variant="secondary"
-            className="self-start"
-          >
-            Open the reset link
-          </ButtonLink>
-        </DevNote>
+        {auth.mode === "simulated" && (
+          <DevNote>
+            <ButtonLink
+              href={withNext("/auth/reset-password", next)}
+              size="sm"
+              variant="secondary"
+              className="self-start"
+            >
+              Open the reset link
+            </ButtonLink>
+          </DevNote>
+        )}
       </div>
     );
   }
@@ -519,13 +543,16 @@ export function ForgotPasswordScreen() {
         noValidate
         className="flex flex-col gap-5"
         onSubmit={form.handleSubmit(async ({ email }) => {
-          await auth.requestPasswordReset();
+          setError(null);
+          const result = await auth.requestPasswordReset(email, next);
+          if (!result.ok) return setError(result.message);
           setSentTo(email);
         })}
       >
         <ControlledField control={form.control} name="email" label="Email address" required>
           {(field) => <Input {...field} type="email" autoComplete="email" inputMode="email" />}
         </ControlledField>
+        <FormError message={error} />
         <Button type="submit" size="lg" fullWidth loading={form.formState.isSubmitting}>
           Send reset link
         </Button>
@@ -540,9 +567,11 @@ export function ForgotPasswordScreen() {
 // ------------------------------------------------------------------ Reset password
 
 export function ResetPasswordScreen() {
+  const auth = useAuthBackend();
   const router = useRouter();
   const next = useNext();
   const params = useSearchParams();
+  const [error, setError] = useState<string | null>(null);
   const form = useForm({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: { password: "", confirm: "" },
@@ -572,8 +601,16 @@ export function ResetPasswordScreen() {
       <form
         noValidate
         className="flex flex-col gap-5"
-        onSubmit={form.handleSubmit(async () => {
-          await auth.resetPassword();
+        onSubmit={form.handleSubmit(async (values) => {
+          setError(null);
+          const result = await auth.resetPassword(values);
+          if (!result.ok && result.code === "LINK_EXPIRED") {
+            router.replace(
+              `${withNext("/auth/reset-password", next)}${next ? "&" : "?"}status=expired`,
+            );
+            return;
+          }
+          if (!result.ok) return setError(result.message);
           router.push(`${withNext("/auth/sign-in", next)}${next ? "&" : "?"}reset=done`);
         })}
       >
@@ -588,6 +625,7 @@ export function ResetPasswordScreen() {
         >
           {(field) => <PasswordInput {...field} autoComplete="new-password" />}
         </ControlledField>
+        <FormError message={error} />
         <Button type="submit" size="lg" fullWidth loading={form.formState.isSubmitting}>
           Save new password
         </Button>

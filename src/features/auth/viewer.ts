@@ -1,12 +1,19 @@
 /**
  * The signed-in person, as the shells and screens see them.
  *
- * Until Supabase Auth arrives (Phase 9) this is a fixture user chosen by
- * DEV_VIEWER (default "u-ada", who is both a Creative and a Client). Set
- * DEV_VIEWER=u-kemi to see a Client-only account.
+ * With DATA_SOURCE=supabase this is the real Supabase Auth session (Phase 9a):
+ * signed-out visitors are sent to sign in. This server check is the real gate;
+ * the proxy's redirect is only a shortcut.
+ *
+ * In sample-data mode it is a fixture user chosen by DEV_VIEWER (default
+ * "u-ada", who is both a Creative and a Client). Set DEV_VIEWER=u-kemi to see
+ * a Client-only account.
  */
 import "server-only";
+import { redirect } from "next/navigation";
 import { repositories } from "@/features/data";
+import { realAuthEnabled } from "@/lib/supabase/env";
+import { loadSessionViewer } from "./session-viewer";
 import { type Workspace, forWorkspace } from "@/features/notifications/model";
 import type { CreativeProfile, User } from "@/types";
 
@@ -19,7 +26,18 @@ export type Viewer = {
   unreadIds: Record<Workspace, string[]>;
 };
 
-export async function getViewer(userId = process.env.DEV_VIEWER ?? "u-ada"): Promise<Viewer> {
+export async function getViewer(): Promise<Viewer> {
+  if (realAuthEnabled()) return sessionViewerOrSignIn();
+  return fixtureViewer(process.env.DEV_VIEWER ?? "u-ada");
+}
+
+async function sessionViewerOrSignIn(): Promise<Viewer> {
+  const viewer = await loadSessionViewer();
+  if (!viewer) redirect("/auth/sign-in");
+  return viewer;
+}
+
+async function fixtureViewer(userId: string): Promise<Viewer> {
   const user = await repositories.users.getById(userId);
   if (!user) throw new Error(`Unknown viewer ${userId}`);
   const [creative, isAdmin, notifications] = await Promise.all([
@@ -35,9 +53,10 @@ export async function getViewer(userId = process.env.DEV_VIEWER ?? "u-ada"): Pro
   return { user, creative, isAdmin, unreadIds };
 }
 
-/** The Admin workspace viewer (fixture admin until Phase 9). */
-export function getAdminViewer() {
-  return getViewer(process.env.DEV_ADMIN ?? "u-admin");
+/** The Admin workspace viewer; the Admin layout refuses anyone who isn't an Admin. */
+export function getAdminViewer(): Promise<Viewer> {
+  if (realAuthEnabled()) return sessionViewerOrSignIn();
+  return fixtureViewer(process.env.DEV_ADMIN ?? "u-admin");
 }
 
 /**

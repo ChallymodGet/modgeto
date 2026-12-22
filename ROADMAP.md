@@ -246,14 +246,17 @@ The order follows CLAUDE.md §20. Rows marked ➕ are screens from the doc 06 in
 - [ ] **Security gate (from the 7.13 quality review):** payment methods reach the Client only from the server, and only when the stored Request is at the payment stage (PAY-003). In the fixture phase the Client Request page receives the Service's methods up front and hides them until then; that must not ship. Covered by an authorization test.
 - [ ] **Security gate:** every Request command runs as a Server Action that loads the Request and checks the caller is its Creative or Client before `applyCreativeCommand` / `applyClientCommand`; the fixture phase runs them in the browser.
 - [ ] Rate limiting on Server Actions that read by user input (e.g. `checkUsername`), alongside Phase 9 auth limits.
+- [ ] **Security gate (from the 9a quality review):** Admin pages and Admin actions check `is_admin()` on the server themselves. In 9a only the Admin layout checks, which is enough while Admin data is fixtures but not once it is real (layouts are not re-run on every navigation).
 
 ## Phase 9: Authentication and verification
 
-- [ ] Email/password sign-up and sign-in with Supabase Auth, using Brevo as the custom SMTP.
-- [ ] Email verification, forgot password, and reset password.
-- [ ] Guest drafts via anonymous sign-in (D-024): convert the user on sign-up, and merge the draft into the account on sign-in.
-- [ ] Termii phone OTP: E.164 normalization, expiry, attempt limits, resend cooldown, and rate limiting. A provider failure never marks the phone as verified.
-- [ ] Route protection (Next 16 `proxy`) and return to the interrupted context after authentication or verification.
+Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-data mode keeps the simulated sign-in.
+
+| Part | Scope | Status |
+|---|---|---|
+| 9a | Email/password sign-up and sign-in with Supabase Auth, email verification, forgot and reset password, sign-out, route protection (Next 16 `proxy`), return to the interrupted page, the signed-in viewer | ✅ Done 21 Dec 2026. Added `@supabase/ssr` 0.12.7 (approved). `src/proxy.ts` refreshes the session cookie and sends signed-out visitors of `/app` and `/admin` to sign in with `next`; `getViewer()` checks the session again on the server and reads the person's own profile, Creative profile and Admin flag through row level security. Server Actions in `features/auth/actions.ts` re-validate every input with the form schemas; sign-up and password reset give the same reply whether or not the email has an account. Emailed links (Modgeto templates in `supabase/templates/`) go through `/auth/confirm`, last 24 hours and work once (D-041); a reset signs out every session. The session cookie is `httpOnly` (the browser never reads it) and `Secure` over HTTPS (quality review, owner-approved). Workspace layouts stream behind `Suspense` so they render per request. The dev server no longer logs Server Action arguments (passwords). Checked end to end on local Supabase, in dev and in a production build: 28 steps from sign-up to reset, including a reused link and a non-Admin at `/admin`. Brevo as Supabase's SMTP is a hosted-project setting (manual, before launch). |
+| 9b | Termii phone OTP: E.164 normalization, expiry, attempt limits, resend cooldown, and rate limiting. A provider failure never marks the phone as verified. | |
+| 9c | Guest drafts via anonymous sign-in (D-024): convert the user on sign-up, and merge the draft into the account on sign-in. | |
 
 ## Phase 10: Files (Cloudflare R2)
 
@@ -312,7 +315,7 @@ The order follows CLAUDE.md §20. Rows marked ➕ are screens from the doc 06 in
 | Q7 | What fields does each payment-method type have (Bank, PayPal, Mobile Money, Custom)? | Phase 6 |
 | Q8 | Which file-scanning provider? | Phase 10 |
 | ~~Q9~~ | Resolved: D-047 (old usernames redirect for 12 months and can't be claimed meanwhile). | — |
-| Q10 | What is the retention and anonymisation policy for account deletion (AUTH-008)? | Phase 9 |
+| Q10 | What is the retention and anonymisation policy for account deletion (AUTH-008)? | Phase 14 (moved from Phase 9 by D-052) |
 | ~~Q11~~ | Resolved: D-045 (read-only Platform Settings). | — |
 | Q12 | Should we add Playwright for end-to-end tests? It isn't in the locked stack. | Phase 14 |
 | ~~Q13~~ | Resolved: D-035 (Request status after a rejected proposal). | — |

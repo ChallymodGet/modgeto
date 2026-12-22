@@ -435,7 +435,7 @@ Two findings from the 7.13 quality review are accepted until the stated expiry. 
 
 | Risk | Severity | Why accepted | Controls meanwhile | Expires |
 |---|---|---|---|---|
-| The Client Request page receives the Creative's payment methods before the payment stage and hides them until then (PAY-003). Request commands run in the browser. | Medium now; High once real data exists | Fixture data only. The server can't see progress made in the browser, so the clickable flow needs the data up front. | `/app` is served in production only when `ENABLE_DEV_ROUTES=true` (D-040). Fixture data only. Phase 8 security gates in the roadmap, with an authorization test. | Phase 8, before any real Creative or Client data |
+| The Client Request page receives the Creative's payment methods before the payment stage and hides them until then (PAY-003). Request commands run in the browser. | Medium now; High once real data exists | Fixture data only. The server can't see progress made in the browser, so the clickable flow needs the data up front. | `/app` is served in production only when `ENABLE_DEV_ROUTES=true` (D-040). Fixture data only. Phase 8 security gates in the roadmap, with an authorization test. | Phase 8e-2, before any real Creative or Client data (restated 21 December 2026: the fix needs sign-in, so it lands in 8e-2 after Phase 9) |
 | `minimatch` advisories via `shadcn` → `ts-morph`: denial of service (GHSA-g3hv-75wg-m249) and `minimatch.escape()` matching more or less than the literal input (GHSA-c859-jr93-m5j4, added 3 December 2026). | Moderate | Reached only by the `shadcn` CLI's code-generation tooling, not runtime code. Overriding it risks breaking the CLI. | Re-checked by `pnpm audit` at each quality review. | When `shadcn` ships a patched `ts-morph`, or Phase 14 |
 
 Resolved, not accepted: `cross-spawn` command injection on Windows (GHSA-ghv9-86vm-4v8m, Critical), reached through the `shadcn` CLI. Fixed on 3 December 2026 by refreshing the lockfile to 7.1.2, inside the range `execa` declares.
@@ -467,6 +467,15 @@ docs/03 §50 does not say what happens to a payment the Client declared but the 
 ### D-051 Past due recovers at the same capacity (approved 21 December 2026)
 
 docs/03 §76 says a past-due subscription either recovers to `ACTIVE` or expires, but not what paying while past due does to capacity and the billing period. **Paying while past due is a recovery: it pays the overdue month at the current capacity, and the period runs from the missed renewal date.** A different capacity cannot be chosen until the payment is recovered; the Subscription screen says so. Every subscription status change on the screen goes through the domain rules (`applySubscriptionEvent`, `scheduleDowngrade`), so the screen cannot reach a state the rules refuse.
+
+### D-052 Phase 9 sign-in rulings (approved 21 December 2026)
+
+- **Three parts.** 9a: email and password sign-up and sign-in, email verification, forgot and reset password, sign-out, route protection and returning to the interrupted page. 9b: Termii phone codes. 9c: Guest anonymous sign-in and draft merge (D-024). 8e-2 follows.
+- **Real sign-in only with Supabase.** With `DATA_SOURCE=supabase`, sign-in is real and `/app` and `/admin` need an account: the proxy sends signed-out visitors to sign in, and the server checks the session again before showing anything. Sample-data mode keeps the simulated sign-in, so the app still demos without a database.
+- **No demo passwords.** Seeded accounts have no passwords. Local testing uses new sign-ups, with emails read from the local mailbox.
+- **Emailed links** go through `/auth/confirm`, which checks the link on the server, so it works in any browser, once, within 24 hours (D-041). A password reset signs the account out everywhere.
+- **Phone until 9b.** The phone step stays simulated in both modes. The number given at sign-up is kept with the account as unconfirmed and is saved to the profile only after its code is checked.
+- **Account deletion (Q10)** no longer blocks Phase 9. It must be decided before launch (Phase 14).
 
 ---
 
