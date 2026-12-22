@@ -45,8 +45,15 @@ function Toaster() {
 /** The one wording for a save the browser or server refused. */
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 
-/** Confirms a save, or shows the standard failure message when `ok` is false. */
-function toastSaved(ok: boolean, message: string) {
+/**
+ * Confirms a save, or shows the standard failure message when `ok` is false.
+ * Accepts a save still on its way to the server, and answers when it lands.
+ */
+function toastSaved(ok: boolean | Promise<boolean>, message: string) {
+  if (typeof ok !== "boolean") {
+    void ok.then((saved) => toastSaved(saved, message));
+    return;
+  }
   if (ok) toast.success(message);
   else toast.error(SAVE_FAILED);
 }

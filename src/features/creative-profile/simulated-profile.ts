@@ -1,15 +1,21 @@
 "use client";
 
 /**
- * SIMULATED Creative profile writes for the fixture phase: public
- * information, availability, links, business preferences and payment
- * methods. Phase 8 replaces this with Server Actions; screens keep the same
- * calls. The Service Builder reads it too, so a payment method added in
- * Settings is offered there straight away.
+ * Creative profile saves: public information, availability, links, business
+ * preferences and payment methods.
+ *
+ * With Supabase (Phase 8e-2a, D-055) each save goes to a Server Action and the
+ * page's data is read again from the server. In sample-data mode the changes
+ * are SIMULATED in this browser, and the Service Builder reads them too, so a
+ * payment method added in Settings is offered there straight away. Email
+ * switches and the free-Service choice stay simulated until 8e-2d.
  */
+import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import { useRealData } from "@/features/data/data-mode";
 import { createKeyedLocalStore } from "@/lib/local-store";
 import type { CreativeProfile, PaymentMethod } from "@/types";
+import { saveCreativeProfileAction, savePaymentMethodsAction } from "./profile-actions";
 
 type EditableProfile = Pick<
   CreativeProfile,
@@ -62,12 +68,89 @@ export function useCreativeProfile(base: CreativeProfile, baseMethods: PaymentMe
     });
   };
 
+  const real = useRealData();
+  const router = useRouter();
+  if (real) {
+    /** Saves on the server, then reads the page's data again. */
+    const done = (result: Promise<{ ok: boolean }>) =>
+      result
+        .then((r) => {
+          if (r.ok) router.refresh();
+          return r.ok;
+        })
+        .catch(() => false);
+    const saveReal = (patch: Partial<EditableProfile>): boolean | Promise<boolean> => {
+      const section = toSection(base, patch);
+      // Not yet on the server (8e-2d): the free-Service choice stays in this browser.
+      if (!section) return saveProfile(patch);
+      return done(saveCreativeProfileAction(section));
+    };
+    return {
+      creative: base,
+      paymentMethods: baseMethods,
+      emailPreferences,
+      saveProfile: saveReal,
+      savePaymentMethods: (methods: PaymentMethod[]) =>
+        done(
+          savePaymentMethodsAction(
+            methods.map((m) => ({
+              id: m.id,
+              type: m.type,
+              label: m.label,
+              instructions: m.instructions,
+              active: m.active,
+            })),
+          ),
+        ),
+      saveEmailPreference,
+    };
+  }
+
   return {
     creative,
     paymentMethods,
     emailPreferences,
-    saveProfile,
-    savePaymentMethods,
+    saveProfile: saveProfile as (patch: Partial<EditableProfile>) => boolean | Promise<boolean>,
+    savePaymentMethods: savePaymentMethods as (
+      methods: PaymentMethod[],
+    ) => boolean | Promise<boolean>,
     saveEmailPreference,
   };
+}
+
+/** The profile section a screen's save belongs to, in the shape the server checks. */
+function toSection(base: CreativeProfile, patch: Partial<EditableProfile>) {
+  const merged = { ...base, ...patch };
+  if ("displayName" in patch || "disciplines" in patch) {
+    return {
+      section: "info" as const,
+      displayName: merged.displayName,
+      professionalTitle: merged.professionalTitle,
+      introduction: merged.introduction,
+      about: merged.about ?? "",
+      location: merged.location ?? "",
+      disciplines: merged.disciplines,
+    };
+  }
+  if ("availability" in patch) {
+    return {
+      section: "availability" as const,
+      availability: merged.availability,
+      availabilityNote: merged.availabilityNote ?? "",
+    };
+  }
+  if ("links" in patch) {
+    return {
+      section: "links" as const,
+      links: merged.links.map((l) => ({ type: l.type, url: l.url, label: l.label ?? "" })),
+    };
+  }
+  if ("defaultCurrency" in patch || "defaultCommitmentBps" in patch) {
+    return {
+      section: "defaults" as const,
+      defaultCurrency: merged.defaultCurrency,
+      defaultCommitmentBps: merged.defaultCommitmentBps,
+    };
+  }
+  return null;
 }

@@ -3,7 +3,9 @@
 /**
  * Account panels both workspaces share (docs/04 §16, §24): contact details
  * with verification status (AUTH-003/004), change password (AUTH-007) and
- * per-event email switches (D-043). Saves are SIMULATED until Phase 9.
+ * per-event email switches (D-043). With Supabase, changing the password is
+ * real (Phase 8e-2a); in sample-data mode it is SIMULATED. Email switches stay
+ * simulated until 8e-2d.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, CircleCheck } from "lucide-react";
@@ -18,6 +20,8 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Switch } from "@/components/ui/switch";
 import { TextLink } from "@/components/ui/text-link";
 import { SAVE_FAILED, toast } from "@/components/ui/toast";
+import { changePasswordAction } from "@/features/creative-profile/profile-actions";
+import { useRealData } from "@/features/data/data-mode";
 import { resetPasswordSchema } from "@/lib/schemas";
 import { useMounted } from "@/lib/use-mounted";
 import type { User } from "@/types";
@@ -95,6 +99,13 @@ export function ChangePasswordPanel({ headingLevel }: { headingLevel?: "h2" | "h
     resolver: zodResolver(changePasswordSchema),
     defaultValues: { current: "", password: "", confirm: "" },
   });
+  const real = useRealData();
+  const done = () => {
+    form.reset();
+    toast.success("Password changed", {
+      description: "Other devices will be asked to sign in again.",
+    });
+  };
   return (
     <Panel
       title="Change password"
@@ -104,11 +115,18 @@ export function ChangePasswordPanel({ headingLevel }: { headingLevel?: "h2" | "h
       <form
         noValidate
         className="flex max-w-md flex-col gap-5"
-        onSubmit={form.handleSubmit(() => {
-          form.reset();
-          toast.success("Password changed", {
-            description: "Other devices will be asked to sign in again.",
-          });
+        onSubmit={form.handleSubmit(async (values) => {
+          if (!real) return done();
+          const result = await changePasswordAction(values).catch(() => ({
+            ok: false as const,
+            message: SAVE_FAILED,
+          }));
+          if (result.ok) return done();
+          if ("field" in result) {
+            form.setError(result.field, { message: result.message }, { shouldFocus: true });
+          } else {
+            toast.error(result.message);
+          }
         })}
       >
         <ControlledField control={form.control} name="current" label="Current password" required>
@@ -125,7 +143,7 @@ export function ChangePasswordPanel({ headingLevel }: { headingLevel?: "h2" | "h
         >
           {(field) => <PasswordInput {...field} autoComplete="new-password" />}
         </ControlledField>
-        <Button type="submit" className="self-start">
+        <Button type="submit" className="self-start" loading={form.formState.isSubmitting}>
           Change password
         </Button>
       </form>

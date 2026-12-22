@@ -4,7 +4,9 @@
  * Creative Onboarding (docs/06 §5, docs/05 §4, PROF-001–006, PAY-002).
  * Introduction → Public identity → Professional profile → Business
  * preferences → Payment setup (skippable) → First Service entry.
- * Progress saves after every step so it can be resumed (PROF-006).
+ * Progress saves after every step so it can be resumed (PROF-006). With
+ * Supabase, finishing creates the Creative profile on the server in one step
+ * (Phase 8e-2a); until then the answers stay on this device.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -22,11 +24,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { ControlledField } from "@/components/ui/controlled-field";
 import { FormField, FormFieldset } from "@/components/ui/form-field";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { useRealData } from "@/features/data/data-mode";
 import type { Availability, Currency } from "@/lib/domain";
 import { createLocalStore } from "@/lib/local-store";
 import {
@@ -36,6 +40,7 @@ import {
 } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 import { type UsernameCheck, checkUsername } from "./actions";
+import { completeOnboardingAction } from "./profile-actions";
 import {
   AvailabilityNoteField,
   AvailabilityRadio,
@@ -149,6 +154,39 @@ export function OnboardingFlow({ userId, fullName }: { userId: string; fullName:
     window.scrollTo({ top: 0 });
   };
   const save = (patch: Partial<Draft>) => store.write({ ...store.read(), ...patch });
+  const real = useRealData();
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState<string | null>(null);
+  const [usernameError, setUsernameError] = useState<string | null>(null);
+
+  const finish = async (skipped: boolean) => {
+    if (real) {
+      const d = store.read() ?? {};
+      setFinishing(true);
+      setFinishError(null);
+      const result = await completeOnboardingAction({
+        identity: d.identity,
+        profile: d.profile,
+        business: d.business,
+        paymentMethods: skipped ? [] : (d.paymentMethods ?? []),
+      }).catch(() => ({
+        ok: false as const,
+        message: "Couldn't save. Check your connection and try again.",
+      }));
+      setFinishing(false);
+      if (!result.ok) {
+        if ("field" in result && result.field === "username") {
+          setUsernameError(result.message);
+          go("identity");
+        } else {
+          setFinishError(result.message);
+        }
+        return;
+      }
+    }
+    save({ paymentSkipped: skipped, completedAt: new Date().toISOString() });
+    go("done");
+  };
 
   // Move focus to the new step's heading so screen readers announce it.
   useEffect(() => {
@@ -163,7 +201,8 @@ export function OnboardingFlow({ userId, fullName }: { userId: string; fullName:
             draft={draft}
             fullName={fullName}
             onBack={() => go("intro")}
-            onDone={(v) => (save({ identity: v }), go("profile"))}
+            initialError={usernameError}
+            onDone={(v) => (setUsernameError(null), save({ identity: v }), go("profile"))}
           />
         );
       case "profile":
@@ -188,14 +227,13 @@ export function OnboardingFlow({ userId, fullName }: { userId: string; fullName:
             draft={draft}
             onBack={() => go("business")}
             onChange={(methods) => save({ paymentMethods: methods })}
-            onDone={(skipped) => (
-              save({ paymentSkipped: skipped, completedAt: new Date().toISOString() }),
-              go("done")
-            )}
+            finishing={finishing}
+            error={finishError}
+            onDone={(skipped) => void finish(skipped)}
           />
         );
       case "done":
-        return <DoneStep draft={draft} />;
+        return <DoneStep draft={draft} simulated={!real} />;
       default:
         return (
           <IntroStep
@@ -281,11 +319,14 @@ const identitySchema = creativeProfileSchema.pick({
 function IdentityStep({
   draft,
   fullName,
+  initialError,
   onBack,
   onDone,
 }: {
   draft: Draft;
   fullName: string;
+  /** Set when finishing found the username taken after all. */
+  initialError?: string | null;
   onBack: () => void;
   onDone: (v: NonNullable<Draft["identity"]>) => void;
 }) {
@@ -293,6 +334,9 @@ function IdentityStep({
     resolver: zodResolver(identitySchema),
     defaultValues: draft.identity ?? { displayName: fullName, username: "", professionalTitle: "" },
   });
+  useEffect(() => {
+    if (initialError) form.setError("username", { message: initialError }, { shouldFocus: true });
+  }, [initialError, form]);
   const [check, setCheck] = useState<UsernameCheck | null>(null);
   const [checking, setChecking] = useState(false);
   const username = useWatch({ control: form.control, name: "username" });
@@ -564,11 +608,15 @@ function PaymentStep({
   onBack,
   onChange,
   onDone,
+  finishing = false,
+  error = null,
 }: {
   draft: Draft;
   onBack: () => void;
   onChange: (methods: NonNullable<Draft["paymentMethods"]>) => void;
   onDone: (skipped: boolean) => void;
+  finishing?: boolean;
+  error?: string | null;
 }) {
   const methods = draft.paymentMethods ?? [];
   const [adding, setAdding] = useState(methods.length === 0);
@@ -631,13 +679,24 @@ function PaymentStep({
         </Button>
       )}
 
+      {error && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
+
       <Actions onBack={onBack}>
         {methods.length === 0 && (
-          <Button type="button" variant="ghost" onClick={() => onDone(true)}>
+          <Button type="button" variant="ghost" loading={finishing} onClick={() => onDone(true)}>
             Skip for now
           </Button>
         )}
-        <Button type="button" disabled={methods.length === 0} onClick={() => onDone(false)}>
+        <Button
+          type="button"
+          disabled={methods.length === 0}
+          loading={finishing && methods.length > 0}
+          onClick={() => onDone(false)}
+        >
           Finish setup
           <ArrowRight aria-hidden="true" />
         </Button>
@@ -654,7 +713,7 @@ function PaymentStep({
 
 // ------------------------------------------------------------------ done
 
-function DoneStep({ draft }: { draft: Draft }) {
+function DoneStep({ draft, simulated }: { draft: Draft; simulated: boolean }) {
   const username = draft.identity?.username ?? "your-name";
   return (
     <div className="flex flex-col gap-6">
@@ -692,13 +751,15 @@ function DoneStep({ draft }: { draft: Draft }) {
           Go to your Dashboard
         </ButtonLink>
       </div>
-      <div className="flex flex-col gap-1 rounded-md border border-dashed border-border-strong px-4 py-3 text-caption text-foreground-secondary">
-        <p className="font-semibold tracking-wide uppercase">Simulated until Phase 9</p>
-        <p>
-          Your answers are saved on this device only. Phase 9 creates the Creative profile on the
-          server.
-        </p>
-      </div>
+      {simulated && (
+        <div className="flex flex-col gap-1 rounded-md border border-dashed border-border-strong px-4 py-3 text-caption text-foreground-secondary">
+          <p className="font-semibold tracking-wide uppercase">Simulated: sample-data mode</p>
+          <p>
+            Your answers are saved on this device only. With Supabase, finishing creates the
+            Creative profile on the server.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

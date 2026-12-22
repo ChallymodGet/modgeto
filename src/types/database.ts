@@ -3,6 +3,28 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      action_rate_hits: {
+        Row: {
+          bucket: string;
+          created_at: string;
+          id: number;
+          key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bucket: string;
+          created_at?: string;
+          id?: never;
+          key: string;
+        };
+        Update: {
+          bucket?: string;
+          created_at?: string;
+          id?: never;
+          key?: string;
+        };
+        Relationships: [];
+      };
       admin_users: {
         Row: {
           granted_at: string;
@@ -2391,6 +2413,24 @@ export type Database = {
         Args: { p_assets: string[]; p_request: string; p_response: string };
         Returns: undefined;
       };
+      become_creative: {
+        Args: {
+          p_availability: Database["public"]["Enums"]["availability"];
+          p_availability_note: string;
+          p_default_commitment_bps: number;
+          p_default_currency: Database["public"]["Enums"]["currency"];
+          p_disciplines: Database["public"]["Enums"]["discipline"][];
+          p_display_name: string;
+          p_introduction: string;
+          p_links: Json;
+          p_location: string;
+          p_payment_methods: Json;
+          p_professional_title: string;
+          p_user: string;
+          p_username: string;
+        };
+        Returns: string;
+      };
       can_read_asset: { Args: { asset: string }; Returns: boolean };
       capacity_price_at: {
         Args: {
@@ -2535,6 +2575,10 @@ export type Database = {
         Args: { p_guest: string; p_new_account?: boolean; p_user: string };
         Returns: number;
       };
+      note_action_rate: {
+        Args: { p_bucket: string; p_key: string; p_limit: number; p_window_seconds: number };
+        Returns: boolean;
+      };
       note_guest_start: { Args: { p_ip: string }; Returns: boolean };
       open_phone_code: {
         Args: { p_user: string };
@@ -2595,6 +2639,12 @@ export type Database = {
         };
         Returns: boolean;
       };
+      set_creative_disciplines: {
+        Args: { p_disciplines: Database["public"]["Enums"]["discipline"][] };
+        Returns: undefined;
+      };
+      set_creative_links: { Args: { p_links: Json }; Returns: undefined };
+      set_creative_payment_methods: { Args: { p_methods: Json }; Returns: undefined };
       start_project: { Args: { p_creative: string; p_request: string }; Returns: string };
       submit_request: {
         Args: {

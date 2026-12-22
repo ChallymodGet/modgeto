@@ -24,6 +24,12 @@ export const PHONE_SEND_LIMITS = {
   perIpHour: 20,
 } as const;
 
+/** "Is this username free?" checks per network address (roadmap security gate, D-055). */
+export const USERNAME_CHECKS_PER_NETWORK = { limit: 60, windowMinutes: 10 } as const;
+
+/** Current-password checks when changing a password, per account (owner-approved, 8e-2a). */
+export const PASSWORD_CHECKS_PER_ACCOUNT = { limit: 5, windowMinutes: 15 } as const;
+
 /** Guest sessions one network address may start in an hour (D-054). */
 export const GUEST_STARTS_PER_NETWORK_HOUR = 30;
 

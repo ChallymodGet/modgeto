@@ -25,7 +25,8 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 9a (sign-in):** real email/password sign-in with Supabase when `DATA_SOURCE=supabase` (D-052). See the ROADMAP row.
 - **Phase 9b (phone codes):** done 22 Dec 2026 (`12ee8b4`, D-053). Termii voice calls for now, tested live on 22 Dec 2026; see the ROADMAP row.
 - **Phase 9c (Guest drafts):** done 22 Dec 2026 (`c366c26`, D-054). A Guest's choices and Brief are saved on the server from their first choice and move to their account at sign-up or sign-in; see the ROADMAP row.
-- **Next:** 8e-2: personal reads as the signed-in user, every Request action as a checked Server Action (including real Submit), and the roadmap's security gates.
+- **Phase 8e-2a (Creative profile on Supabase):** done 22 Dec 2026 (uncommitted, D-055). Onboarding, profile, availability, links, business preferences, payment methods and password changes save to Supabase; see the ROADMAP row.
+- **Next:** 8e-2b: Services and the Service builder on Supabase, then 8e-2c (Requests and Projects, real Submit), 8e-2d and 8e-2e.
 
 ## Waiting on the owner
 

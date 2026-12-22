@@ -504,6 +504,11 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 - Moving drafts is done only by the server's service role, with both people taken from verified sessions. Guests can write nothing but their own drafts, for public Services. File uploads join drafts with file storage (Phase 10).
 - Signing out removes draft copies from that browser, so the next person on a shared device never sees them. A change that couldn't be saved to the server is kept in the browser and sent again.
 
+### D-055 Phase 8e-2 parts and billing before Paystack (approved 22 December 2026)
+
+- **Five parts, following the work.** 8e-2a Creative onboarding, profile and settings; 8e-2b Services and the Service builder (save, publish, live edits, capacity); 8e-2c Requests and Projects (real Submit, every action as a checked Server Action, the payment-method gate); 8e-2d Client home, notifications, Client account and Subscription; 8e-2e Admin (`is_admin()` checked on every page and action). Each part has its own checks, quality review and commit, and is tested with real accounts made in the app.
+- **Subscription before Paystack (Phase 12).** With real accounts the Subscription screen shows the Creative's real plan and capacity; upgrade, downgrade and cancel are turned off with a short note that billing opens soon. Sample-data mode keeps the full simulation.
+
 ---
 
 ## 6. Tracked Risks

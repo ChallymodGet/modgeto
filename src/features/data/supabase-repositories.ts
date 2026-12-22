@@ -10,6 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { decodeModifier, decodeRevisionPolicy } from "@/lib/db/codecs";
 import type { BriefQuestion, BriefSection } from "@/lib/domain";
 import { type PublicClient, publicClient } from "@/lib/supabase/public-client";
+import { serverClient } from "@/lib/supabase/server-client";
 import type { CreativeProfile, Service } from "@/types";
 import type { Database } from "@/types/database";
 import { fixtureRepositories as fixtures } from "./fixture-repositories";
@@ -344,6 +345,30 @@ export function createSupabaseRepositories(): Repositories {
         );
         if (!row) return null;
         return { creative: await loadCreative(db(), row), accountStatus: "ACTIVE" };
+      },
+      async listPaymentMethods(creativeId) {
+        // Sample Creatives still come from fixtures until 8e-2 is done.
+        if (!UUID.test(creativeId)) return fixtures.creatives.listPaymentMethods(creativeId);
+        // Read with the signed-in session: row level security returns only the
+        // Creative's own methods, so nobody else's instructions can leak.
+        const rows = must(
+          await (
+            await serverClient()
+          )
+            .from("creative_payment_methods")
+            .select("id, creative_id, type, label, instructions, active")
+            .eq("creative_id", creativeId)
+            .order("created_at")
+            .order("id"),
+        );
+        return rows.map((m) => ({
+          id: m.id,
+          creativeId: m.creative_id,
+          type: m.type,
+          label: m.label,
+          instructions: m.instructions,
+          active: m.active,
+        }));
       },
     },
 
