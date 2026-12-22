@@ -16,8 +16,18 @@ export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+/**
+ * The page being opened, for the server to send people back to after verifying
+ * their phone (D-053). Always set here, so a value sent by the browser is never used.
+ */
+export const REQUEST_PATH_HEADER = "x-mg-path";
+
 export async function refreshSession(request: NextRequest): Promise<NextResponse> {
   const { url, anonKey } = supabaseEnv();
+  request.headers.delete(REQUEST_PATH_HEADER);
+  if (isProtectedPath(request.nextUrl.pathname)) {
+    request.headers.set(REQUEST_PATH_HEADER, request.nextUrl.pathname + request.nextUrl.search);
+  }
   let response = NextResponse.next({ request });
   let cacheHeaders: Record<string, string> = {};
   const supabase = createServerClient<Database>(url, anonKey, {

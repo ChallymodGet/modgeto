@@ -477,6 +477,18 @@ docs/03 §76 says a past-due subscription either recovers to `ACTIVE` or expires
 - **Phone until 9b.** The phone step stays simulated in both modes. The number given at sign-up is kept with the account as unconfirmed and is saved to the profile only after its code is checked.
 - **Account deletion (Q10)** no longer blocks Phase 9. It must be decided before launch (Phase 14).
 
+### D-053 Phone verification codes (approved 22 December 2026)
+
+AUTH-004 and D-041 set the code rules; D-041 left the send limits to Phase 9. V1 uses:
+
+- **Delivery.** Codes go through Termii, by voice call or by text, chosen by a setting. V1 starts with **voice calls** (Termii Voice Token, ₦5.9 per code), which Termii allows without a CAC certificate; texts need CAC registration and an approved Sender ID, and become the setting's other value when those are in place. By voice, Termii makes the 6-digit code, reads it out and checks it (Verify Token), and we keep only Termii's reference to it. By text, the server makes the code and the database keeps only its hash. Either way our database applies the D-041 expiry, tries and wait, and the limits below, before Termii is asked. On local runs, codes are printed in the terminal instead. Production with no delivery setting sends nothing.
+- **Send limits.** Per phone number: 5 codes an hour and 10 a day. Per account: 10 a day. Per network address: 20 an hour. Failed sends count toward the limits but don't start the 60-second wait.
+- **Activation.** An account becomes active when both its email and phone are verified (docs/05 §32). The number is saved to the profile only when its code is checked.
+- **Phone first.** A signed-in person whose phone isn't verified is sent to Verify phone before using `/app` or `/admin`, then returned to where they were going. Sign-in does the same.
+- **Wrong number.** Verify phone lets the person correct the number in place; a new code is sent and counts toward the limits.
+- **Countries.** A setting lists the country calling codes we can reach (Nigeria, +234, for now). Other numbers are told up front at sign-up and on Verify phone, and the list grows without code changes.
+- Issuing and checking codes is done only by the server's service role, so a signed-in person can't verify a phone without receiving its code.
+
 ---
 
 ## 6. Tracked Risks

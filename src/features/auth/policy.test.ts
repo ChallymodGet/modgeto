@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { authContext, safeNext, withNext } from "./policy";
+import {
+  authContext,
+  countryNotSupportedMessage,
+  describeWait,
+  parseCountryCodes,
+  phoneCountryAllowed,
+  safeNext,
+  withNext,
+} from "./policy";
 
 describe("safeNext (docs/05 §36)", () => {
   it("allows same-site paths", () => {
@@ -70,5 +78,39 @@ describe("safeNext (docs/05 §36)", () => {
   it("knows when the person is submitting a Request", () => {
     expect(authContext("/ada/brand-identity/review")).toBe("SUBMIT_REQUEST");
     expect(authContext("/app")).toBe("GENERAL");
+  });
+});
+
+describe("phone code countries (D-053)", () => {
+  it("reads calling codes from the setting, ignoring junk", () => {
+    expect(parseCountryCodes("234")).toEqual(["234"]);
+    expect(parseCountryCodes(" +234, 233 ,abc,0,1234")).toEqual(["234", "233"]);
+    expect(parseCountryCodes(undefined)).toEqual([]);
+    expect(parseCountryCodes("")).toEqual([]);
+  });
+
+  it("allows every country when the list is empty", () => {
+    expect(phoneCountryAllowed("+447700900123", [])).toBe(true);
+  });
+
+  it("allows only listed countries otherwise", () => {
+    expect(phoneCountryAllowed("+2348031234567", ["234"])).toBe(true);
+    expect(phoneCountryAllowed("+447700900123", ["234"])).toBe(false);
+    expect(phoneCountryAllowed("+447700900123", ["234", "44"])).toBe(true);
+  });
+
+  it("names the numbers that work", () => {
+    expect(countryNotSupportedMessage(["234"])).toMatch(/starting with \+234\.$/);
+    expect(countryNotSupportedMessage(["234", "233", "44"])).toMatch(
+      /starting with \+234, \+233 or \+44\.$/,
+    );
+  });
+});
+
+describe("describeWait", () => {
+  it("rounds up to minutes, then hours", () => {
+    expect(describeWait(30)).toBe("about a minute");
+    expect(describeWait(45 * 60)).toBe("about 45 minutes");
+    expect(describeWait(5 * 3600)).toBe("about 5 hours");
   });
 });

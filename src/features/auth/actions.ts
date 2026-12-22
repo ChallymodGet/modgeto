@@ -17,10 +17,16 @@ import {
 import { SITE_URL } from "@/lib/site";
 import { realAuthEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
-import { safeNext } from "./policy";
+import {
+  countryNotSupportedMessage,
+  parseCountryCodes,
+  phoneCountryAllowed,
+  safeNext,
+} from "./policy";
 
 export type AuthActionResult =
-  { ok: true } | { ok: false; message: string; code?: "EMAIL_NOT_CONFIRMED" | "LINK_EXPIRED" };
+  | { ok: true; /** Signed in, but the phone still needs its code (D-053). */ needsPhone?: boolean }
+  | { ok: false; message: string; code?: "EMAIL_NOT_CONFIRMED" | "LINK_EXPIRED" };
 
 const INVALID = "Check the highlighted details and try again.";
 const UNAVAILABLE = "We couldn't reach Modgeto just now. Try again in a moment.";
@@ -52,6 +58,11 @@ export async function signUpAction(input: unknown, next: string | null): Promise
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
   const { fullName, email, phone, password } = parsed.data;
+  // Only numbers we can reach can be verified (D-053), so say so before the account exists.
+  const countries = parseCountryCodes(process.env.PHONE_CODE_COUNTRIES);
+  if (!phoneCountryAllowed(phone, countries)) {
+    return { ok: false, message: countryNotSupportedMessage(countries) };
+  }
 
   const supabase = await serverClient();
   const { error } = await supabase.auth.signUp({
@@ -83,7 +94,14 @@ export async function signInAction(input: unknown): Promise<AuthActionResult> {
 
   const supabase = await serverClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (!error) return { ok: true };
+  if (!error) {
+    // The new session is already on this client, so row level security returns their own profile.
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("phone_verified_at")
+      .maybeSingle();
+    return { ok: true, needsPhone: !profile?.phone_verified_at };
+  }
   if (error.code === "email_not_confirmed") {
     return {
       ok: false,

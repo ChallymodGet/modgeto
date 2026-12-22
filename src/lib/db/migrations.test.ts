@@ -17,6 +17,12 @@ import {
   REQUEST_STATUSES,
   RESERVED_USERNAMES,
 } from "@/lib/domain";
+import {
+  OTP_EXPIRY_MINUTES,
+  OTP_MAX_ATTEMPTS,
+  OTP_RESEND_COOLDOWN_SECONDS,
+  PHONE_SEND_LIMITS,
+} from "@/features/auth/policy";
 
 const dir = join(process.cwd(), "supabase", "migrations");
 const sql = readdirSync(dir)
@@ -79,6 +85,21 @@ describe("database mirrors the domain", () => {
     for (const [, name, body] of blocks) {
       expect(body.toLowerCase(), `${name} mentions Paystack`).not.toContain("paystack");
     }
+  });
+
+  it("applies the approved phone code rules and send limits (D-041, D-053)", () => {
+    const constant = (name: string) => {
+      const m = sql.match(new RegExp(String.raw`${name} constant int := (\d+);`));
+      expect(m, `${name} missing`).not.toBeNull();
+      return Number(m![1]);
+    };
+    expect(constant("code_expiry_minutes")).toBe(OTP_EXPIRY_MINUTES);
+    expect(constant("max_attempts")).toBe(OTP_MAX_ATTEMPTS);
+    expect(constant("resend_cooldown_seconds")).toBe(OTP_RESEND_COOLDOWN_SECONDS);
+    expect(constant("per_phone_hour")).toBe(PHONE_SEND_LIMITS.perPhoneHour);
+    expect(constant("per_phone_day")).toBe(PHONE_SEND_LIMITS.perPhoneDay);
+    expect(constant("per_account_day")).toBe(PHONE_SEND_LIMITS.perAccountDay);
+    expect(constant("per_ip_hour")).toBe(PHONE_SEND_LIMITS.perIpHour);
   });
 
   it("enables row level security on every table it creates", () => {

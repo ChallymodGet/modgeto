@@ -2,17 +2,21 @@
  * The signed-in person, as the shells and screens see them.
  *
  * With DATA_SOURCE=supabase this is the real Supabase Auth session (Phase 9a):
- * signed-out visitors are sent to sign in. This server check is the real gate;
- * the proxy's redirect is only a shortcut.
+ * signed-out visitors are sent to sign in, and people whose phone isn't
+ * verified yet are sent to verify it, then brought back (Phase 9b, D-053).
+ * This server check is the real gate; the proxy's redirect is only a shortcut.
  *
  * In sample-data mode it is a fixture user chosen by DEV_VIEWER (default
  * "u-ada", who is both a Creative and a Client). Set DEV_VIEWER=u-kemi to see
  * a Client-only account.
  */
 import "server-only";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { repositories } from "@/features/data";
 import { realAuthEnabled } from "@/lib/supabase/env";
+import { REQUEST_PATH_HEADER } from "@/lib/supabase/session-proxy";
+import { withNext } from "./policy";
 import { loadSessionViewer } from "./session-viewer";
 import { type Workspace, forWorkspace } from "@/features/notifications/model";
 import type { CreativeProfile, User } from "@/types";
@@ -34,6 +38,10 @@ export async function getViewer(): Promise<Viewer> {
 async function sessionViewerOrSignIn(): Promise<Viewer> {
   const viewer = await loadSessionViewer();
   if (!viewer) redirect("/auth/sign-in");
+  if (!viewer.user.phoneVerifiedAt) {
+    const back = (await headers()).get(REQUEST_PATH_HEADER);
+    redirect(withNext("/auth/verify-phone", back));
+  }
   return viewer;
 }
 

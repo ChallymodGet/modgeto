@@ -13,6 +13,78 @@ export const OTP_RESEND_COOLDOWN_SECONDS = 60;
 /** Email verification and password reset links. */
 export const EMAIL_LINK_EXPIRY_HOURS = 24;
 
+/**
+ * Phone code send limits (D-053). Each code costs money, so these cap cost and
+ * abuse. Mirrored in the `issue_phone_code` database function (checked by a test).
+ */
+export const PHONE_SEND_LIMITS = {
+  perPhoneHour: 5,
+  perPhoneDay: 10,
+  perAccountDay: 10,
+  perIpHour: 20,
+} as const;
+
+/** How a phone code reaches the person (D-053): read out in a call, or texted. */
+export type PhoneCodeChannel = "voice" | "sms";
+
+export type PhoneSendResult =
+  | {
+      ok: true;
+      phone: string;
+      channel: PhoneCodeChannel;
+      /** Seconds until another code can be sent. */
+      retryAfter: number;
+      /** True when no call or text is made and the code is in the server log (local runs). */
+      logged: boolean;
+    }
+  | {
+      ok: false;
+      reason: "COOLDOWN";
+      phone: string;
+      channel: PhoneCodeChannel;
+      retryAfter: number;
+      logged: boolean;
+    }
+  | { ok: false; reason: "LIMIT"; retryAfter: number }
+  | { ok: false; reason: "ALREADY_VERIFIED" | "SIGNED_OUT" | "NO_PHONE" | "SEND_FAILED" }
+  | { ok: false; reason: "INVALID_PHONE" | "COUNTRY"; message: string };
+
+export type PhoneVerifyResult =
+  | { ok: true }
+  | { ok: false; reason: "WRONG_CODE"; attemptsLeft: number }
+  | { ok: false; reason: "EXPIRED" | "TOO_MANY_ATTEMPTS" | "NO_CODE" | "SIGNED_OUT" | "FAILED" };
+
+/**
+ * Country calling codes we can reach, from a setting like "234" or "234,233"
+ * (D-053). Empty means every country.
+ */
+export function parseCountryCodes(raw: string | undefined): string[] {
+  return (raw ?? "")
+    .split(",")
+    .map((c) => c.trim().replace(/^\+/, ""))
+    .filter((c) => /^[1-9]\d{0,2}$/.test(c));
+}
+
+/** Whether an E.164 number is in one of the allowed countries. */
+export function phoneCountryAllowed(phone: string, codes: readonly string[]): boolean {
+  return codes.length === 0 || codes.some((c) => phone.startsWith(`+${c}`));
+}
+
+/** "We can only reach numbers starting with +234 for now." */
+export function countryNotSupportedMessage(codes: readonly string[]): string {
+  const list = codes.map((c) => `+${c}`);
+  const joined = list.length > 1 ? `${list.slice(0, -1).join(", ")} or ${list.at(-1)}` : list[0];
+  return `We can't send codes to numbers in this country yet. Use a number starting with ${joined}.`;
+}
+
+/** "about 45 minutes", "about 3 hours": how long until codes can be sent again. */
+export function describeWait(seconds: number): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  if (minutes < 90) return minutes === 1 ? "about a minute" : `about ${minutes} minutes`;
+  const hours = Math.round(minutes / 60);
+  return `about ${hours} hours`;
+}
+
 /** Any origin works: it only proves the path can't resolve to another site. */
 const PROBE_ORIGIN = "https://modgeto.invalid";
 /** Raw whitespace, control characters and backslashes. Browsers drop tabs and line breaks and read "\" as "/". */

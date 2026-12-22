@@ -4,7 +4,8 @@
  * Chooses how the auth screens talk to accounts. With DATA_SOURCE=supabase the
  * screens use real sign-in (Server Actions); otherwise the sessionStorage
  * simulation, so the app still demos without a database (Phase 9a ruling).
- * Phone codes stay simulated in both modes until Termii (Phase 9b).
+ * Phone codes are real too (Phase 9b): Termii by voice call or text, or the
+ * server log on local runs.
  */
 import { createContext, useContext, type ReactNode } from "react";
 import {
@@ -15,6 +16,8 @@ import {
   signUpAction,
   type AuthActionResult,
 } from "./actions";
+import { sendPhoneCodeAction, verifyPhoneCodeAction } from "./phone-actions";
+import type { PhoneSendResult, PhoneVerifyResult } from "./policy";
 import * as simulated from "./simulated-auth";
 
 export type AuthMode = "simulated" | "real";
@@ -31,6 +34,9 @@ export type AuthBackend = {
   resendVerificationEmail(next: string | null): Promise<AuthActionResult>;
   requestPasswordReset(email: string, next: string | null): Promise<AuthActionResult>;
   resetPassword(input: { password: string; confirm: string }): Promise<AuthActionResult>;
+  /** Sends a code to the sign-up number, or to `newPhone` when it is corrected. */
+  sendPhoneCode(newPhone?: string): Promise<PhoneSendResult>;
+  verifyPhoneCode(code: string): Promise<PhoneVerifyResult>;
 };
 
 // Display only: the address just signed up with. Nothing secret is stored.
@@ -82,6 +88,8 @@ const real: AuthBackend = {
   },
   requestPasswordReset: (email, next) => requestPasswordResetAction({ email }, next),
   resetPassword: (input) => resetPasswordAction(input),
+  sendPhoneCode: (newPhone) => sendPhoneCodeAction(newPhone),
+  verifyPhoneCode: (code) => verifyPhoneCodeAction(code),
 };
 
 const sim: AuthBackend = {
@@ -93,6 +101,8 @@ const sim: AuthBackend = {
   resendVerificationEmail: () => simulated.resendVerificationEmail(),
   requestPasswordReset: () => simulated.requestPasswordReset(),
   resetPassword: () => simulated.resetPassword(),
+  sendPhoneCode: (newPhone) => simulated.sendPhoneCode(newPhone),
+  verifyPhoneCode: (code) => simulated.verifyPhoneCode(code),
 };
 
 const AuthBackendContext = createContext<AuthBackend>(sim);

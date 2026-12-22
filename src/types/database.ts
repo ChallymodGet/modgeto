@@ -936,6 +936,54 @@ export type Database = {
           },
         ];
       };
+      phone_verifications: {
+        Row: {
+          attempts_left: number;
+          code_hash: string | null;
+          created_at: string;
+          expires_at: string;
+          id: string;
+          ip: string | null;
+          phone: string;
+          provider_ref: string | null;
+          state: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts_left: number;
+          code_hash?: string | null;
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          ip?: string | null;
+          phone: string;
+          provider_ref?: string | null;
+          state?: string;
+          user_id: string;
+        };
+        Update: {
+          attempts_left?: number;
+          code_hash?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          ip?: string | null;
+          phone?: string;
+          provider_ref?: string | null;
+          state?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "phone_verifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           account_status: Database["public"]["Enums"]["account_status"];
@@ -2302,6 +2350,14 @@ export type Database = {
         Returns: undefined;
       };
       accept_request: { Args: { p_creative: string; p_request: string }; Returns: undefined };
+      activate_if_verified: { Args: { p_user: string }; Returns: undefined };
+      answer_phone_code: {
+        Args: { p_code_hash: string; p_id: string; p_provider_ok: boolean; p_user: string };
+        Returns: {
+          attempts_left: number;
+          outcome: string;
+        }[];
+      };
       ask_client: {
         Args: {
           p_attachments?: string[];
@@ -2311,6 +2367,7 @@ export type Database = {
         };
         Returns: string;
       };
+      attach_phone_code: { Args: { p_id: string; p_provider_ref: string }; Returns: undefined };
       attach_response_files: {
         Args: { p_assets: string[]; p_request: string; p_response: string };
         Returns: undefined;
@@ -2380,6 +2437,7 @@ export type Database = {
         Args: { purchased: number; status: Database["public"]["Enums"]["subscription_status"] };
         Returns: number;
       };
+      fail_phone_code: { Args: { p_id: string }; Returns: undefined };
       in_payment_stage: {
         Args: { status: Database["public"]["Enums"]["request_status"] };
         Returns: boolean;
@@ -2395,6 +2453,14 @@ export type Database = {
       };
       is_public_creative: { Args: { creative: string }; Returns: boolean };
       is_request_participant: { Args: { request: string }; Returns: boolean };
+      issue_phone_code: {
+        Args: { p_code_hash: string; p_ip: string; p_phone: string; p_user: string };
+        Returns: {
+          outcome: string;
+          retry_after_seconds: number;
+          verification_id: string;
+        }[];
+      };
       lock_request_for: {
         Args: {
           p_actor: string;
@@ -2445,6 +2511,15 @@ export type Database = {
       market_currency: {
         Args: { market: Database["public"]["Enums"]["subscription_market"] };
         Returns: Database["public"]["Enums"]["currency"];
+      };
+      open_phone_code: {
+        Args: { p_user: string };
+        Returns: {
+          outcome: string;
+          phone: string;
+          provider_ref: string;
+          verification_id: string;
+        }[];
       };
       owns_draft_service: { Args: { service: string }; Returns: boolean };
       owns_service: { Args: { service: string }; Returns: boolean };

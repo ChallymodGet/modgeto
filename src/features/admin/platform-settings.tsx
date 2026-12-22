@@ -14,6 +14,7 @@ import {
   OTP_LENGTH,
   OTP_MAX_ATTEMPTS,
   OTP_RESEND_COOLDOWN_SECONDS,
+  PHONE_SEND_LIMITS,
 } from "@/features/auth/policy";
 import { MAX_CAPACITY, MIN_CAPACITY, PAST_DUE_GRACE_DAYS } from "@/lib/domain";
 import { MARKET_WORDS } from "./subscriptions-model";
@@ -35,7 +36,7 @@ export function AdminPlatformSettings({ previewRoutes }: { previewRoutes: boolea
           id="verification"
           headingLevel="h2"
           title="Phone and email verification"
-          description="Every Creative and Client verifies both (AUTH-004, D-041)."
+          description="Every Creative and Client verifies both (AUTH-004, D-041, D-053)."
         >
           <FactList
             rows={[
@@ -45,12 +46,14 @@ export function AdminPlatformSettings({ previewRoutes }: { previewRoutes: boolea
               ["Wait before a new code", `${OTP_RESEND_COOLDOWN_SECONDS} seconds`],
               ["Email links expire after", `${EMAIL_LINK_EXPIRY_HOURS} hours`],
               ["Phone format", "International (E.164)"],
+              [
+                "Codes per phone number",
+                `${PHONE_SEND_LIMITS.perPhoneHour} an hour, ${PHONE_SEND_LIMITS.perPhoneDay} a day`,
+              ],
+              ["Codes per account", `${PHONE_SEND_LIMITS.perAccountDay} a day`],
+              ["Codes per network address", `${PHONE_SEND_LIMITS.perIpHour} an hour`],
             ]}
           />
-          <p className="text-body-sm text-foreground-secondary">
-            Rate limits per phone number and per network address are set with the SMS provider
-            integration.
-          </p>
         </Panel>
 
         <Panel

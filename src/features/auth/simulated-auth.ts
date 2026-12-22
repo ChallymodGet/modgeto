@@ -10,7 +10,14 @@
  * - Sign-in fails when the password is "wrong-password".
  * - The phone code is always 123456; any other code counts as a wrong attempt.
  */
-import { OTP_EXPIRY_MINUTES, OTP_MAX_ATTEMPTS } from "./policy";
+import {
+  OTP_EXPIRY_MINUTES,
+  OTP_MAX_ATTEMPTS,
+  OTP_RESEND_COOLDOWN_SECONDS,
+  type PhoneSendResult,
+  type PhoneVerifyResult,
+} from "./policy";
+import { phoneSchema } from "@/lib/schemas";
 
 const KEY = "mg-sim-auth";
 
@@ -140,7 +147,7 @@ export async function simulateEmailLinkOpened(): Promise<AuthResult> {
   return { ok: true };
 }
 
-export async function sendPhoneCode(): Promise<AuthResult> {
+export async function sendPhoneCode(newPhone?: string): Promise<PhoneSendResult> {
   await delay(400);
   const p = load() ?? {
     fullName: "",
@@ -149,16 +156,29 @@ export async function sendPhoneCode(): Promise<AuthResult> {
     emailVerified: true,
     phoneVerified: false,
   };
-  store({ ...p, otp: { sentAt: Date.now(), attemptsLeft: OTP_MAX_ATTEMPTS } });
-  return { ok: true };
+  let phone = p.phone;
+  if (newPhone !== undefined) {
+    const parsed = phoneSchema.safeParse(newPhone);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        reason: "INVALID_PHONE",
+        message: parsed.error.issues[0]?.message ?? "Check the number and try again.",
+      };
+    }
+    phone = parsed.data;
+  }
+  store({ ...p, phone, otp: { sentAt: Date.now(), attemptsLeft: OTP_MAX_ATTEMPTS } });
+  return {
+    ok: true,
+    phone,
+    channel: "voice",
+    retryAfter: OTP_RESEND_COOLDOWN_SECONDS,
+    logged: true,
+  };
 }
 
-type OtpResult =
-  | { ok: true }
-  | { ok: false; reason: "WRONG_CODE"; attemptsLeft: number }
-  | { ok: false; reason: "EXPIRED" | "TOO_MANY_ATTEMPTS" | "NO_CODE" };
-
-export async function verifyPhoneCode(code: string): Promise<OtpResult> {
+export async function verifyPhoneCode(code: string): Promise<PhoneVerifyResult> {
   await delay(500);
   const p = load();
   if (!p?.otp) return { ok: false, reason: "NO_CODE" };

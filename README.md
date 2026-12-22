@@ -23,12 +23,15 @@ Rules that matter most: don't invent features; don't change product rules to sim
   - `supabase/seed.sql` generated from the fixtures (`src/lib/db/seed-from-fixtures.ts`); pgTAP files start from an empty database.
   - Cleanup removed unused code (`ScreenPlaceholder`, `signOut`, `otpSchema`, unused types, `ui/separator.tsx`) and the not-yet-used `@supabase/ssr`.
 - **Phase 9a (sign-in):** real email/password sign-in with Supabase when `DATA_SOURCE=supabase` (D-052). See the ROADMAP row.
-- **Next:** 9b (Termii phone codes; needs the Termii key as a secret and a choice of where rate limits are stored), 9c (Guest anonymous sign-in and draft merge), then 8e-2: personal reads as the signed-in user, every Request action as a checked Server Action, and the roadmap's security gates.
+- **Phase 9b (phone codes):** built 22 Dec 2026, waiting for review (D-053). Termii voice calls for now, tested live on 22 Dec 2026; see the ROADMAP row.
+- **Next:** 9c (Guest anonymous sign-in and draft merge), then 8e-2: personal reads as the signed-in user, every Request action as a checked Server Action, and the roadmap's security gates.
 
 ## Waiting on the owner
 
 - Open questions Q6, Q7, Q8, Q12 (ROADMAP), Q10 before launch (D-052), and account deletion with Request history.
 - Before launch, on the hosted Supabase project: Brevo as the custom SMTP, the email templates from `supabase/templates/`, the site URL and redirect URLs, and email confirmation on.
+- Phone codes: before launch, the Termii and `SUPABASE_SERVICE_ROLE_KEY` values in Vercel. For texts instead of calls: CAC registration, a website with a Nigerian address, and the saved "Modgeto" Sender ID request finished in Termii (2–4 weeks).
+- Numbers outside Nigeria: Termii coverage must be checked and added to `PHONE_CODE_COUNTRIES` before international Creatives and Clients can verify (tracked risk, §6 of the decisions log).
 
 ## Running it
 
@@ -51,7 +54,7 @@ pnpm db:types            # regenerate src/types/database.ts after a migration
 pnpm db:seed             # regenerate supabase/seed.sql after changing fixtures
 ```
 
-To read public pages from the local database and use real sign-in, set in `.env.local` (values from `pnpm exec supabase status`; never commit them): `DATA_SOURCE=supabase`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Run the app at `http://127.0.0.1:3000` (the address local Supabase allows in emailed links). Seeded accounts have no passwords: sign up a new account and open its emails in the local mailbox at `http://127.0.0.1:54324`. The same two variables enable the integration test in `src/features/data/supabase-repositories.integration.test.ts` (skipped otherwise).
+To read public pages from the local database and use real sign-in, set in `.env.local` (values from `pnpm exec supabase status`; never commit them): `DATA_SOURCE=supabase`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Run the app at `http://127.0.0.1:3000` (the address local Supabase allows in emailed links). Phone codes also need `SUPABASE_SERVICE_ROLE_KEY` (from the same status output). Without `PHONE_CODE_DELIVERY=termii` they are printed in the terminal running the app. Seeded accounts have no passwords: sign up a new account and open its emails in the local mailbox at `http://127.0.0.1:54324`. The same two variables enable the integration test in `src/features/data/supabase-repositories.integration.test.ts` (skipped otherwise).
 
 ## Conventions
 
