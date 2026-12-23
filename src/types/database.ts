@@ -2452,6 +2452,19 @@ export type Database = {
         Args: { p_assets: string[]; p_request: string; p_response: string };
         Returns: undefined;
       };
+      audit: {
+        Args: {
+          p_action: string;
+          p_actor: string;
+          p_entity_id: string;
+          p_entity_type: string;
+          p_metadata?: Json;
+          p_new?: string;
+          p_previous?: string;
+          p_role: Database["public"]["Enums"]["audit_actor_role"];
+        };
+        Returns: undefined;
+      };
       become_creative: {
         Args: {
           p_availability: Database["public"]["Enums"]["availability"];
@@ -2492,6 +2505,7 @@ export type Database = {
           size_bytes: number;
         }[];
       };
+      client_name: { Args: { p_client: string }; Returns: string };
       close_project: { Args: { p_creative: string; p_project: string }; Returns: undefined };
       close_request: {
         Args: {
@@ -2541,6 +2555,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      creative_name: { Args: { p_creative: string }; Returns: string };
       declare_payment: {
         Args: {
           p_amount_minor: number;
@@ -2582,7 +2597,9 @@ export type Database = {
         Args: { p_asset: string; p_clean: boolean; p_owner: string };
         Returns: Database["public"]["Enums"]["asset_security_status"];
       };
+      first_name: { Args: { p_name: string }; Returns: string };
       forget_unused_file: { Args: { p_asset: string }; Returns: boolean };
+      format_amount: { Args: { p_currency: string; p_minor: number }; Returns: string };
       in_payment_stage: {
         Args: { status: Database["public"]["Enums"]["request_status"] };
         Returns: boolean;
@@ -2666,6 +2683,20 @@ export type Database = {
         Returns: boolean;
       };
       note_guest_start: { Args: { p_ip: string }; Returns: boolean };
+      notify: {
+        Args: {
+          p_body: string;
+          p_entity: Database["public"]["Enums"]["notification_entity"];
+          p_entity_id: string;
+          p_href: string;
+          p_payload?: Json;
+          p_switch: string;
+          p_title: string;
+          p_type: string;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
       open_phone_code: {
         Args: { p_user: string };
         Returns: {
@@ -2690,6 +2721,7 @@ export type Database = {
         Args: { p_rows: Json; p_service: string; p_user: string };
         Returns: string;
       };
+      raising_events: { Args: Record<PropertyKey, never>; Returns: boolean };
       receive_private_upload: { Args: { p_asset: string; p_owner: string }; Returns: boolean };
       record_payment_adjustment: {
         Args: { p_amount_minor: number; p_creative: string; p_reason: string; p_request: string };
@@ -2708,6 +2740,7 @@ export type Database = {
         Args: { p_attachments?: string[]; p_client: string; p_message: string; p_request: string };
         Returns: string;
       };
+      request_href: { Args: { p_request: string; p_role: string }; Returns: string };
       request_payment_methods: {
         Args: { p_request: string };
         Returns: {
@@ -2788,6 +2821,7 @@ export type Database = {
         };
         Returns: string;
       };
+      track: { Args: { p_event: string; p_properties?: Json; p_user: string }; Returns: undefined };
       unused_private_files: {
         Args: { p_limit: number };
         Returns: {

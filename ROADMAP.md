@@ -282,10 +282,16 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 
 ## Phase 11: Notifications, email, audit, and analytics
 
-- [ ] Domain events write in-app notifications and `email_delivery_jobs` for every NOT-002 event.
-- [ ] Brevo templates written in the doc 09 voice.
-- [ ] A retry worker (Vercel Cron). An email failure never rolls back the business action.
-- [ ] `audit_events` (append-only) and `analytics_events` (D-025), with no private Brief content.
+| Part | Scope | Status |
+| --- | --- | --- |
+| 11a | In-app notifications for every NOT-002 event, queued emails that respect each switch, audit and analytics events, all raised by the database | ✅ Done 23 Dec 2026 (D-063). Migration `20261223000009_domain_events.sql`: triggers on Requests, proposals, agreements, responses, payments and Projects write the other person's notification, queue its email in `email_delivery_jobs` unless that switch is off, and write audit and analytics events in the same transaction; a failed notification never undoes the change. New Client email switch for a Creative's questions and replies; the payment switch also covers payments not received. Analytics hold ids and amounts, never Brief content. The local seed raises nothing. Tests: 45 pgTAP (577 in all), a test that every switch used is one people can turn off, and a 17-step browser run on local Supabase (accept, Request Changes, confirm a payment with its email turned off, Ready to Start for both, Start Project, the Client reading and opening them, audit and analytics rows). |
+| 11b | Brevo sends the queued emails; templates in the code in the doc 09 voice; retries | To do |
+
+- [x] Domain events write in-app notifications and `email_delivery_jobs` for every NOT-002 event. Done in 11a.
+- [ ] Brevo templates written in the doc 09 voice (11b).
+- [ ] A retry schedule (11b). An email failure never rolls back the business action.
+- [x] `audit_events` (append-only) and `analytics_events` (D-025), with no private Brief content. Done in 11a.
+- [ ] Page-view analytics (profile and Service views, configuration and Brief started): need a rate-limited public write path (D-063).
 
 ## Phase 12: Paystack subscriptions
 

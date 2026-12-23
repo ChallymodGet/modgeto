@@ -2,7 +2,8 @@
  * The email switches (D-043, PRD NOT-002). In-app notifications are always on;
  * each switch turns email on or off for one kind of update. The ids are the
  * keys stored in `notification_email_preferences`, and the server accepts no
- * others. Phase 11 maps each domain event to one of these switches.
+ * others. The database raises each domain event under one of these switches
+ * (D-063).
  */
 export type EmailEvent = { id: string; label: string };
 
@@ -22,7 +23,8 @@ export const CLIENT_EMAIL_EVENTS = [
   { id: "ProposalReceived", label: "A Creative sends a quote or suggests changes" },
   { id: "RequestAccepted", label: "A Creative accepts your Request" },
   { id: "RequestDeclined", label: "A Creative declines your Request" },
-  { id: "PaymentConfirmed", label: "A Creative confirms a payment you made" },
+  { id: "CreativeAsked", label: "A Creative asks a question or replies" },
+  { id: "PaymentConfirmed", label: "A Creative confirms or queries a payment you made" },
   { id: "ClientReadyToStart", label: "A Request is Ready to Start" },
   { id: "ProjectStarted", label: "A Creative starts your Project" },
   { id: "ProjectCompleted", label: "A Creative closes your Project" },

@@ -85,6 +85,9 @@ export function buildSeedSql(): string {
     "-- Local development seed only. Never run against production.\n",
     "-- GENERATED from src/lib/fixtures by src/lib/db/seed-from-fixtures.ts.\n",
     "-- Do not edit by hand: change the fixtures and run `pnpm db:seed`.\n\n",
+    // The sample history is loaded as is: no notifications, emails, audit or
+    // analytics events are raised for it (D-063).
+    "select set_config('modgeto.seeding', 'on', false);\n\n",
   ];
 
   out.push("-- People. Fictional, example.com addresses only.\n");

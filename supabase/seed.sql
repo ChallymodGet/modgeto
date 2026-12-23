@@ -2,6 +2,8 @@
 -- GENERATED from src/lib/fixtures by src/lib/db/seed-from-fixtures.ts.
 -- Do not edit by hand: change the fixtures and run `pnpm db:seed`.
 
+select set_config('modgeto.seeding', 'on', false);
+
 -- People. Fictional, example.com addresses only.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at, is_anonymous, created_at) values
   ('50e94055-90c1-5e55-9d75-1fefdfc9dfb9', 'ada@example.com', '{"full_name":"Ada Okafor"}', '2026-07-13T09:14:24.000Z', false, '2026-07-13T09:00:00.000Z'),

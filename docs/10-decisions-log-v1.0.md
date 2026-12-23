@@ -570,6 +570,17 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 - **Keeping the scanner current (owner's choice).** Dependabot opens weekly pull requests for the scanner's base image and npm lockfile; the base image stays on its moving tag so ClamAV and Node fixes also arrive with each production build. Nothing merges automatically.
 - **Before launch (manual).** Set the daemon's region to the Supabase project's region (it starts as `iad1`). Check the Vercel plan's daemon quotas cover one always-on 2 GB instance. Watch the daemon's logs after the first production deployment.
 
+### D-063 Notifications, queued emails, audit and analytics from domain events (23 December 2026, follows D-025 and D-043)
+
+- **The database raises them, in the same transaction.** Triggers on the records each command already writes (Requests, proposals, agreements, responses, payment declarations and confirmations, Projects) create the other person's in-app notification, queue its email in `email_delivery_jobs`, and write the audit and analytics events. Nothing the app does can change a Request without them, and a failed notification or analytics write is logged and never undoes the change (CLAUDE.md §7). The audit event is part of the change (NFR-007): if it can't be written, the change fails.
+- **Who is told.** Only the other person; the one who acted sees an on-screen confirmation. Ready to Start reaches both. The note sent with a proposal and the note sent when declining one belong to that notification, not a second one. Notification types and wording match the sample-data model (`features/notifications/model.ts`), so both data sources read the same.
+- **Emails follow the person's switches (D-043).** A job is queued unless that switch is off; no switch row means on. Phase 11b sends them.
+- **Gaps in NOT-002, decided by the owner.** A Creative's question or reply reaches the Client in-app and by email, under a new Client switch "A Creative asks a question or replies". Payment not received reaches the Client under the payment switch, now "A Creative confirms or queries a payment you made". A confirmation below the declared amount says how much of it was received.
+- **Analytics (D-025).** Sign-up, email and phone verified, Creative profile created, Service created and published, Request submitted, proposal sent, scope and price agreed, final terms accepted, payment declared and confirmed, Ready to Start, Project started and completed. Ids, states and amounts only, never Brief content or messages. Profile and Service views and configuration or Brief started are deferred: they happen on public pages and need a rate-limited public write path. Subscription events come with Paystack (Phase 12).
+- **Audit (NFR-007).** Request submitted, accepted, declined and withdrawn; changes and prices proposed, accepted and declined; responses; final terms accepted; payments declared, confirmed, not received and adjusted; Projects started and completed; Services published and unpublished (by the platform when a subscription lapses). Admin actions were already audited (D-059).
+- **Sample data.** The local seed switches events off while it loads, so its history raises nothing Only a direct database login can do this; requests through the API always raise events.
+- **Failures stay separate.** A notification that can't be written is logged and skipped; an email job that can't be queued keeps its in-app notification.
+
 ---
 
 ## 6. Tracked Risks

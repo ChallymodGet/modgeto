@@ -1,7 +1,7 @@
 /**
  * Notification read model and event mapping (PRD NOT-001/002, docs/03 §62–64,
  * D-028, Brand Guidelines §26). Pure, so recipients and wording are tested,
- * and Phase 8 event handlers can produce the same notifications.
+ * and the database (Phase 11a, D-063) raises the same notifications.
  */
 import { type Participant, type RequestEvent } from "@/lib/domain";
 import { formatAmount } from "@/lib/format";

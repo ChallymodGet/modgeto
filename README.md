@@ -34,7 +34,8 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 10a (public images on Cloudflare R2):** done 23 Dec 2026 (D-060), commit `bf06c23`. Creatives upload a profile image, Service covers, work-sample and visual-example images; each is checked before it goes public. Run `pnpm files:start` for local storage; see the ROADMAP row.
 - **Phase 10b (private files on Cloudflare R2):** done 23 Dec 2026 (D-061), commit `43e5d99`. Brief uploads, reply attachments and proof of payment are stored privately and can be downloaded, by the people on the Request only, once checked; until the scanner arrives they show as Processing. See the ROADMAP row.
 - **Phase 10c (virus scanning):** done 23 Dec 2026 (D-062), commit `c64d43a`. Our own ClamAV scanner runs as a Vercel Daemon; private files become downloadable once scanned, and blocked files tell their uploader why. Run `pnpm scanner:start` for the local scanner; see the ROADMAP row.
-- **Next:** Phase 11 (notifications, email, audit and analytics).
+- **Phase 11a (notifications, audit and analytics):** done 23 Dec 2026 (D-063). Each Request, payment and Project change tells the other person in-app, queues their email unless they turned it off, and is audited, all in the database; see the ROADMAP row.
+- **Next:** Phase 11b (sending email with Brevo).
 
 ## Waiting on the owner
 

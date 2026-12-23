@@ -5,6 +5,9 @@ create extension if not exists pgtap with schema extensions;
 -- Start empty: the local seed (supabase/seed.sql) comes back on rollback.
 truncate auth.users, public.service_categories cascade;
 select plan(40);
+-- These tests check the tables' own rules, so the domain events (Phase 11a)
+-- are switched off, as for the local seed.
+select set_config('modgeto.seeding', 'on', true);
 
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at, is_anonymous)
 values
