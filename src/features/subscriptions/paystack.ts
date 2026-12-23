@@ -174,3 +174,32 @@ export async function verifyTransaction(
   });
   return r.ok ? readTransaction(r.data) : null;
 }
+
+/**
+ * Charges the saved card for a monthly renewal (Phase 12b, D-066). Paystack
+ * refuses a reference it has seen, so retrying with the same reference never
+ * charges twice. Returns null when Paystack gave no usable answer.
+ */
+export async function chargeAuthorization(
+  config: PaystackConfig,
+  input: {
+    authorizationCode: string;
+    email: string;
+    amountMinor: bigint;
+    currency: string;
+    reference: string;
+  },
+): Promise<{ transaction: PaystackTransaction | null; message: string }> {
+  const r = await call(config, "/transaction/charge_authorization", {
+    method: "POST",
+    body: {
+      authorization_code: input.authorizationCode,
+      email: input.email,
+      amount: input.amountMinor.toString(),
+      currency: input.currency,
+      reference: input.reference,
+      metadata: { purpose: "modgeto_capacity_renewal" },
+    },
+  });
+  return { transaction: readTransaction(r.data), message: r.message };
+}

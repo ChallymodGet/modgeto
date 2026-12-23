@@ -58,6 +58,7 @@ import type {
   SubscriptionBillingEvent,
   SubscriptionCheckout,
 } from "@/types";
+import { keepCurrentCapacityAction, scheduleCapacityChangeAction } from "./capacity-actions";
 import { startCheckoutAction } from "./checkout-actions";
 import {
   type ChangePlan,
@@ -124,13 +125,14 @@ export function SubscriptionScreen({
   const { value, store } = simulated;
   // Paying for capacity: simulated, or real once Paystack is set up.
   const paymentsOpen = !real || billing.payments;
-  // Lowering capacity and cancelling: simulated only until Phase 12b.
-  const schedulingOpen = !real;
+  // Lowering capacity and cancelling from the period end (D-015, D-066).
+  const schedulingOpen = !real || billing.payments;
   const usdOpen = !real || billing.usd;
   // A Creative already billed in US dollars waits until Paystack takes them.
   const billingOpen = paymentsOpen && (subscription?.market !== "INTL" || usdOpen);
   const router = useRouter();
   const [paying, startPaying] = useTransition();
+  const [scheduling, startScheduling] = useTransition();
   const [polls, setPolls] = useState(0);
   const waiting = real && returned?.status === "PENDING" && !notPaid;
 
@@ -264,6 +266,27 @@ export function SubscriptionScreen({
 
   const schedule = () => {
     if (!schedulingOpen || plan.kind !== "DOWNGRADE" || !subscription || keepProblem) return;
+    if (real) {
+      const when = plan.effectiveAt ? formatDate(plan.effectiveAt) : "the end of this period";
+      startScheduling(async () => {
+        const result = await scheduleCapacityChangeAction({
+          target: plan.target,
+          keep: plan.needsAllocation ? keepIds : null,
+        });
+        if (!result.ok) {
+          toast.error(result.message);
+          return;
+        }
+        setKeep(null);
+        router.refresh();
+        toast.success(
+          plan.target === 1
+            ? `Your paid capacity ends on ${when}.`
+            : `Changing to ${plan.target} Services on ${when}.`,
+        );
+      });
+      return;
+    }
     const now = new Date().toISOString();
     const result = schedulePlanDowngrade({ subscription, plan, now, newId });
     if (!result.ok) {
@@ -284,6 +307,18 @@ export function SubscriptionScreen({
 
   const keepCurrent = () => {
     if (!schedulingOpen || !subscription) return;
+    if (real) {
+      startScheduling(async () => {
+        const result = await keepCurrentCapacityAction();
+        if (!result.ok) {
+          toast.error(result.message);
+          return;
+        }
+        router.refresh();
+        toast.success(`You'll keep ${subscription.publishedServiceLimit} Services.`);
+      });
+      return;
+    }
     store.patch({
       subscription: cancelScheduledChange(subscription, new Date().toISOString()),
       scheduledKeep: undefined,
@@ -429,7 +464,14 @@ export function SubscriptionScreen({
             )}
           </div>
           {schedulingOpen && subscription?.scheduledServiceLimit != null && (
-            <Button variant="secondary" size="sm" className="self-start" onClick={keepCurrent}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="self-start"
+              onClick={keepCurrent}
+              disabled={scheduling}
+              aria-busy={scheduling}
+            >
               Keep {subscription.publishedServiceLimit} Services
             </Button>
           )}
@@ -592,7 +634,19 @@ export function SubscriptionScreen({
                     </p>
                   )}
                   {schedulingOpen && (
-                    <Button variant="secondary" className="self-start" onClick={schedule}>
+                    <Button
+                      variant="secondary"
+                      className="self-start"
+                      onClick={schedule}
+                      disabled={scheduling}
+                      aria-busy={scheduling}
+                    >
+                      {scheduling && (
+                        <LoaderCircle
+                          aria-hidden="true"
+                          className="animate-spin motion-reduce:animate-none"
+                        />
+                      )}
                       {plan.target === 1 ? "End paid capacity" : "Schedule change"}
                     </Button>
                   )}

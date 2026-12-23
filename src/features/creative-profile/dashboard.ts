@@ -146,7 +146,7 @@ export function attentionItems({
       title: subscription.status === "PAST_DUE" ? "Payment overdue" : "Subscription ended",
       description:
         subscription.status === "PAST_DUE"
-          ? "We couldn't take your last subscription payment. Update your card to keep your Services published."
+          ? "We couldn't take your last subscription payment. Pay now to keep your Services published."
           : "Your subscription has ended. One free Service stays published.",
       action: { href: "/app/creative/subscription", label: "Review subscription" },
       tone: subscription.status === "PAST_DUE" ? "warning" : "danger",

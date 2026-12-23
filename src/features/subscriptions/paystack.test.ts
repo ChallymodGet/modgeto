@@ -124,3 +124,50 @@ describe("readTransaction", () => {
     expect(readTransaction({ ...data, authorization: null })?.authorization).toBeNull();
   });
 });
+
+describe("chargeAuthorization", () => {
+  it("charges the saved card with Modgeto's reference and reads Paystack's answer", async () => {
+    const { chargeAuthorization } = await import("./paystack");
+    const calls: { url: string; init: RequestInit }[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response(
+        JSON.stringify({
+          status: true,
+          message: "Charge attempted",
+          data: {
+            id: 7,
+            reference: "mgs_" + "a".repeat(32),
+            status: "failed",
+            amount: 400000,
+            currency: "NGN",
+          },
+        }),
+        { status: 200 },
+      );
+    }) as typeof fetch;
+    try {
+      const r = await chargeAuthorization(
+        { secretKey: TEST_KEY, baseUrl: "https://api.paystack.co" },
+        {
+          authorizationCode: "AUTH_abc123",
+          email: "x@example.com",
+          amountMinor: 400000n,
+          currency: "NGN",
+          reference: "mgs_" + "a".repeat(32),
+        },
+      );
+      expect(calls[0].url).toBe("https://api.paystack.co/transaction/charge_authorization");
+      expect(JSON.parse(String(calls[0].init.body))).toMatchObject({
+        authorization_code: "AUTH_abc123",
+        amount: "400000",
+        reference: "mgs_" + "a".repeat(32),
+      });
+      expect(new Headers(calls[0].init.headers).get("authorization")).toBe(`Bearer ${TEST_KEY}`);
+      expect(r.transaction?.status).toBe("failed");
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+});

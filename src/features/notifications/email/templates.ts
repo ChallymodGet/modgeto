@@ -31,6 +31,11 @@ const ACTIONS: Record<string, string> = {
   RequestReadyToStart: "Open Request",
   ProjectStarted: "Open Project",
   ProjectCompleted: "Open Project",
+  SubscriptionPastDue: "Pay now",
+  SubscriptionGraceEnding: "Pay now",
+  SubscriptionExpired: "Open Subscription",
+  SubscriptionEnded: "Open Subscription",
+  SubscriptionReduced: "Open Subscription",
 };
 
 /** Client Project payments happen outside Modgeto (CLAUDE.md §12). */

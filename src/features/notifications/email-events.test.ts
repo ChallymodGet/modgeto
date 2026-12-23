@@ -22,12 +22,17 @@ describe("email switches (D-043, 8e-2d)", () => {
 describe("domain events (Phase 11a, D-063)", () => {
   it("only raise emails under switches people can turn off", async () => {
     const { readFileSync } = await import("node:fs");
-    const sql = readFileSync("supabase/migrations/20261223000009_domain_events.sql", "utf8");
+    const sql = [
+      "supabase/migrations/20261223000009_domain_events.sql",
+      "supabase/migrations/20261223000013_subscription_renewals.sql",
+    ]
+      .map((f) => readFileSync(f, "utf8"))
+      .join("\n");
     const used = [...sql.matchAll(/public\.notify\([^,]+,\s*'([A-Za-z]+)'/g)].map((m) => m[1]);
     expect(used.length).toBeGreaterThan(10);
     for (const id of used) expect(EMAIL_EVENT_IDS.has(id), id).toBe(true);
-    // Every Client and Creative switch except subscriptions (Phase 12) is in use.
+    // Every Client and Creative switch is in use (subscriptions since Phase 12b).
     const unused = [...EMAIL_EVENT_IDS].filter((id) => !used.includes(id));
-    expect(unused).toEqual(["SubscriptionAction"]);
+    expect(unused).toEqual([]);
   });
 });

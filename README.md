@@ -37,7 +37,8 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 11a (notifications, audit and analytics):** done 23 Dec 2026 (D-063), commit `6e1804f`. Each Request, payment and Project change tells the other person in-app, queues their email unless they turned it off, and is audited, all in the database; see the ROADMAP row.
 - **Phase 11b (email with Brevo):** done 23 Dec 2026 (D-064), commit `6e5f8c3`. Queued emails go out right after each action and from a 5-minute schedule, with retries; locally they land in the Mailpit inbox with `EMAIL_DELIVERY=mailpit`. See the ROADMAP row.
 - **Phase 12a (paying for capacity with Paystack):** done 23 Dec 2026 (D-065), commit `005a39c`. Creatives in Nigeria pay for more capacity by card on Paystack; capacity changes once Paystack confirms it. Run `pnpm paystack:local` with a test key for a local stand-in; see the ROADMAP row.
-- **Next:** Phase 12b (renewals, past due, expiry, downgrades and cancel).
+- **Phase 12b (renewals and scheduled changes):** done 23 Dec 2026 (D-066). Paid capacity renews monthly with the saved card; a declined card gets 7 days and three retries before expiry; lowering capacity and cancelling take effect at the month's end. An hourly schedule runs `/api/jobs/billing`; see the ROADMAP row.
+- **Next:** Phase 13 (Admin wiring: capacity pricing changes).
 
 ## Waiting on the owner
 

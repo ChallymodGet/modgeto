@@ -30,7 +30,7 @@ export type Subscription = {
 export type SubscriptionCheckout = {
   reference: string;
   status: "PENDING" | "SUCCEEDED" | "FAILED" | "MISMATCH" | "SUPERSEDED";
-  reason: "UPGRADE" | "RENEW" | "RECOVER";
+  reason: "UPGRADE" | "RENEW" | "RECOVER" | "RENEWAL";
   publishedServiceLimit: number;
   amountMinor: bigint;
   currency: "NGN" | "USD";

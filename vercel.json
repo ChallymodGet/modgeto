@@ -21,6 +21,11 @@
       "schedule": "*/5 * * * *",
       "path": "/api/jobs/send-emails",
       "requestMethod": "GET"
+    },
+    "billing": {
+      "schedule": "0 * * * *",
+      "path": "/api/jobs/billing",
+      "requestMethod": "GET"
     }
   }
 }

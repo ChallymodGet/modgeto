@@ -736,12 +736,16 @@ export type Database = {
           creative_id: string;
           current_period_end: string | null;
           current_period_start: string | null;
+          grace_reminded_at: string | null;
           id: string;
           market: Database["public"]["Enums"]["subscription_market"] | null;
+          next_charge_at: string | null;
           past_due_since: string | null;
           paystack_customer_code: string | null;
           paystack_subscription_code: string | null;
           published_service_limit: number;
+          renewal_attempts: number;
+          scheduled_keep_service_ids: string[] | null;
           scheduled_service_limit: number | null;
           status: Database["public"]["Enums"]["subscription_status"];
           updated_at: string;
@@ -756,12 +760,16 @@ export type Database = {
           creative_id: string;
           current_period_end?: string | null;
           current_period_start?: string | null;
+          grace_reminded_at?: string | null;
           id?: string;
           market?: Database["public"]["Enums"]["subscription_market"] | null;
+          next_charge_at?: string | null;
           past_due_since?: string | null;
           paystack_customer_code?: string | null;
           paystack_subscription_code?: string | null;
           published_service_limit?: number;
+          renewal_attempts?: number;
+          scheduled_keep_service_ids?: string[] | null;
           scheduled_service_limit?: number | null;
           status?: Database["public"]["Enums"]["subscription_status"];
           updated_at?: string;
@@ -775,12 +783,16 @@ export type Database = {
           creative_id?: string;
           current_period_end?: string | null;
           current_period_start?: string | null;
+          grace_reminded_at?: string | null;
           id?: string;
           market?: Database["public"]["Enums"]["subscription_market"] | null;
+          next_charge_at?: string | null;
           past_due_since?: string | null;
           paystack_customer_code?: string | null;
           paystack_subscription_code?: string | null;
           published_service_limit?: number;
+          renewal_attempts?: number;
+          scheduled_keep_service_ids?: string[] | null;
           scheduled_service_limit?: number | null;
           status?: Database["public"]["Enums"]["subscription_status"];
           updated_at?: string;
@@ -2596,6 +2608,17 @@ export type Database = {
         Returns: number;
       };
       change_username: { Args: { new_username: string }; Returns: undefined };
+      claim_billing_work: {
+        Args: { p_limit?: number };
+        Returns: {
+          amount_minor: number;
+          authorization_code: string;
+          currency: string;
+          email: string;
+          kind: string;
+          reference: string;
+        }[];
+      };
       claim_email_jobs: {
         Args: { p_limit: number };
         Returns: {
@@ -2718,6 +2741,16 @@ export type Database = {
         Args: { purchased: number; status: Database["public"]["Enums"]["subscription_status"] };
         Returns: number;
       };
+      end_paid_capacity: {
+        Args: {
+          p_status: Database["public"]["Enums"]["subscription_status"];
+          p_sub: Omit<
+            Database["public"]["Tables"]["creative_subscriptions"]["Row"],
+            Database["public"]["Tables"]["creative_subscriptions"]["ComputedFields"]
+          >;
+        };
+        Returns: undefined;
+      };
       fail_checkout: { Args: { p_problem: string; p_reference: string }; Returns: undefined };
       fail_phone_code: { Args: { p_id: string }; Returns: undefined };
       finish_email_job: {
@@ -2729,12 +2762,17 @@ export type Database = {
         Returns: Database["public"]["Enums"]["asset_security_status"];
       };
       first_name: { Args: { p_name: string }; Returns: string };
+      fit_services_to_capacity: {
+        Args: { p_creative: string; p_keep: string[]; p_limit: number };
+        Returns: string[];
+      };
       forget_unused_file: { Args: { p_asset: string }; Returns: boolean };
       format_amount: { Args: { p_currency: string; p_minor: number }; Returns: string };
       in_payment_stage: {
         Args: { status: Database["public"]["Enums"]["request_status"] };
         Returns: boolean;
       };
+      inactive_sentence: { Args: { p_names: string[] }; Returns: string };
       invalid_transition: {
         Args: { action: string; status: Database["public"]["Enums"]["request_status"] };
         Returns: undefined;
@@ -2754,6 +2792,7 @@ export type Database = {
           verification_id: string;
         }[];
       };
+      keep_current_capacity: { Args: { p_creative: string }; Returns: undefined };
       lock_request_for: {
         Args: {
           p_actor: string;
@@ -2797,6 +2836,18 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      mark_past_due: {
+        Args: {
+          p_amount_minor: number;
+          p_can_retry: boolean;
+          p_currency: Database["public"]["Enums"]["currency"];
+          p_sub: Omit<
+            Database["public"]["Tables"]["creative_subscriptions"]["Row"],
+            Database["public"]["Tables"]["creative_subscriptions"]["ComputedFields"]
+          >;
+        };
+        Returns: undefined;
+      };
       mark_payment_not_received: {
         Args: { p_creative: string; p_declaration: string; p_note: string; p_request: string };
         Returns: undefined;
@@ -2808,6 +2859,17 @@ export type Database = {
       move_guest_drafts: {
         Args: { p_guest: string; p_new_account?: boolean; p_user: string };
         Returns: number;
+      };
+      name_list: { Args: { p_names: string[] }; Returns: string };
+      new_renewal_checkout: {
+        Args: {
+          p_amount_minor: number;
+          p_sub: Omit<
+            Database["public"]["Tables"]["creative_subscriptions"]["Row"],
+            Database["public"]["Tables"]["creative_subscriptions"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
       };
       note_action_rate: {
         Args: { p_bucket: string; p_key: string; p_limit: number; p_window_seconds: number };
@@ -2868,6 +2930,7 @@ export type Database = {
       };
       release_email_job: { Args: { p_id: string }; Returns: undefined };
       release_private_upload: { Args: { p_asset: string; p_owner: string }; Returns: undefined };
+      renewal_failed: { Args: { p_problem?: string; p_reference: string }; Returns: string };
       reply_to_clarification: {
         Args: { p_attachments?: string[]; p_client: string; p_message: string; p_request: string };
         Returns: string;
@@ -2887,6 +2950,10 @@ export type Database = {
       require_reason: { Args: { p_reason: string }; Returns: string };
       save_service_working_copy: {
         Args: { p_document: Json; p_name: string; p_service: string; p_slug: string };
+        Returns: undefined;
+      };
+      schedule_capacity_change: {
+        Args: { p_creative: string; p_keep?: string[]; p_target: number };
         Returns: undefined;
       };
       send_proposal: {
@@ -2963,6 +3030,7 @@ export type Database = {
         };
         Returns: string;
       };
+      subscription_date: { Args: { p_at: string }; Returns: string };
       track: { Args: { p_event: string; p_properties?: Json; p_user: string }; Returns: undefined };
       unused_private_files: {
         Args: { p_limit: number };
@@ -3010,7 +3078,7 @@ export type Database = {
         | "FILE"
         | "MULTIPLE_FILE"
         | "VISUAL_SELECTION";
-      checkout_reason: "UPGRADE" | "RENEW" | "RECOVER";
+      checkout_reason: "UPGRADE" | "RENEW" | "RECOVER" | "RENEWAL";
       checkout_status: "PENDING" | "SUCCEEDED" | "FAILED" | "MISMATCH" | "SUPERSEDED";
       commitment_mode: "NONE" | "CREATIVE_DEFAULT" | "CUSTOM";
       creative_link_type: "PORTFOLIO" | "LINKEDIN" | "BEHANCE" | "DRIBBBLE" | "GITHUB" | "OTHER";
@@ -3204,7 +3272,7 @@ export const Constants = {
         "MULTIPLE_FILE",
         "VISUAL_SELECTION",
       ],
-      checkout_reason: ["UPGRADE", "RENEW", "RECOVER"],
+      checkout_reason: ["UPGRADE", "RENEW", "RECOVER", "RENEWAL"],
       checkout_status: ["PENDING", "SUCCEEDED", "FAILED", "MISMATCH", "SUPERSEDED"],
       commitment_mode: ["NONE", "CREATIVE_DEFAULT", "CUSTOM"],
       creative_link_type: ["PORTFOLIO", "LINKEDIN", "BEHANCE", "DRIBBBLE", "GITHUB", "OTHER"],

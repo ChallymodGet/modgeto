@@ -279,8 +279,8 @@ export function SubscriptionStatus({
       break;
     case "PAST_DUE":
       message = graceEndsAt
-        ? `We couldn't take your last payment. Update your card by ${formatDate(graceEndsAt)} to keep your Services published.`
-        : "We couldn't take your last payment. Update your card to keep your Services published.";
+        ? `We couldn't take your last payment. Pay by ${formatDate(graceEndsAt)} to keep your Services published.`
+        : "We couldn't take your last payment. Pay now to keep your Services published.";
       break;
     case "EXPIRED":
       message =

@@ -10,7 +10,9 @@
  *
  * Settings: PAYSTACK_SECRET_KEY (a test key, required), PAYSTACK_LOCAL_PORT
  * (54330), PAYSTACK_LOCAL_WEBHOOK_URL (http://127.0.0.1:3000/api/paystack/webhook;
- * "off" sends none, to test the return check alone).
+ * "off" sends none, to test the return check alone), PAYSTACK_LOCAL_CHARGE for
+ * saved-card renewals: success (default), fail, or pending (answers "ongoing";
+ * asking again later says it succeeded).
  */
 import { createHmac, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
@@ -26,6 +28,7 @@ const PORT = Number(process.env.PAYSTACK_LOCAL_PORT ?? 54330);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const WEBHOOK =
   process.env.PAYSTACK_LOCAL_WEBHOOK_URL ?? "http://127.0.0.1:3000/api/paystack/webhook";
+const CHARGE = process.env.PAYSTACK_LOCAL_CHARGE ?? "success";
 
 /** reference -> transaction */
 const transactions = new Map();
@@ -148,6 +151,48 @@ const server = createServer(async (req, res) => {
         reference: body.reference,
       },
     });
+  }
+
+  if (req.method === "POST" && path === "/transaction/charge_authorization") {
+    let body;
+    try {
+      body = JSON.parse(await readBody(req));
+    } catch {
+      return json(res, 400, { status: false, message: "Invalid JSON" });
+    }
+    const amount = Number(body.amount);
+    if (
+      !/^AUTH_/.test(body.authorization_code ?? "") ||
+      !body.email ||
+      !body.reference ||
+      !Number.isInteger(amount)
+    ) {
+      return json(res, 400, {
+        status: false,
+        message: "authorization_code, email, reference and amount are required",
+      });
+    }
+    if (transactions.has(body.reference)) {
+      return json(res, 400, { status: false, message: "Duplicate Transaction Reference" });
+    }
+    const t = {
+      id: nextId++,
+      reference: body.reference,
+      email: body.email,
+      amount,
+      currency: body.currency ?? "NGN",
+      metadata: body.metadata ?? {},
+      status: CHARGE === "fail" ? "failed" : "success",
+      paidAt: CHARGE === "fail" ? null : new Date().toISOString(),
+      customerCode: `CUS_${randomBytes(6).toString("hex")}`,
+      authorizationCode: body.authorization_code,
+    };
+    transactions.set(body.reference, t);
+    console.log(`paystack-local: charge ${t.reference} -> ${CHARGE}`);
+    if (CHARGE === "success") await sendWebhook(t);
+    const data = transactionData(t);
+    if (CHARGE === "pending") data.status = "ongoing";
+    return json(res, 200, { status: true, message: "Charge attempted", data });
   }
 
   const verify = path.match(/^\/transaction\/verify\/([^/]+)$/);
