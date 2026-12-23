@@ -3,14 +3,15 @@
 /**
  * Subscription (docs/04 §15, docs/06 §69–72, docs/05 §50–53, PRD SUB-001–008,
  * D-001, D-014–D-016). Capacity, change capacity, downgrade allocation, the
- * free Service, billing and status. Paystack checkout and its webhook are
- * SIMULATED until Phase 12; capacity changes only when "Paystack" confirms.
- * With real accounts (8e-2d, D-055) it shows the real plan and billing
- * history, and capacity changes stay off until Paystack is connected.
+ * free Service, billing and status. With sample data Paystack is SIMULATED.
+ * With real accounts (D-055, D-065) paying opens once Paystack is set up: the
+ * Creative pays by card on Paystack, and capacity changes only when Paystack
+ * confirms it to the server. Lowering capacity and cancelling open in 12b.
  * Platform subscription only: Client Project payments never pass through here.
  */
 import { ArrowLeft, CreditCard, Info, LoaderCircle, ShieldCheck, TrendingUp } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
 import {
   CapacityPrice,
@@ -55,7 +56,9 @@ import type {
   Service,
   Subscription,
   SubscriptionBillingEvent,
+  SubscriptionCheckout,
 } from "@/types";
+import { startCheckoutAction } from "./checkout-actions";
 import {
   type ChangePlan,
   cancelScheduledChange,
@@ -78,6 +81,12 @@ const EVENT_LABEL: Record<BillingEventType, string> = {
 
 /** How long the simulated Paystack webhook takes to confirm. */
 const SIMULATED_CONFIRMATION_MS = 2500;
+/** Back from Paystack before it confirmed: check again this often, this many times. */
+const CONFIRM_POLL_MS = 3000;
+const CONFIRM_POLL_TRIES = 20;
+
+/** With real accounts: whether Paystack is set up, and whether US dollars are open. */
+export type BillingSettings = { payments: boolean; usd: boolean };
 
 export function SubscriptionScreen({
   creative: baseCreative,
@@ -86,6 +95,9 @@ export function SubscriptionScreen({
   subscription: baseSubscription,
   events: baseEvents,
   returnTo,
+  billing = { payments: false, usd: false },
+  checkout: returned = null,
+  notPaid = false,
 }: {
   creative: CreativeProfile;
   paymentMethods: PaymentMethod[];
@@ -94,6 +106,11 @@ export function SubscriptionScreen({
   events: SubscriptionBillingEvent[];
   /** Validated same-site path to go back to, e.g. the Builder's Preview and Publish. */
   returnTo: string | null;
+  billing?: BillingSettings;
+  /** The Paystack checkout the Creative just came back from (real accounts). */
+  checkout?: SubscriptionCheckout | null;
+  /** Paystack said the payment failed or was abandoned. */
+  notPaid?: boolean;
 }) {
   const creativeId = baseCreative.userId;
   const { creative, saveProfile } = useCreativeProfile(baseCreative, paymentMethods);
@@ -101,11 +118,21 @@ export function SubscriptionScreen({
   const real = useRealData();
   const simulated = useSubscriptionState(baseSubscription, creativeId);
   const simulatedEvents = useBillingEvents(baseEvents, creativeId);
-  // With real accounts: the stored plan, and no changes until Paystack (D-055).
+  // With real accounts: the stored plan, changed only by Paystack payments (D-055, D-065).
   const subscription = real ? baseSubscription : simulated.subscription;
   const events = real ? baseEvents : simulatedEvents;
   const { value, store } = simulated;
-  const billingOpen = !real;
+  // Paying for capacity: simulated, or real once Paystack is set up.
+  const paymentsOpen = !real || billing.payments;
+  // Lowering capacity and cancelling: simulated only until Phase 12b.
+  const schedulingOpen = !real;
+  const usdOpen = !real || billing.usd;
+  // A Creative already billed in US dollars waits until Paystack takes them.
+  const billingOpen = paymentsOpen && (subscription?.market !== "INTL" || usdOpen);
+  const router = useRouter();
+  const [paying, startPaying] = useTransition();
+  const [polls, setPolls] = useState(0);
+  const waiting = real && returned?.status === "PENDING" && !notPaid;
 
   const current = currentCapacity(subscription);
   const used = usedCapacity(services);
@@ -116,7 +143,7 @@ export function SubscriptionScreen({
     returnTo ? Math.min(Math.max(used + 1, current + 1), 10) : current,
   );
   const [keep, setKeep] = useState<string[] | null>(null);
-  const [checkout, setCheckout] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [justConfirmed, setJustConfirmed] = useState(false);
 
   const planServices = useMemo(
@@ -143,7 +170,7 @@ export function SubscriptionScreen({
   const byId = (id: string) => services.find((s) => s.id === id);
   const capacityServices = services.filter((s) => consumesCapacity(s.lifecycle));
   const currency = market ? MARKET_CURRENCY[market] : null;
-  const pending = billingOpen ? value.pending : undefined;
+  const pending = real ? undefined : value.pending;
   // Past due (D-015): paying again at the same capacity clears it within the grace period.
   const retryPlan =
     subscription?.status === "PAST_DUE" && subscription.market
@@ -199,8 +226,30 @@ export function SubscriptionScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending?.reference]);
 
+  // Back from Paystack before it confirmed: look again until it does (the webhook applies it).
+  useEffect(() => {
+    if (!waiting || polls >= CONFIRM_POLL_TRIES) return;
+    const timer = setTimeout(() => {
+      setPolls((n) => n + 1);
+      router.refresh();
+    }, CONFIRM_POLL_MS);
+    return () => clearTimeout(timer);
+  }, [waiting, polls, router]);
+
   const startCheckout = () => {
     if (!billingOpen || plan.kind !== "PAY") return;
+    if (real) {
+      startPaying(async () => {
+        const result = await startCheckoutAction({ target: plan.target, market, returnTo });
+        if (result.ok) {
+          // Paystack's card page; it sends the Creative back to Modgeto afterwards.
+          window.location.assign(result.url);
+          return;
+        }
+        toast.error(result.message);
+      });
+      return;
+    }
     // Browser return alone never activates capacity: record it as pending.
     const ok = store.patch({
       pending: {
@@ -209,12 +258,12 @@ export function SubscriptionScreen({
         startedAt: new Date().toISOString(),
       },
     });
-    setCheckout(false);
-    if (!ok) toast.error("Couldn't start checkout. Try again.");
+    setCheckoutOpen(false);
+    if (!ok) toast.error("Couldn't open Paystack. Try again.");
   };
 
   const schedule = () => {
-    if (!billingOpen || plan.kind !== "DOWNGRADE" || !subscription || keepProblem) return;
+    if (!schedulingOpen || plan.kind !== "DOWNGRADE" || !subscription || keepProblem) return;
     const now = new Date().toISOString();
     const result = schedulePlanDowngrade({ subscription, plan, now, newId });
     if (!result.ok) {
@@ -234,7 +283,7 @@ export function SubscriptionScreen({
   };
 
   const keepCurrent = () => {
-    if (!billingOpen || !subscription) return;
+    if (!schedulingOpen || !subscription) return;
     store.patch({
       subscription: cancelScheduledChange(subscription, new Date().toISOString()),
       scheduledKeep: undefined,
@@ -273,6 +322,68 @@ export function SubscriptionScreen({
               </p>
             </div>
           </div>
+        )}
+
+        {waiting && (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-xl border border-info-border bg-info-subtle p-4"
+          >
+            {polls < CONFIRM_POLL_TRIES ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="mt-0.5 size-5 shrink-0 animate-spin text-info motion-reduce:animate-none"
+              />
+            ) : (
+              <Info aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-info" />
+            )}
+            <div className="flex flex-col gap-1">
+              <p className="text-label text-foreground">
+                Waiting for Paystack to confirm your payment
+              </p>
+              <p className="text-body-sm text-foreground-secondary">
+                {polls < CONFIRM_POLL_TRIES
+                  ? `${servicesCount(returned.publishedServiceLimit)}. Your capacity changes once Paystack confirms it. You can leave this page.`
+                  : "This is taking longer than usual. Your capacity changes once Paystack confirms it, and you're never charged twice for one payment. Check back in a few minutes."}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {real && returned?.status === "SUCCEEDED" && (
+          <Callout
+            tone="success"
+            className="text-foreground"
+            action={
+              returnTo ? (
+                <ButtonLink href={returnTo} size="sm">
+                  <ArrowLeft aria-hidden="true" />
+                  Back to your Service
+                </ButtonLink>
+              ) : undefined
+            }
+          >
+            <p>
+              Payment confirmed. You can now publish {servicesCount(returned.publishedServiceLimit)}
+              .
+            </p>
+          </Callout>
+        )}
+
+        {real &&
+          (returned?.status === "FAILED" || (notPaid && returned?.status !== "SUCCEEDED")) && (
+            <Callout tone="warning" className="text-foreground">
+              <p>Your payment didn&apos;t go through, so nothing changed. You can try again.</p>
+            </Callout>
+          )}
+
+        {real && returned?.status === "MISMATCH" && (
+          <Callout tone="danger" className="text-foreground">
+            <p>
+              Paystack reported a different amount from your capacity&apos;s price, so your capacity
+              hasn&apos;t changed. Contact Modgeto support with reference {returned.reference}.
+            </p>
+          </Callout>
         )}
 
         {justConfirmed && returnTo && !pending && (
@@ -317,7 +428,7 @@ export function SubscriptionScreen({
               </div>
             )}
           </div>
-          {billingOpen && subscription?.scheduledServiceLimit != null && (
+          {schedulingOpen && subscription?.scheduledServiceLimit != null && (
             <Button variant="secondary" size="sm" className="self-start" onClick={keepCurrent}>
               Keep {subscription.publishedServiceLimit} Services
             </Button>
@@ -327,7 +438,7 @@ export function SubscriptionScreen({
               className="self-start"
               onClick={() => {
                 setTarget(subscription.publishedServiceLimit);
-                setCheckout(true);
+                setCheckoutOpen(true);
               }}
             >
               <CreditCard aria-hidden="true" />
@@ -343,7 +454,13 @@ export function SubscriptionScreen({
           title="Change capacity"
           description={`You currently have ${used} active ${serviceWord(used)}. Choose how many Services you want to keep active.`}
         >
-          {!billingOpen && (
+          {paymentsOpen && !billingOpen && (
+            <Callout tone="info">
+              Paying in US dollars opens soon. Until then your current capacity stays as it is, and
+              you can compare prices below.
+            </Callout>
+          )}
+          {!paymentsOpen && (
             <Callout tone="info">
               Changing your capacity opens soon. Until then your current capacity stays as it is,
               and you can compare prices below.
@@ -364,7 +481,10 @@ export function SubscriptionScreen({
                 <RadioItem
                   value="INTL"
                   label="Everywhere else"
-                  description="Billed in US dollars ($)."
+                  description={
+                    usdOpen ? "Billed in US dollars ($)." : "Billed in US dollars ($). Opens soon."
+                  }
+                  disabled={!usdOpen}
                 />
               </RadioGroup>
             </FormFieldset>
@@ -404,8 +524,8 @@ export function SubscriptionScreen({
                   {billingOpen && (
                     <Button
                       className="self-start"
-                      onClick={() => setCheckout(true)}
-                      disabled={Boolean(pending)}
+                      onClick={() => setCheckoutOpen(true)}
+                      disabled={Boolean(pending) || paying}
                     >
                       <TrendingUp aria-hidden="true" />
                       {plan.reason === "RENEW"
@@ -440,7 +560,7 @@ export function SubscriptionScreen({
                     {plan.effectiveAt ? formatDate(plan.effectiveAt) : "the end of this period"}.
                     You keep {current} Services until then.
                   </p>
-                  {billingOpen && plan.needsAllocation && (
+                  {schedulingOpen && plan.needsAllocation && (
                     <ServiceAllocation
                       services={capacityServices.map((s) => ({
                         id: s.id,
@@ -459,14 +579,19 @@ export function SubscriptionScreen({
                       Requests and Projects carry on.
                     </p>
                   )}
-                  {billingOpen && keepProblem && (
+                  {schedulingOpen && keepProblem && (
                     <p role="alert" className="text-body-sm font-medium text-danger">
                       {keepProblem === "TOO_MANY_KEPT"
                         ? `Choose up to ${plan.target} Services.`
                         : "Keep your free Service, or choose a different free Service below."}
                     </p>
                   )}
-                  {billingOpen && (
+                  {!schedulingOpen && (
+                    <p className="text-body-sm text-foreground-secondary">
+                      Lowering your capacity opens soon. Until then you keep {current} Services.
+                    </p>
+                  )}
+                  {schedulingOpen && (
                     <Button variant="secondary" className="self-start" onClick={schedule}>
                       {plan.target === 1 ? "End paid capacity" : "Schedule change"}
                     </Button>
@@ -531,6 +656,15 @@ export function SubscriptionScreen({
           title="Billing"
           description="Paystack handles your Modgeto subscription. Client Project payments never go through Modgeto."
         >
+          {subscription?.card && (
+            <p className="flex gap-2 text-body-sm text-foreground">
+              <CreditCard aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <span>
+                Paying with {cardBrand(subscription.card.brand)} ending {subscription.card.last4}
+                {subscription.card.expires ? `, expires ${subscription.card.expires}` : ""}.
+              </span>
+            </p>
+          )}
           {events.length === 0 ? (
             <p className="text-body-sm text-foreground-secondary">No subscription payments yet.</p>
           ) : (
@@ -561,14 +695,15 @@ export function SubscriptionScreen({
         </Panel>
       </div>
 
-      {/* Paystack checkout (SIMULATED until Phase 12) */}
-      <Dialog open={checkout} onOpenChange={setCheckout}>
+      {/* Paystack checkout (D-065; simulated with sample data) */}
+      <Dialog open={checkoutOpen} onOpenChange={(open) => !paying && setCheckoutOpen(open)}>
         <DialogContent size="sm">
           <DialogHeader>
             <DialogTitle>Pay with Paystack</DialogTitle>
             <DialogDescription>
-              Simulated until Paystack is connected. In the live product you finish payment on
-              Paystack, and your capacity changes when Paystack confirms it.
+              {real
+                ? "You pay by card on Paystack. Your capacity changes when Paystack confirms the payment, and the same card renews it each month."
+                : "Simulated with sample data. In the live product you pay by card on Paystack, and your capacity changes when Paystack confirms it."}
             </DialogDescription>
           </DialogHeader>
           {plan.kind === "PAY" && (
@@ -592,13 +727,40 @@ export function SubscriptionScreen({
             </DialogBody>
           )}
           <DialogFooter>
-            <DialogClose render={<Button variant="secondary">Cancel</Button>} />
-            <Button onClick={startCheckout}>
-              {plan.kind === "PAY" ? `Pay ${formatMoney(plan.price)}` : "Pay"}
+            <DialogClose
+              render={
+                <Button variant="secondary" disabled={paying}>
+                  Cancel
+                </Button>
+              }
+            />
+            <Button onClick={startCheckout} disabled={paying} aria-busy={paying}>
+              {paying && (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="animate-spin motion-reduce:animate-none"
+                />
+              )}
+              {paying
+                ? "Opening Paystack"
+                : plan.kind === "PAY"
+                  ? `Pay ${formatMoney(plan.price)}`
+                  : "Pay"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </PageContainer>
   );
+}
+
+/** Card brand as Paystack names it, in a readable form. */
+function cardBrand(brand: string | null): string {
+  if (!brand) return "card";
+  const b = brand.trim().toLowerCase();
+  if (b === "visa") return "Visa";
+  if (b === "mastercard") return "Mastercard";
+  if (b === "verve") return "Verve";
+  if (b.startsWith("american")) return "American Express";
+  return "card";
 }

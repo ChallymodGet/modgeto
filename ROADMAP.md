@@ -296,8 +296,14 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 
 ## Phase 12: Paystack subscriptions
 
-- [ ] Up to 18 paid plans (capacity × market). Market is set at the first upgrade (D-014).
-- [ ] Checkout initialization, then a signed and idempotent webhook, then capacity activation. Returning from the browser alone never activates anything.
+| Part | Scope | Status |
+| --- | --- | --- |
+| 12a | Paying for capacity: Paystack checkout (card), signed webhook and a server check on return, activation, the Subscription screen switched on (Nigeria) | ✅ Done 23 Dec 2026 (D-065). Migration `20261223000011_subscription_checkout.sql`: `start_checkout` works out what is being paid for and checks the D-001 price, at most 10 starts an hour; `complete_checkout` applies a confirmed payment once, holds a different amount or currency for support, starts the monthly period, keeps the card's brand and last four digits, saves the reusable authorization (server only), records billing history and brings back inactive Services that fit. `features/subscriptions/`: the Paystack client and webhook signature check (`paystack.ts`), the Server Action that opens Paystack's page (`checkout-actions.ts`), and `/api/paystack/callback` and `/api/paystack/webhook`. Subscription with real accounts: pay with Paystack, waiting, confirmed, not paid and held states, the card in use; International shows as opening soon; lowering capacity and cancelling open in 12b. `pnpm paystack:local` is a stand-in Paystack for testing. Tests: 35 pgTAP (633 in all), 10 unit tests (settings, references, signatures, reading payments), and a 38-step browser run against the stand-in (first upgrade through the webhook, an upgrade by the return check alone, a declined payment, replayed, unsigned, wrong-key and changed webhooks, a wrong amount held, another Creative's payment not shown, inactive Services brought back). |
+
+- [ ] Up to 18 paid plans (capacity × market). Not used: Modgeto renews with the saved card instead (D-065). Market is set at the first upgrade (D-014).
+- [x] Checkout initialization, then a signed and idempotent webhook, then capacity activation. Returning from the browser alone never activates anything. Done in 12a.
+- [ ] 12b: renewals with the saved card, past due with the 7-day grace period, expiry with D-016 deactivation, scheduled downgrades and cancel, and their notifications. No Paystack key in production before 12b (D-065).
+- [ ] Before launch (manual, D-065): Paystack webhook URL `<SITE_URL>/api/paystack/webhook`; `PAYSTACK_SECRET_KEY` in Vercel after 12b; US dollars once Paystack allows (`SUBSCRIPTION_USD_ENABLED=true`).
 - [ ] Upgrade, downgrade scheduling, past due with the 7-day grace period, expiry with D-016 deactivation, and renewal with reactivation.
 - [ ] Platform billing records stay fully separate from Project payment records.
 

@@ -20,8 +20,21 @@ export type Subscription = {
   cancelAtPeriodEnd: boolean;
   paystackCustomerCode: string | null;
   paystackSubscriptionCode: string | null;
+  /** The card Paystack charges, shown as brand and last four digits only (D-065). */
+  card?: { brand: string | null; last4: string; expires: string | null } | null;
   createdAt: Timestamp;
   updatedAt: Timestamp;
+};
+
+/** A payment for capacity started with Paystack (D-065). */
+export type SubscriptionCheckout = {
+  reference: string;
+  status: "PENDING" | "SUCCEEDED" | "FAILED" | "MISMATCH" | "SUPERSEDED";
+  reason: "UPGRADE" | "RENEW" | "RECOVER";
+  publishedServiceLimit: number;
+  amountMinor: bigint;
+  currency: "NGN" | "USD";
+  createdAt: Timestamp;
 };
 
 /** Effective-dated price row; Admin changes add rows and never rewrite history (docs/06 §79). */

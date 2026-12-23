@@ -729,6 +729,9 @@ export type Database = {
       creative_subscriptions: {
         Row: {
           cancel_at_period_end: boolean;
+          card_brand: string | null;
+          card_expires: string | null;
+          card_last4: string | null;
           created_at: string;
           creative_id: string;
           current_period_end: string | null;
@@ -746,6 +749,9 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           cancel_at_period_end?: boolean;
+          card_brand?: string | null;
+          card_expires?: string | null;
+          card_last4?: string | null;
           created_at?: string;
           creative_id: string;
           current_period_end?: string | null;
@@ -762,6 +768,9 @@ export type Database = {
         };
         Update: {
           cancel_at_period_end?: boolean;
+          card_brand?: string | null;
+          card_expires?: string | null;
+          card_last4?: string | null;
           created_at?: string;
           creative_id?: string;
           current_period_end?: string | null;
@@ -2322,6 +2331,100 @@ export type Database = {
           },
         ];
       };
+      subscription_checkouts: {
+        Row: {
+          amount_minor: number;
+          completed_at: string | null;
+          created_at: string;
+          creative_id: string;
+          currency: Database["public"]["Enums"]["currency"];
+          id: string;
+          market: Database["public"]["Enums"]["subscription_market"];
+          problem: string | null;
+          published_service_limit: number;
+          reason: Database["public"]["Enums"]["checkout_reason"];
+          reference: string;
+          status: Database["public"]["Enums"]["checkout_status"];
+          subscription_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          completed_at?: string | null;
+          created_at?: string;
+          creative_id: string;
+          currency: Database["public"]["Enums"]["currency"];
+          id?: string;
+          market: Database["public"]["Enums"]["subscription_market"];
+          problem?: string | null;
+          published_service_limit: number;
+          reason: Database["public"]["Enums"]["checkout_reason"];
+          reference: string;
+          status?: Database["public"]["Enums"]["checkout_status"];
+          subscription_id: string;
+        };
+        Update: {
+          amount_minor?: number;
+          completed_at?: string | null;
+          created_at?: string;
+          creative_id?: string;
+          currency?: Database["public"]["Enums"]["currency"];
+          id?: string;
+          market?: Database["public"]["Enums"]["subscription_market"];
+          problem?: string | null;
+          published_service_limit?: number;
+          reason?: Database["public"]["Enums"]["checkout_reason"];
+          reference?: string;
+          status?: Database["public"]["Enums"]["checkout_status"];
+          subscription_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subscription_checkouts_creative_id_fkey";
+            columns: ["creative_id"];
+            isOneToOne: false;
+            referencedRelation: "creative_profiles";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "subscription_checkouts_subscription_id_fkey";
+            columns: ["subscription_id"];
+            isOneToOne: false;
+            referencedRelation: "creative_subscriptions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      subscription_payment_authorizations: {
+        Row: {
+          authorization_code: string;
+          customer_email: string;
+          saved_at: string;
+          subscription_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          authorization_code: string;
+          customer_email: string;
+          saved_at?: string;
+          subscription_id: string;
+        };
+        Update: {
+          authorization_code?: string;
+          customer_email?: string;
+          saved_at?: string;
+          subscription_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subscription_payment_authorizations_subscription_id_fkey";
+            columns: ["subscription_id"];
+            isOneToOne: true;
+            referencedRelation: "creative_subscriptions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       terms_acceptances: {
         Row: {
           accepted_at: string;
@@ -2527,6 +2630,18 @@ export type Database = {
         };
         Returns: undefined;
       };
+      complete_checkout: {
+        Args: {
+          p_amount_minor: number;
+          p_authorization?: Json;
+          p_currency: string;
+          p_customer_code?: string;
+          p_paid_at: string;
+          p_paystack_event_id?: string;
+          p_reference: string;
+        };
+        Returns: string;
+      };
       confirm_payment: {
         Args: {
           p_amount_minor: number;
@@ -2603,6 +2718,7 @@ export type Database = {
         Args: { purchased: number; status: Database["public"]["Enums"]["subscription_status"] };
         Returns: number;
       };
+      fail_checkout: { Args: { p_problem: string; p_reference: string }; Returns: undefined };
       fail_phone_code: { Args: { p_id: string }; Returns: undefined };
       finish_email_job: {
         Args: { p_error?: string; p_id: string; p_permanent?: boolean; p_sent: boolean };
@@ -2816,6 +2932,16 @@ export type Database = {
         Returns: string;
       };
       set_service_order: { Args: { p_ids: string[] }; Returns: undefined };
+      start_checkout: {
+        Args: {
+          p_amount_minor: number;
+          p_creative: string;
+          p_market: Database["public"]["Enums"]["subscription_market"];
+          p_reference: string;
+          p_target: number;
+        };
+        Returns: Database["public"]["Enums"]["checkout_reason"];
+      };
       start_project: { Args: { p_creative: string; p_request: string }; Returns: string };
       submit_request: {
         Args: {
@@ -2884,6 +3010,8 @@ export type Database = {
         | "FILE"
         | "MULTIPLE_FILE"
         | "VISUAL_SELECTION";
+      checkout_reason: "UPGRADE" | "RENEW" | "RECOVER";
+      checkout_status: "PENDING" | "SUCCEEDED" | "FAILED" | "MISMATCH" | "SUPERSEDED";
       commitment_mode: "NONE" | "CREATIVE_DEFAULT" | "CUSTOM";
       creative_link_type: "PORTFOLIO" | "LINKEDIN" | "BEHANCE" | "DRIBBBLE" | "GITHUB" | "OTHER";
       currency: "NGN" | "USD" | "GBP" | "EUR";
@@ -3076,6 +3204,8 @@ export const Constants = {
         "MULTIPLE_FILE",
         "VISUAL_SELECTION",
       ],
+      checkout_reason: ["UPGRADE", "RENEW", "RECOVER"],
+      checkout_status: ["PENDING", "SUCCEEDED", "FAILED", "MISMATCH", "SUPERSEDED"],
       commitment_mode: ["NONE", "CREATIVE_DEFAULT", "CUSTOM"],
       creative_link_type: ["PORTFOLIO", "LINKEDIN", "BEHANCE", "DRIBBBLE", "GITHUB", "OTHER"],
       currency: ["NGN", "USD", "GBP", "EUR"],

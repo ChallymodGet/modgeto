@@ -399,6 +399,9 @@ function toSubscription(r: Row<"creative_subscriptions">): Subscription {
     cancelAtPeriodEnd: r.cancel_at_period_end,
     paystackCustomerCode: r.paystack_customer_code,
     paystackSubscriptionCode: r.paystack_subscription_code,
+    card: r.card_last4
+      ? { brand: r.card_brand, last4: r.card_last4, expires: r.card_expires }
+      : null,
     createdAt: iso(r.created_at),
     updatedAt: iso(r.updated_at),
   };
@@ -1023,6 +1026,30 @@ export function createSupabaseRepositories(): Repositories {
             .order("occurred_at", { ascending: false }),
         );
         return rows.map(billingEventFromRow);
+      },
+      async getCheckout(creativeId, reference) {
+        if (!UUID.test(creativeId)) return null;
+        // Readable only by its Creative (and Admins).
+        const db = await serverClient();
+        const row = must<Row<"subscription_checkouts"> | null>(
+          await db
+            .from("subscription_checkouts")
+            .select("*")
+            .eq("creative_id", creativeId)
+            .eq("reference", reference)
+            .maybeSingle(),
+        );
+        return row
+          ? {
+              reference: row.reference,
+              status: row.status,
+              reason: row.reason,
+              publishedServiceLimit: row.published_service_limit,
+              amountMinor: big(row.amount_minor),
+              currency: row.currency === "USD" ? "USD" : "NGN",
+              createdAt: iso(row.created_at),
+            }
+          : null;
       },
     },
   };

@@ -163,6 +163,10 @@ export const fixtureRepositories: Repositories = {
         data.billingEvents.filter((e) => e.subscriptionId === subscriptionId).sort(newestFirst),
       );
     },
+    // Sample data has no Paystack checkouts: the screen simulates them (D-065).
+    async getCheckout() {
+      return null;
+    },
   },
 
   notifications: {
