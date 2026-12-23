@@ -2628,6 +2628,16 @@ export type Database = {
         Args: { p_attachments?: string[]; p_client: string; p_message: string; p_request: string };
         Returns: string;
       };
+      request_payment_methods: {
+        Args: { p_request: string };
+        Returns: {
+          creative_id: string;
+          id: string;
+          instructions: string;
+          label: string;
+          type: Database["public"]["Enums"]["payment_method_type"];
+        }[];
+      };
       save_service_working_copy: {
         Args: { p_document: Json; p_name: string; p_service: string; p_slug: string };
         Returns: undefined;

@@ -6,6 +6,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { fromMinorJson, toMinorJson } from "@/lib/db/json-money";
 import type { ServiceIds } from "@/lib/db/service-rows";
 import type { Service } from "@/types";
 
@@ -13,19 +14,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (id: string) => UUID.test(id);
 
 /** Money is bigint in the domain; JSON keeps it as {"$minor": "123"}. */
-export function encodeServiceDoc(service: Service): unknown {
-  return JSON.parse(
-    JSON.stringify(service, (_, v) => (typeof v === "bigint" ? { $minor: v.toString() } : v)),
-  );
-}
+export const encodeServiceDoc = (service: Service): unknown => toMinorJson(service);
 
-export function decodeServiceDoc(doc: unknown): Service {
-  return JSON.parse(JSON.stringify(doc), (_, v) =>
-    v && typeof v === "object" && !Array.isArray(v) && typeof v.$minor === "string"
-      ? BigInt(v.$minor)
-      : v,
-  ) as Service;
-}
+export const decodeServiceDoc = (doc: unknown): Service => fromMinorJson<Service>(doc);
 
 const list = z.array(z.unknown()).max(200);
 
@@ -118,13 +109,11 @@ export function withFreshChildIds(s: Service): Service {
       .map((id) => [id, crypto.randomUUID()]),
   );
   if (fresh.size === 0) return s;
-  return JSON.parse(
-    JSON.stringify(encodeServiceDoc(s), (_, v) =>
-      typeof v === "string" && fresh.has(v) ? fresh.get(v) : v,
+  return decodeServiceDoc(
+    JSON.parse(
+      JSON.stringify(encodeServiceDoc(s), (_, v) =>
+        typeof v === "string" && fresh.has(v) ? fresh.get(v) : v,
+      ),
     ),
-    (_, v) =>
-      v && typeof v === "object" && !Array.isArray(v) && typeof v.$minor === "string"
-        ? BigInt(v.$minor)
-        : v,
-  ) as Service;
+  );
 }

@@ -4,14 +4,15 @@
  * 10 Dec 2026). Local development only; never run against production.
  *
  * Fixture ids such as "u-ada" become fixed UUIDs (fixtureUuid). Ids inside a
- * Service (packages, questions, choices) are scoped to that Service. Covers what
- * the public pages need (Phase 8e-1); Requests and Projects follow in 8e-2.
+ * Service (packages, questions, choices) are scoped to that Service. Requests
+ * and Projects (8e-2c) keep their snapshots exactly as the fixtures built them.
  * Regenerate with `pnpm db:seed`.
  */
 import { createHash } from "node:crypto";
 import { byDisplayOrder } from "@/lib/collections";
 import * as data from "@/lib/fixtures";
 import type { Service } from "@/types";
+import { REQUEST_TABLES, type RequestIds, requestRows } from "./request-rows";
 import {
   SERVICE_CHILD_TABLES,
   type ServiceIds,
@@ -220,5 +221,24 @@ export function buildSeedSql(): string {
         `where user_id = ${id(c.userId)};\n`,
     );
   }
+
+  out.push("\n-- Requests and Projects (8e-2c): one per reachable status.\n");
+  const ids: RequestIds = {
+    record: fixtureUuid,
+    user: fixtureUuid,
+    service: fixtureUuid,
+    paymentMethod: fixtureUuid,
+  };
+  for (const detail of data.requestDetails) {
+    const project = data.projects.find((p) => p.requestId === detail.request.id) ?? null;
+    const rows = requestRows(detail, project, ids);
+    out.push(`\n-- ${detail.request.reference} ${detail.request.title}\n`);
+    for (const table of REQUEST_TABLES) out.push(insert(table, rows[table]));
+  }
+  const last = Math.max(...data.requestDetails.map((d) => Number(d.request.reference.slice(3))));
+  out.push(
+    "\n-- New Requests take references after the sample ones.\n",
+    `select setval('public.request_reference_seq', ${last});\n`,
+  );
   return out.join("");
 }

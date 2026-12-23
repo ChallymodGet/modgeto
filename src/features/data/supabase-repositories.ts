@@ -2,16 +2,31 @@
  * Supabase repositories (Phase 8e-1). The public reads, the Creative profile and
  * the Service pages from Service detail to Submitted, come from the database
  * through the anon client, so row level security decides what a visitor sees.
- * Everything that needs a signed-in person stays on the fixtures until sign-in
- * (Phase 9) and 8e-2.
+ * Personal reads (8e-2) run as the signed-in person, so row level security
+ * limits them to what that person may see. Fixture ids (not UUIDs) still fall
+ * back to the fixtures for the component showcase.
  */
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cache } from "react";
 import { decodeModifier, decodeRevisionPolicy } from "@/lib/db/codecs";
+import {
+  type AgreementRow,
+  type RequestRow,
+  projectFromRows,
+  requestFromRows,
+} from "@/lib/db/request-rows";
 import type { BriefQuestion, BriefSection } from "@/lib/domain";
 import { type PublicClient, publicClient } from "@/lib/supabase/public-client";
 import { serverClient } from "@/lib/supabase/server-client";
-import type { CreativeProfile, Service, Subscription } from "@/types";
+import type {
+  CreativeProfile,
+  Project,
+  Request,
+  RequestDetail,
+  Service,
+  Subscription,
+} from "@/types";
 import type { Database } from "@/types/database";
 import { decodeServiceDoc } from "@/features/services/service-doc";
 import { fixtureRepositories as fixtures } from "./fixture-repositories";
@@ -381,6 +396,147 @@ function toSubscription(r: Row<"creative_subscriptions">): Subscription {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Requests and Projects (8e-2c), as the signed-in person
+// ---------------------------------------------------------------------------
+
+type Db = SupabaseClient<Database>;
+
+/** Details loaded during this server render, so a list and its details share one read. */
+const detailCache = cache(() => new Map<string, Promise<RequestDetail | null>>());
+
+/** Request ids with their Project ids. */
+async function projectIdsFor(db: Db, requestIds: string[]): Promise<Map<string, string>> {
+  if (requestIds.length === 0) return new Map();
+  const rows = must(
+    await db.from("projects").select("id, request_id").in("request_id", requestIds),
+  );
+  return new Map(rows.map((p) => [p.request_id, p.id]));
+}
+
+/** Full details for these Requests, each child table read once for all of them. */
+async function loadDetails(db: Db, requests: RequestRow[]): Promise<RequestDetail[]> {
+  if (requests.length === 0) return [];
+  const ids = requests.map((r) => r.id);
+  const [
+    proposals,
+    agreements,
+    terms,
+    responses,
+    attachments,
+    declarations,
+    confirmations,
+    adjustments,
+    projectIds,
+  ] = await Promise.all([
+    db.from("commercial_proposals").select("*").in("request_id", ids).then(must),
+    db
+      .from("commercial_agreements")
+      .select("*")
+      .in("request_id", ids)
+      .is("superseded_at", null)
+      .then(must),
+    db.from("terms_acceptances").select("*").in("request_id", ids).then(must),
+    db.from("request_responses").select("*").in("request_id", ids).then(must),
+    db.from("request_response_attachments").select("*").in("request_id", ids).then(must),
+    db.from("project_payment_declarations").select("*").in("request_id", ids).then(must),
+    db.from("project_payment_confirmations").select("*").in("request_id", ids).then(must),
+    db.from("project_payment_adjustments").select("*").in("request_id", ids).then(must),
+    projectIdsFor(db, ids),
+  ]);
+  const of = <T extends { request_id: string }>(rows: T[], id: string) =>
+    rows.filter((x) => x.request_id === id);
+  return requests.map((request) =>
+    requestFromRows({
+      request,
+      projectId: projectIds.get(request.id) ?? null,
+      proposals: of(proposals, request.id),
+      agreement: agreements.find((a) => a.request_id === request.id) ?? null,
+      termsAcceptances: of(terms, request.id),
+      responses: of(responses, request.id),
+      attachments: of(attachments, request.id),
+      declarations: of(declarations, request.id),
+      confirmations: of(confirmations, request.id),
+      adjustments: of(adjustments, request.id),
+    }),
+  );
+}
+
+/** One side's Requests, newest first; their details are kept for this render. */
+async function listRequests(
+  column: "creative_id" | "client_id",
+  userId: string,
+): Promise<Request[]> {
+  const db = await serverClient();
+  const rows = must(
+    await db
+      .from("requests")
+      .select("*")
+      .eq(column, userId)
+      .order("submitted_at", { ascending: false }),
+  );
+  const details = loadDetails(db, rows);
+  const cached = detailCache();
+  rows.forEach((r, i) =>
+    cached.set(
+      r.id,
+      details.then((d) => d[i] ?? null),
+    ),
+  );
+  return (await details).map((d) => d.request);
+}
+
+async function getRequestDetail(requestId: string): Promise<RequestDetail | null> {
+  const cached = detailCache();
+  const hit = cached.get(requestId);
+  if (hit) return hit;
+  const load = (async () => {
+    const db = await serverClient();
+    const row = must(await db.from("requests").select("*").eq("id", requestId).maybeSingle());
+    return row ? ((await loadDetails(db, [row]))[0] ?? null) : null;
+  })();
+  cached.set(requestId, load);
+  return load;
+}
+
+/** Projects with their Request snapshots and agreements, newest first. */
+async function loadProjects(
+  db: Db,
+  filter: { column: "creative_id" | "client_id" | "id"; value: string },
+): Promise<Project[]> {
+  const rows = must(
+    await db
+      .from("projects")
+      .select("*")
+      .eq(filter.column, filter.value)
+      .order("started_at", { ascending: false }),
+  );
+  if (rows.length === 0) return [];
+  const [requests, agreements] = await Promise.all([
+    db
+      .from("requests")
+      .select("*")
+      .in(
+        "id",
+        rows.map((p) => p.request_id),
+      )
+      .then(must),
+    db
+      .from("commercial_agreements")
+      .select("*")
+      .in(
+        "id",
+        rows.map((p) => p.agreement_id),
+      )
+      .then(must),
+  ]);
+  return rows.flatMap((p) => {
+    const request = requests.find((r) => r.id === p.request_id);
+    const agreement = agreements.find((a: AgreementRow) => a.id === p.agreement_id);
+    return request && agreement ? [projectFromRows(p, request, agreement)] : [];
+  });
+}
+
 export function createSupabaseRepositories(): Repositories {
   const db = publicClient;
   return {
@@ -521,6 +677,52 @@ export function createSupabaseRepositories(): Repositories {
         if (!UUID.test(serviceId)) return fixtures.services.getById(serviceId);
         const row = must(await db().from("services").select("*").eq("id", serviceId).maybeSingle());
         return row ? ((await loadServices(db(), [row]))[0] ?? null) : null;
+      },
+    },
+
+    requests: {
+      async listForCreative(creativeId) {
+        if (!UUID.test(creativeId)) return fixtures.requests.listForCreative(creativeId);
+        return listRequests("creative_id", creativeId);
+      },
+      async listForClient(clientId) {
+        if (!UUID.test(clientId)) return fixtures.requests.listForClient(clientId);
+        return listRequests("client_id", clientId);
+      },
+      async getDetail(requestId) {
+        if (!UUID.test(requestId)) return fixtures.requests.getDetail(requestId);
+        return getRequestDetail(requestId);
+      },
+      async paymentMethodsForClient(requestId) {
+        if (!UUID.test(requestId)) return fixtures.requests.paymentMethodsForClient(requestId);
+        // PAY-003: the database returns them only to this Request's Client, at the payment stage.
+        const rows = must(
+          await (await serverClient()).rpc("request_payment_methods", { p_request: requestId }),
+        );
+        return rows.map((m) => ({
+          id: m.id,
+          creativeId: m.creative_id,
+          type: m.type,
+          label: m.label,
+          instructions: m.instructions,
+          active: true,
+        }));
+      },
+    },
+
+    projects: {
+      async listForCreative(creativeId) {
+        if (!UUID.test(creativeId)) return fixtures.projects.listForCreative(creativeId);
+        return loadProjects(await serverClient(), { column: "creative_id", value: creativeId });
+      },
+      async listForClient(clientId) {
+        if (!UUID.test(clientId)) return fixtures.projects.listForClient(clientId);
+        return loadProjects(await serverClient(), { column: "client_id", value: clientId });
+      },
+      async getById(projectId) {
+        if (!UUID.test(projectId)) return fixtures.projects.getById(projectId);
+        const found = await loadProjects(await serverClient(), { column: "id", value: projectId });
+        return found[0] ?? null;
       },
     },
 

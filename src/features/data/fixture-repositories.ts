@@ -92,6 +92,22 @@ export const fixtureRepositories: Repositories = {
     async getDetail(requestId) {
       return copy(data.requestDetails.find((d) => d.request.id === requestId) ?? null);
     },
+    async paymentMethodsForClient(requestId) {
+      // FIXTURE PHASE: progress made in the browser isn't visible to the server, so the
+      // Service's methods are returned at any stage and the screen shows them only at the
+      // payment stage. With Supabase the database decides from the stored status.
+      const detail = data.requestDetails.find((d) => d.request.id === requestId);
+      const service = data.services.find((s) => s.id === detail?.request.serviceId);
+      if (!detail || !service) return [];
+      return copy(
+        data.paymentMethods.filter(
+          (m) =>
+            m.active &&
+            m.creativeId === detail.request.creativeId &&
+            service.paymentMethodIds.includes(m.id),
+        ),
+      );
+    },
   },
 
   projects: {

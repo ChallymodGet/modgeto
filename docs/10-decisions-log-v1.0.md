@@ -516,6 +516,14 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 - **Drafts.** A new Draft is created with the name "Untitled Service" and a placeholder link address. Once the Creative types a valid name and link address, the Draft takes them, so lists show the name and the address is held for that Draft. A link address another of their Services already uses is reported at Publish.
 - Writing content, publishing and the other lifecycle actions are done only by the server's service role, with the Creative taken from the verified session. Saving the working copy, creating a Draft and reordering run as the Creative, so row level security applies.
 
+### D-057 Submitting with real accounts, and Brief files before file storage (approved 23 December 2026)
+
+- **8e-2c in two parts (owner's choice).** 8e-2c-1: real Submit, Request and Project reads for Creatives and Clients, the sample Requests in the local seed, and payment instructions only at the payment stage. 8e-2c-2: every Request, payment and Project action as a checked Server Action.
+- **The server builds the Request.** Submit sends only the Client's choices and Brief answers. The server reloads the live Service and Creative, checks the Service takes Requests and the Client's email and phone are verified, prices the selection and builds every snapshot itself, then stores the Request in one step. Only answers to the Service's own Brief questions are kept. The same idempotency key always returns the same Request (CFG-006). Until Requests have names of their own, a Request is titled with the Service's name.
+- **Brief files wait for file storage (owner's choice).** With real accounts, until Phase 10 brings Cloudflare R2, Brief file questions are optional and say "File uploads open soon. You can skip this question for now." File answers are left out of the submission. Phase 10 turns uploads back on with the questions' own Required setting. Sample-data mode keeps the simulated upload.
+- **Payment instructions (PAY-003).** The database gives a Creative's payment instructions to the Client of a Request only while that stored Request is at the payment stage, and only for the active methods its Service offers.
+- **Money in stored JSON.** Snapshots, proposal scope, discounts and charges keep amounts as {"$minor": "<digits>"}, never as JSON numbers.
+
 ---
 
 ## 6. Tracked Risks

@@ -7,6 +7,7 @@
  */
 import { CornerDownRight, ImageIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { Callout } from "@/components/ui/callout";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormField, FormFieldset } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -244,7 +245,8 @@ export function FileQuestion({
   initialFiles,
   onFilesChange,
 }: QuestionProps & {
-  upload: UploadFn;
+  /** Null while file uploads aren't open yet: the question says so and can be skipped. */
+  upload: UploadFn | null;
   initialFiles?: UploadedFile[];
   /** Receives names and sizes too; when given, it replaces `onChange`. */
   onFilesChange?: (files: UploadedFile[]) => void;
@@ -256,17 +258,21 @@ export function FileQuestion({
       error={error}
       optional={!question.required}
     >
-      <FileUploader
-        multiple={question.type === "MULTIPLE_FILE"}
-        upload={upload}
-        initialFiles={
-          initialFiles ?? asList(value).map((id) => ({ assetId: id, name: id, sizeBytes: 0 }))
-        }
-        onChange={(files) =>
-          onFilesChange ? onFilesChange(files) : onChange(files.map((f) => f.assetId))
-        }
-        invalid={Boolean(error)}
-      />
+      {upload ? (
+        <FileUploader
+          multiple={question.type === "MULTIPLE_FILE"}
+          upload={upload}
+          initialFiles={
+            initialFiles ?? asList(value).map((id) => ({ assetId: id, name: id, sizeBytes: 0 }))
+          }
+          onChange={(files) =>
+            onFilesChange ? onFilesChange(files) : onChange(files.map((f) => f.assetId))
+          }
+          invalid={Boolean(error)}
+        />
+      ) : (
+        <Callout tone="info">File uploads open soon. You can skip this question for now.</Callout>
+      )}
     </FormFieldset>
   );
 }
@@ -291,7 +297,7 @@ export function ConditionalQuestion({ reason, children }: { reason: string; chil
 /** Picks the right component for a question's type, with its description and guidance (BRF-003). */
 export function QuestionRenderer(
   props: QuestionProps & {
-    upload: UploadFn;
+    upload: UploadFn | null;
     imageFor?: (exampleId: string) => string | null;
     /** Names for already-uploaded files, so they show when the Client returns. */
     filesFor?: (assetIds: string[]) => UploadedFile[];

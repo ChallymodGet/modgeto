@@ -33,6 +33,7 @@ import { clearDraft, patchDraft, useDraft } from "./draft-store";
 import { FlowHeader, FlowSummaryCard, ServiceChangedNotice } from "./flow-parts";
 import { MobilePriceBar, PriceSummary } from "./price-summary";
 import { submitRequest } from "./simulated-submit";
+import { submitRequestAction } from "./submit-actions";
 import { buildScope } from "./snapshot";
 
 type Props = {
@@ -109,6 +110,8 @@ export function ReviewFlow(props: Props) {
   const [acknowledged, setAcknowledged] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  /** Why the server refused the last submission, if it did. */
+  const [submitError, setSubmitError] = useState<{ message: string; href?: string } | null>(null);
   const problemsRef = useRef<HTMLDivElement>(null);
   // CFG-006: one key per draft, fixed before the first tap, plus an in-flight
   // guard, so double taps and retries can only ever create one Request.
@@ -165,19 +168,50 @@ export function ReviewFlow(props: Props) {
     }
     inFlight.current = true;
     setSubmitting(true);
+    setSubmitError(null);
     keyRef.current ??= draft?.idempotencyKey ?? crypto.randomUUID();
     const idempotencyKey = keyRef.current;
     if (!draft?.idempotencyKey) {
       patchDraft(service, { idempotencyKey, validatedAgainstServiceAt: service.updatedAt });
     }
-    const result = await submitRequest({
-      idempotencyKey,
-      serviceName: service.name,
-      creativeName: creative.displayName,
-    });
+    let reference: string;
+    if (props.identity !== undefined) {
+      // Real accounts: the server checks and prices everything again (8e-2c-1).
+      const result = await submitRequestAction({
+        username: creative.username,
+        slug: service.slug,
+        idempotencyKey,
+        selection,
+        answers,
+      }).catch(() => null);
+      if (!result?.ok) {
+        inFlight.current = false;
+        setSubmitting(false);
+        setSubmitError(
+          !result
+            ? { message: "We couldn't submit your Request. Check your connection and try again." }
+            : result.reason === "SIGNED_OUT"
+              ? { message: result.message, href: withNext("/auth/sign-in", reviewHref) }
+              : result.reason === "VERIFY"
+                ? { message: result.message, href: accountStep.href }
+                : { message: result.message },
+        );
+        requestAnimationFrame(() => problemsRef.current?.focus());
+        return;
+      }
+      reference = result.reference;
+    } else {
+      const result = await submitRequest({
+        idempotencyKey,
+        serviceName: service.name,
+        creativeName: creative.displayName,
+      });
+      reference = result.request.reference;
+    }
     clearDraft(service.id);
-    router.replace(`${submittedHref}?ref=${encodeURIComponent(result.request.reference)}`);
+    router.replace(`${submittedHref}?ref=${encodeURIComponent(reference)}`);
   };
+  const shown = submitError ? [...problems, submitError] : problems;
 
   const shellSteps = flowSteps(steps, { configureHref, briefHref, reviewHref });
   const summaryInput = { service, selection, commitmentBps };
@@ -222,7 +256,7 @@ export function ReviewFlow(props: Props) {
           description={`Check everything before it goes to ${firstName}. You can edit any part.`}
         />
 
-        {attempted && problems.length > 0 && (
+        {attempted && shown.length > 0 && (
           <div
             ref={problemsRef}
             tabIndex={-1}
@@ -234,7 +268,7 @@ export function ReviewFlow(props: Props) {
               Before you submit
             </p>
             <ul className="flex list-disc flex-col gap-1 pl-10 text-body-sm text-foreground">
-              {problems.map((p) => (
+              {shown.map((p) => (
                 <li key={p.message}>
                   {p.href ? (
                     <NextLink

@@ -5,7 +5,7 @@ import { getCreativeViewer } from "@/features/auth/viewer";
 import { repositories } from "@/features/data";
 import { loadParticipantNames, loadRequestDetails } from "@/features/data/load-helpers";
 import { CreativeRequests } from "@/features/requests/requests-list";
-import { FIXTURE_NOW } from "@/lib/fixtures/time";
+import { screenNow } from "@/features/data/now";
 
 export const metadata: Metadata = { title: "Requests" };
 
@@ -20,7 +20,7 @@ async function Requests() {
     ),
   ]);
   return (
-    <CreativeRequests details={details} clientNames={clientNames} now={FIXTURE_NOW.toISOString()} />
+    <CreativeRequests details={details} clientNames={clientNames} now={screenNow().toISOString()} />
   );
 }
 

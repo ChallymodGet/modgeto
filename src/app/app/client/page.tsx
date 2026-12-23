@@ -5,7 +5,7 @@ import { getViewer } from "@/features/auth/viewer";
 import { repositories } from "@/features/data";
 import { loadParticipantNames, loadRequestDetails } from "@/features/data/load-helpers";
 import { ClientHome } from "@/features/requests/client-home-screen";
-import { FIXTURE_NOW } from "@/lib/fixtures/time";
+import { screenNow } from "@/features/data/now";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -29,7 +29,7 @@ async function Home() {
       details={details}
       projects={projects}
       creativeNames={creativeNames}
-      now={FIXTURE_NOW.toISOString()}
+      now={screenNow().toISOString()}
     />
   );
 }

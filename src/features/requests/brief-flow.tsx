@@ -35,6 +35,8 @@ type Props = {
   configureHref: string;
   briefHref: string;
   reviewHref: string;
+  /** False until file storage opens with real accounts (D-057). */
+  filesOpen: boolean;
 };
 
 export function BriefFlow({
@@ -45,6 +47,7 @@ export function BriefFlow({
   briefHref,
   reviewHref,
   serviceHref,
+  filesOpen,
 }: Props) {
   const router = useRouter();
   const params = useSearchParams();
@@ -225,7 +228,7 @@ export function BriefFlow({
                   value={answers[q.id]}
                   onChange={(v) => setAnswer(q.id, v)}
                   error={errors[q.id]}
-                  upload={simulatedUpload}
+                  upload={filesOpen ? simulatedUpload : null}
                   filesFor={fileNames}
                   onFilesChange={(files) => {
                     save({
