@@ -8,8 +8,10 @@
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, CircleAlert, CircleCheck, Copy, Landmark, ShieldCheck, Undo2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { FileUploader, type UploadFn } from "@/components/brief/file-uploader";
+import { FileList } from "@/components/request/file-list";
 import { MoneyDisplay } from "@/components/service/price";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -143,6 +145,8 @@ type DeclarationValues = {
   amount: bigint;
   paidOn: string;
   reference: string | null;
+  /** Optional proof of payment (PAY-004), a private file. */
+  evidenceAssetId: string | null;
 };
 
 /**
@@ -155,6 +159,7 @@ export function PaymentDeclarationForm({
   defaultAmount,
   today,
   onSubmit,
+  upload,
 }: {
   methods: PaymentMethod[];
   currency: Currency;
@@ -163,7 +168,12 @@ export function PaymentDeclarationForm({
   /** YYYY-MM-DD, the latest date allowed. */
   today: string;
   onSubmit: (values: DeclarationValues) => Promise<void> | void;
+  /** Lets the Client add proof of payment; omitted where files can't be uploaded. */
+  upload?: UploadFn;
 }) {
+  const evidenceLabelId = useId();
+  const [evidence, setEvidence] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const form = useForm({
     resolver: zodResolver(paymentDeclarationSchema(currency)),
     defaultValues: {
@@ -182,7 +192,7 @@ export function PaymentDeclarationForm({
       onSubmit={form.handleSubmit(async (values) => {
         setBusy(true);
         try {
-          await onSubmit(values);
+          await onSubmit({ ...values, evidenceAssetId: evidence });
         } finally {
           setBusy(false);
         }
@@ -248,8 +258,25 @@ export function PaymentDeclarationForm({
           </FormField>
         )}
       />
+      {upload && (
+        <div className="flex flex-col gap-2">
+          <p id={evidenceLabelId} className="text-label text-foreground">
+            Proof of payment <span className="font-normal text-foreground-muted">· Optional</span>
+          </p>
+          <p className="text-body-sm text-foreground-secondary">
+            A screenshot or receipt from your bank or payment app. Only you and the Creative can see
+            it.
+          </p>
+          <FileUploader
+            labelledBy={evidenceLabelId}
+            upload={upload}
+            onChange={(files) => setEvidence(files[0]?.assetId ?? null)}
+            onBusyChange={setUploading}
+          />
+        </div>
+      )}
       <ExternalPaymentNote />
-      <Button type="submit" loading={busy} className="self-start">
+      <Button type="submit" loading={busy} disabled={uploading} className="self-start">
         I&apos;ve Made the Payment
       </Button>
     </form>
@@ -314,6 +341,14 @@ export function PaymentConfirmationForm({
           <dt className="text-caption text-foreground-secondary">Reference</dt>
           <dd className="font-mono text-foreground">{declaration.reference ?? "None given"}</dd>
         </div>
+        {declaration.evidenceAssetId && (
+          <div className="flex flex-col gap-0.5 sm:col-span-3">
+            <dt className="text-caption text-foreground-secondary">Proof of payment</dt>
+            <dd>
+              <FileList ids={[declaration.evidenceAssetId]} />
+            </dd>
+          </div>
+        )}
       </dl>
 
       {mode === "confirm" ? (
@@ -444,6 +479,7 @@ export function PaymentRecord({
                   {e.item.paymentMethod.label} on {formatDate(e.item.paidOn)}
                   {e.item.reference ? ` · Ref ${e.item.reference}` : ""}
                 </p>
+                {e.item.evidenceAssetId && <FileList ids={[e.item.evidenceAssetId]} />}
                 {e.item.resolutionNote && (
                   <p className="flex items-start gap-1.5 text-body-sm text-foreground">
                     <CircleAlert

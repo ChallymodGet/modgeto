@@ -5,7 +5,7 @@ import { repositories } from "@/features/data";
 import { isPubliclyVisible, serviceCommitmentBps } from "@/features/services/model";
 import { withFileQuestionsDeferred } from "@/features/requests/file-questions";
 import { newRequestBlock } from "@/lib/domain";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { uploadMode } from "@/features/files/upload-mode";
 import type { Service } from "@/types";
 
 /** A Creative whose profile can be shown publicly, or null (no private reason is exposed). */
@@ -52,12 +52,13 @@ export async function loadCommissionableService(username: string, slug: string) 
   if (!service || !isPubliclyVisible(service)) redirect(base);
   if (requestBlockFor(found, service)) redirect(base);
 
-  // Brief file questions wait for file storage with real accounts (D-057).
-  const filesOpen = !realAuthEnabled();
+  // Brief files upload to storage with real accounts (D-061), or are simulated
+  // with the fixtures. Without storage set up they wait, as before (D-057).
+  const fileUploads = uploadMode();
   return {
     creative,
-    service: filesOpen ? service : withFileQuestionsDeferred(service),
-    filesOpen,
+    service: fileUploads === "OFF" ? withFileQuestionsDeferred(service) : service,
+    fileUploads,
     commitmentBps: serviceCommitmentBps(service, creative),
     hrefs: {
       serviceHref: base,

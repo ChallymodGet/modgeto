@@ -127,6 +127,13 @@ export const fixtureRepositories: Repositories = {
     },
   },
 
+  // The fixtures hold no files: sample uploads show as "Uploaded file".
+  files: {
+    async describe() {
+      return {};
+    },
+  },
+
   projects: {
     async listForCreative(creativeId) {
       return copy(data.projects.filter((p) => p.creativeId === creativeId));

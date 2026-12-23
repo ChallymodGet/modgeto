@@ -7,7 +7,7 @@ import { BriefFlow } from "@/features/requests/brief-flow";
 export const metadata: Metadata = { title: "Project Brief", robots: { index: false } };
 
 async function Brief({ username, slug }: { username: string; slug: string }) {
-  const { creative, service, commitmentBps, hrefs, filesOpen } = await loadCommissionableService(
+  const { creative, service, commitmentBps, hrefs, fileUploads } = await loadCommissionableService(
     username,
     slug,
   );
@@ -16,7 +16,7 @@ async function Brief({ username, slug }: { username: string; slug: string }) {
       service={service}
       creativeName={creative.displayName}
       commitmentBps={commitmentBps}
-      filesOpen={filesOpen}
+      fileUploads={fileUploads}
       {...hrefs}
     />
   );

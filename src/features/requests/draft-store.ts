@@ -215,7 +215,7 @@ async function load(serviceId: string) {
   }
   writeLocal(serviceId, {
     ...result.draft,
-    files: local?.files,
+    files: { ...local?.files, ...result.draft.files },
     idempotencyKey: local?.idempotencyKey,
   });
 }

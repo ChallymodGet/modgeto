@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FilesProvider } from "@/components/request/file-list";
 import { PageSkeleton, ResolveParams } from "@/components/layout/route-helpers";
+import { requestFileIds } from "@/features/files/file-ids";
+import { uploadMode } from "@/features/files/upload-mode";
 import { getViewer } from "@/features/auth/viewer";
 import { repositories } from "@/features/data";
 import { loadParticipantNames } from "@/features/data/load-helpers";
@@ -16,20 +19,24 @@ async function Detail({ requestId }: { requestId: string }) {
   // Only the Request's own Client sees this view.
   if (!detail || detail.request.clientId !== user.id) notFound();
   // PAY-003: payment details are for this Request's Client at the payment stage only.
-  const [names, paymentMethods] = await Promise.all([
+  const [names, paymentMethods, files] = await Promise.all([
     loadParticipantNames("CREATIVE", [detail.request.creativeId]),
     repositories.requests.paymentMethodsForClient(requestId),
+    repositories.files.describe(requestFileIds(detail)),
   ]);
   return (
-    <ClientRequestDetail
-      detail={detail}
-      clientName={user.fullName}
-      creativeName={
-        names[detail.request.creativeId] ?? detail.request.snapshot.service.creative.displayName
-      }
-      paymentMethods={paymentMethods}
-      today={screenNow().toISOString().slice(0, 10)}
-    />
+    <FilesProvider files={files}>
+      <ClientRequestDetail
+        detail={detail}
+        clientName={user.fullName}
+        creativeName={
+          names[detail.request.creativeId] ?? detail.request.snapshot.service.creative.displayName
+        }
+        paymentMethods={paymentMethods}
+        today={screenNow().toISOString().slice(0, 10)}
+        uploads={uploadMode()}
+      />
+    </FilesProvider>
   );
 }
 

@@ -38,6 +38,7 @@ const idSchema = z.guid();
 /** Database refusals the person can act on; anything else is a plain failure. */
 const KNOWN = new Set([
   "ACCOUNT_SUSPENDED",
+  "ASSET_NOT_USABLE",
   "CURRENCY_MISMATCH",
   "INVALID_AMOUNT",
   "INVALID_TRANSITION",
@@ -221,6 +222,7 @@ export async function clientCommandAction(
         p_client: me,
         p_request: r.id,
         p_message: command.message,
+        p_attachments: command.attachmentIds ?? [],
       });
       return outcome(error);
     }
@@ -230,6 +232,7 @@ export async function clientCommandAction(
         p_role: "CLIENT",
         p_request: r.id,
         p_message: command.message,
+        p_attachments: command.attachmentIds ?? [],
       });
       return outcome(error);
     }
@@ -265,8 +268,7 @@ export async function clientCommandAction(
         p_currency: r.snapshot.service.currency,
         p_paid_on: command.paidOn,
         p_reference: command.reference as never,
-        // Proof of payment arrives with file storage (Phase 10).
-        p_evidence_asset: null as never,
+        p_evidence_asset: (command.evidenceAssetId ?? null) as never,
       });
       return outcome(error);
     }

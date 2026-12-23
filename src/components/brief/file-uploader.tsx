@@ -19,10 +19,24 @@ export type UploadedFile = { assetId: string; name: string; sizeBytes: number };
 
 type Item =
   | { key: string; file: File; status: "uploading"; progress: number }
-  | { key: string; file: File; status: "failed"; message: string; retryable: boolean }
+  | {
+      key: string;
+      file: File;
+      status: "failed";
+      /** Follows the file name, unless `whole` (a full sentence from the server). */
+      message: string;
+      retryable: boolean;
+      whole?: boolean;
+    }
   | { key: string; file: File | null; status: "done"; uploaded: UploadedFile };
 
 export type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<UploadedFile>;
+
+/**
+ * An upload the server refused for a reason the person can act on (type,
+ * size, limits). Its message is shown as is and the upload isn't retried.
+ */
+export class UploadRefused extends Error {}
 
 type FileUploaderProps = {
   /** Id of the field's label, so the drop zone button is named by the question. */
@@ -35,6 +49,8 @@ type FileUploaderProps = {
   onChange: (files: UploadedFile[]) => void;
   accept?: string;
   invalid?: boolean;
+  /** Told when uploads start and finish, e.g. to hold a Send button. */
+  onBusyChange?: (busy: boolean) => void;
 };
 
 const PROBLEM_MESSAGES = {
@@ -52,6 +68,7 @@ export function FileUploader({
   onChange,
   accept,
   invalid,
+  onBusyChange,
 }: FileUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const statusId = useId();
@@ -66,6 +83,14 @@ export function FileUploader({
   useEffect(() => {
     onChangeRef.current = onChange;
   });
+  const busy = items.some((i) => i.status === "uploading");
+  const onBusyRef = useRef(onBusyChange);
+  useEffect(() => {
+    onBusyRef.current = onBusyChange;
+  });
+  useEffect(() => {
+    onBusyRef.current?.(busy);
+  }, [busy]);
   const doneFiles = items.flatMap((i) => (i.status === "done" ? [i.uploaded] : []));
   const doneKey = doneFiles.map((f) => f.assetId).join(",");
   const reported = useRef(doneKey);
@@ -102,7 +127,8 @@ export function FileUploader({
           );
           setAnnouncement(`${file.name} uploaded.`);
         },
-        () => {
+        (error: unknown) => {
+          const refused = error instanceof UploadRefused;
           setItems((prev) =>
             prev.map((i) =>
               i.key === key
@@ -110,13 +136,16 @@ export function FileUploader({
                     key,
                     file,
                     status: "failed",
-                    message: "didn't upload. Check your connection and try again.",
-                    retryable: true,
+                    message: refused
+                      ? error.message
+                      : "didn't upload. Check your connection and try again.",
+                    retryable: !refused,
+                    whole: refused,
                   }
                 : i,
             ),
           );
-          setAnnouncement(`${file.name} didn't upload.`);
+          setAnnouncement(refused ? error.message : `${file.name} didn't upload.`);
         },
       );
     },
@@ -270,7 +299,7 @@ export function FileUploader({
                   )}
                   {item.status === "failed" && (
                     <span className="text-caption text-danger-text">
-                      {name} {item.message}
+                      {item.whole ? item.message : `${name} ${item.message}`}
                     </span>
                   )}
                   {item.status === "done" && (

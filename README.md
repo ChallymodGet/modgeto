@@ -32,7 +32,8 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 8e-2d (accounts, notifications and Subscription on Supabase):** done 23 Dec 2026 (D-058), commit `ab61656`. Notifications, email switches, a Client's name and the free Service are real; Subscription shows the real plan with changes off; see the ROADMAP row.
 - **Phase 8e-2e (Admin on Supabase):** done 23 Dec 2026 (D-059), commit `eb6efee`. Admin reads and actions are real and checked on the server; suspended accounts are read-only with a notice. Phase 8e-2 is complete; see the ROADMAP.
 - **Phase 10a (public images on Cloudflare R2):** done 23 Dec 2026 (D-060), commit `bf06c23`. Creatives upload a profile image, Service covers, work-sample and visual-example images; each is checked before it goes public. Run `pnpm files:start` for local storage; see the ROADMAP row.
-- **Next:** Phase 10b (private files and time-limited downloads).
+- **Phase 10b (private files on Cloudflare R2):** done 23 Dec 2026 (D-061). Brief uploads, reply attachments and proof of payment are stored privately and can be downloaded, by the people on the Request only, once checked; until the scanner arrives they show as Processing. See the ROADMAP row.
+- **Next:** Phase 10c (virus scanning with our own ClamAV scanner).
 
 ## Waiting on the owner
 

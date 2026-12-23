@@ -11,7 +11,7 @@
 import "server-only";
 import { AwsClient } from "aws4fetch";
 import type { StoredImage } from "@/lib/domain";
-import { publicImageKey } from "./rules";
+import { attachmentDisposition, publicImageKey } from "./rules";
 
 export type FilesConfig = {
   endpoint: string;
@@ -104,15 +104,21 @@ export async function copyObject(
   if (!res.ok || body.includes("<Error>")) throw new Error(`Storage copy failed: ${res.status}`);
 }
 
-/** A link to download a private file for `seconds` (Phase 10b). */
+/**
+ * A link to download a private file for `seconds` (Phase 10b). Storage sends
+ * it as a download under its original name, never shown in the browser.
+ */
 export async function signedDownloadUrl(
   config: FilesConfig,
   bucket: string,
   key: string,
+  filename: string,
   seconds = 300,
 ): Promise<string> {
   const url = new URL(objectUrl(config, bucket, key));
   url.searchParams.set("X-Amz-Expires", String(seconds));
+  url.searchParams.set("response-content-disposition", attachmentDisposition(filename));
+  url.searchParams.set("response-cache-control", "private, no-store");
   const signed = await client(config).sign(new Request(url, { method: "GET" }), {
     aws: { signQuery: true },
   });

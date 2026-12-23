@@ -583,6 +583,38 @@ export function createSupabaseRepositories(): Repositories {
   return {
     ...fixtures,
 
+    files: {
+      // Read as the viewer: row level security returns only files they may see
+      // (D-018): their own, and those of Requests they take part in.
+      async describe(ids) {
+        const wanted = [...new Set(ids)].filter((id) => UUID.test(id)).slice(0, 500);
+        if (wanted.length === 0) return {};
+        const rows = must(
+          await (
+            await serverClient()
+          )
+            .from("assets")
+            .select("id, original_filename, size_bytes, security_status")
+            .in("id", wanted),
+        );
+        return Object.fromEntries(
+          rows.map((f) => [
+            f.id,
+            {
+              name: f.original_filename,
+              sizeBytes: Number(f.size_bytes),
+              status:
+                f.security_status === "CLEAN"
+                  ? ("READY" as const)
+                  : f.security_status === "BLOCKED"
+                    ? ("UNAVAILABLE" as const)
+                    : ("PROCESSING" as const),
+            },
+          ]),
+        );
+      },
+    },
+
     creatives: {
       ...fixtures.creatives,
       async getByUserId(userId) {

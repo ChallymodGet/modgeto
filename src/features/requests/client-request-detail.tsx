@@ -59,6 +59,11 @@ import {
 } from "./request-detail-parts";
 import { clientCommandAction } from "./command-actions";
 import { useMergedRequest } from "./simulated-requests";
+import { simulatedUpload } from "./simulated-upload";
+import { privateUpload } from "@/features/files/upload-file";
+
+const attachmentFiles = privateUpload("CLARIFICATION_ATTACHMENT");
+const evidenceFiles = privateUpload("PAYMENT_EVIDENCE");
 
 type Dialogs = "accept" | "reject" | "withdraw" | null;
 
@@ -68,6 +73,7 @@ export function ClientRequestDetail({
   creativeName,
   paymentMethods,
   today,
+  uploads = "OFF",
 }: {
   detail: RequestDetail;
   clientName: string;
@@ -76,7 +82,13 @@ export function ClientRequestDetail({
   paymentMethods: PaymentMethod[];
   /** YYYY-MM-DD, for quote validity and the payment date. */
   today: string;
+  /** How attachments and proof of payment upload (D-061). */
+  uploads?: "REAL" | "SIMULATED" | "OFF";
 }) {
+  const attachmentUpload =
+    uploads === "REAL" ? attachmentFiles : uploads === "SIMULATED" ? simulatedUpload : undefined;
+  const evidenceUpload =
+    uploads === "REAL" ? evidenceFiles : uploads === "SIMULATED" ? simulatedUpload : undefined;
   const detail = useMergedRequest(base);
   const real = useRealData();
   const { request: r } = detail;
@@ -259,6 +271,7 @@ export function ClientRequestDetail({
               responses={detail.responses}
               names={{ CREATIVE: creativeName, CLIENT: clientName }}
               viewerRole="CLIENT"
+              upload={attachmentUpload}
               composerLabel={
                 can("RESPOND_TO_CLARIFICATION")
                   ? `Reply to ${firstName}`
@@ -266,14 +279,17 @@ export function ClientRequestDetail({
               }
               onSend={
                 can("RESPOND_TO_CLARIFICATION")
-                  ? async (message) => {
-                      await run({ type: "REPLY", message }, `Reply sent to ${firstName}.`);
+                  ? async (message, attachmentIds) => {
+                      await run(
+                        { type: "REPLY", message, attachmentIds },
+                        `Reply sent to ${firstName}.`,
+                      );
                     }
                   : open
-                    ? async (message) => {
+                    ? async (message, attachmentIds) => {
                         // A question about the proposal; it stays open to accept (D-027).
                         await run(
-                          { type: "ASK_ABOUT_PROPOSAL", message },
+                          { type: "ASK_ABOUT_PROPOSAL", message, attachmentIds },
                           `Question sent to ${firstName}.`,
                         );
                       }
@@ -326,6 +342,7 @@ export function ClientRequestDetail({
                   currency={currency}
                   // The real date: payments happen now, not on the fixture clock.
                   today={new Date().toISOString().slice(0, 10)}
+                  upload={evidenceUpload}
                   onSubmit={async (v) => {
                     const method = paymentMethods.find((m) => m.id === v.paymentMethodId)!;
                     const ok = await run(
@@ -335,6 +352,7 @@ export function ClientRequestDetail({
                         amountMinor: v.amount,
                         paidOn: v.paidOn,
                         reference: v.reference,
+                        evidenceAssetId: v.evidenceAssetId,
                       },
                       `Payment declared. ${firstName} will check their account and confirm it.`,
                     );

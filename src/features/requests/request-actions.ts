@@ -67,9 +67,10 @@ export type CreativeCommand =
   | { type: "START" };
 
 export type ClientCommand =
-  | { type: "REPLY"; message: string }
+  /** Clarification notes may carry the Client's private files (D-009). */
+  | { type: "REPLY"; message: string; attachmentIds?: string[] }
   /** A question about an open proposal: no status change; it can still be accepted (D-027). */
-  | { type: "ASK_ABOUT_PROPOSAL"; message: string }
+  | { type: "ASK_ABOUT_PROPOSAL"; message: string; attachmentIds?: string[] }
   | { type: "ACCEPT_PROPOSAL" }
   | { type: "REJECT_PROPOSAL"; note: string | null }
   | { type: "ACCEPT_TERMS" }
@@ -79,6 +80,8 @@ export type ClientCommand =
       amountMinor: bigint;
       paidOn: string;
       reference: string | null;
+      /** Optional proof of payment (PAY-004), a private file. */
+      evidenceAssetId?: string | null;
     }
   | { type: "WITHDRAW"; reason: string | null };
 
@@ -113,6 +116,7 @@ function proposalMessage(
   ctx: CommandContext,
   role: RequestResponse["authorRole"],
   message: string,
+  attachmentIds: string[] = [],
 ): Result<CommandResult> {
   const proposal = openProposal(detail);
   const r = detail.request;
@@ -137,6 +141,7 @@ function proposalMessage(
           role === "CLIENT" ? "CLIENT_CLARIFICATION" : "PROPOSAL_NOTE",
           message.trim(),
           proposal.id,
+          attachmentIds,
         ),
       ],
     },
@@ -235,6 +240,7 @@ function response(
   type: RequestResponse["type"],
   message: string,
   proposalId: string | null = null,
+  attachmentIds: string[] = [],
 ): RequestResponse {
   return {
     id: ctx.newId("resp"),
@@ -244,7 +250,7 @@ function response(
     authorRole: role,
     type,
     message,
-    attachmentIds: [],
+    attachmentIds,
     createdAt: ctx.now,
   };
 }
@@ -484,13 +490,21 @@ export function applyClientCommand(
       return commit(detail, t.value, now, {
         responses: [
           ...detail.responses,
-          response(detail, ctx, "CLIENT", "CLIENT_CLARIFICATION", command.message.trim()),
+          response(
+            detail,
+            ctx,
+            "CLIENT",
+            "CLIENT_CLARIFICATION",
+            command.message.trim(),
+            null,
+            command.attachmentIds ?? [],
+          ),
         ],
       });
     }
 
     case "ASK_ABOUT_PROPOSAL":
-      return proposalMessage(detail, ctx, "CLIENT", command.message);
+      return proposalMessage(detail, ctx, "CLIENT", command.message, command.attachmentIds ?? []);
 
     case "ACCEPT_PROPOSAL": {
       const proposal = openProposal(detail);
@@ -587,7 +601,7 @@ export function applyClientCommand(
             currency: r.snapshot.service.currency,
             paidOn: command.paidOn,
             reference: command.reference,
-            evidenceAssetId: null,
+            evidenceAssetId: command.evidenceAssetId ?? null,
             resolution: "PENDING",
             resolutionNote: null,
             declaredAt: now,

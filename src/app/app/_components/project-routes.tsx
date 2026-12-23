@@ -5,6 +5,9 @@
  */
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/layout/route-helpers";
+import { FilesProvider } from "@/components/request/file-list";
+import { repositories } from "@/features/data";
+import { briefSnapshotFileIds } from "@/features/files/file-ids";
 import { getCreativeViewer, getViewer } from "@/features/auth/viewer";
 import { loadProjectContext } from "@/features/projects/load";
 import { ProjectDetail } from "@/features/projects/project-detail";
@@ -46,15 +49,20 @@ export async function ProjectDetailRoute({
   // Only the viewer's own Projects are passed. One started in this browser
   // (fixture phase) is found by the screen, which checks ownership the same way.
   const project = projects.find((p) => p.id === projectId) ?? null;
+  const files = project
+    ? await repositories.files.describe(briefSnapshotFileIds(project.brief))
+    : {};
   return (
-    <ProjectDetail
-      actor={actor}
-      viewerId={viewer.id}
-      viewerName={viewer.name}
-      projectId={projectId}
-      project={project}
-      names={names}
-      requests={requests}
-    />
+    <FilesProvider files={files}>
+      <ProjectDetail
+        actor={actor}
+        viewerId={viewer.id}
+        viewerName={viewer.name}
+        projectId={projectId}
+        project={project}
+        names={names}
+        requests={requests}
+      />
+    </FilesProvider>
   );
 }

@@ -21,7 +21,13 @@ import { draftAnswersSchema, draftSelectionSchema } from "@/lib/schemas";
 import { realAuthEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
 import { serviceClient } from "@/lib/supabase/service-client";
-import { withFileQuestionsDeferred, withoutFileAnswers } from "./file-questions";
+import { filesEnabled } from "@/lib/files/storage";
+import {
+  briefFileIds,
+  onlyBriefAnswers,
+  withFileQuestionsDeferred,
+  withoutFileAnswers,
+} from "./file-questions";
 import { buildRequestSnapshot } from "./snapshot";
 
 export type SubmitRequestResult =
@@ -79,9 +85,14 @@ export async function submitRequestAction(input: unknown): Promise<SubmitRequest
     return fail("UNAVAILABLE", "You can't send a Request to your own Service.");
   }
 
-  // File questions wait for file storage (D-057): optional, and no file answers kept.
-  const service = withFileQuestionsDeferred(live);
-  const answers = withoutFileAnswers(service.brief, parsed.data.answers as Answers);
+  // With file storage, file answers are file ids (D-061); without it, file
+  // questions wait (D-057): optional, and no file answers kept.
+  const storage = filesEnabled();
+  const service = storage ? live : withFileQuestionsDeferred(live);
+  const sent = parsed.data.answers as Answers;
+  const answers = storage
+    ? onlyBriefAnswers(service.brief, sent)
+    : withoutFileAnswers(service.brief, sent);
   const built = buildRequestSnapshot(
     service,
     found.creative,
@@ -97,6 +108,12 @@ export async function submitRequestAction(input: unknown): Promise<SubmitRequest
     );
   }
   const snapshot = built.value;
+  const briefFiles = briefFileIds(
+    snapshot.brief.brief,
+    snapshot.brief.answers,
+    snapshot.brief.visibleQuestionIds,
+  );
+  if (!briefFiles) return fail("INCOMPLETE", "Upload your Brief files again, then submit.");
 
   const db = serviceClient();
   const { data: requestId, error } = await db.rpc("submit_request", {
@@ -115,10 +132,14 @@ export async function submitRequestAction(input: unknown): Promise<SubmitRequest
     p_price_snapshot: toMinorJson(snapshot.price) as never,
     p_terms_snapshot: toMinorJson(snapshot.terms) as never,
     p_commitment_snapshot: toMinorJson(snapshot.commitment) as never,
+    p_brief_assets: briefFiles,
   });
   if (error || !requestId) {
     // The database re-checks availability and the account (it may have changed since).
     if (error?.message === "SERVICE_UNAVAILABLE") return fail("UNAVAILABLE", UNAVAILABLE);
+    if (error?.message === "ASSET_NOT_USABLE") {
+      return fail("INCOMPLETE", "Upload your Brief files again, then submit.");
+    }
     if (error?.message === "ACCOUNT_NOT_ACTIVE") {
       return fail("VERIFY", "Verify your email and phone number to submit.");
     }

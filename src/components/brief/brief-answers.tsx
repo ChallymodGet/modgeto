@@ -5,6 +5,7 @@
  */
 import NextLink from "next/link";
 import type { AnswerValue, BriefQuestion } from "@/lib/domain";
+import { FileList } from "@/components/request/file-list";
 import { cn } from "@/lib/utils";
 import type { BriefSnapshot } from "@/types";
 
@@ -32,6 +33,8 @@ export function answerText(
       return String(value);
   }
 }
+
+const isFileAnswer = (q: BriefQuestion) => q.type === "FILE" || q.type === "MULTIPLE_FILE";
 
 /** Review-before-submit mode: an Edit link per section and unanswered required questions flagged. */
 type ReviewOptions = {
@@ -97,6 +100,10 @@ export function BriefAnswers({
                       )}
                     >
                       {text ?? (q.required ? "Not answered yet" : "Not answered")}
+                    </dd>
+                  ) : text && isFileAnswer(q) ? (
+                    <dd>
+                      <FileList ids={snapshot.answers[q.id] as string[]} />
                     </dd>
                   ) : (
                     <dd

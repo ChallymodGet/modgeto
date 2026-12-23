@@ -19,7 +19,7 @@ import { z } from "zod";
 import { activeSessionUserId } from "@/features/auth/session-viewer";
 import type { StoredImage } from "@/lib/domain";
 import {
-  IMAGE_UPLOADS_PER_HOUR,
+  UPLOADS_PER_HOUR,
   MAX_FILE_BYTES,
   PUBLIC_IMAGE_KINDS,
   PUBLIC_IMAGE_TYPES,
@@ -93,7 +93,7 @@ export async function startImageUploadAction(input: unknown): Promise<StartImage
   const { data: allowed, error: limitError } = await db.rpc("note_action_rate", {
     p_bucket: "image_upload",
     p_key: who.userId,
-    p_limit: IMAGE_UPLOADS_PER_HOUR,
+    p_limit: UPLOADS_PER_HOUR,
     p_window_seconds: 3600,
   });
   if (limitError) return { ok: false, message: FAILED };

@@ -8,6 +8,7 @@ import "server-only";
 import type { AdminRepository } from "@/features/admin/repository";
 import type { UserRepository } from "@/features/auth/repository";
 import type { CreativeProfileRepository } from "@/features/creative-profile/repository";
+import type { FileRepository } from "@/features/files/repository";
 import type { NotificationRepository } from "@/features/notifications/repository";
 import type { ProjectRepository } from "@/features/projects/repository";
 import type { RequestRepository } from "@/features/requests/repository";
@@ -25,6 +26,7 @@ export type Repositories = {
   subscriptions: SubscriptionRepository;
   notifications: NotificationRepository;
   admin: AdminRepository;
+  files: FileRepository;
 };
 
 export const repositories: Repositories =

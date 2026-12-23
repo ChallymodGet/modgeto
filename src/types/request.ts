@@ -208,6 +208,17 @@ export type PaymentAdjustment = {
 };
 
 /** Everything a Request detail screen needs, loaded together. */
+/**
+ * What a participant sees of a private file (D-018, D-061): its name and size,
+ * and whether it can be downloaded yet. READY has passed the virus scan;
+ * PROCESSING is waiting for it; UNAVAILABLE was blocked.
+ */
+export type FileSummary = {
+  name: string;
+  sizeBytes: number;
+  status: "READY" | "PROCESSING" | "UNAVAILABLE";
+};
+
 export type RequestDetail = {
   request: Request;
   proposals: CommercialProposal[];

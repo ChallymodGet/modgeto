@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_FILE_BYTES,
+  attachmentDisposition,
+  isPrivateFileType,
+  privateBytesMatchType,
+  privateFileKey,
   bytesMatchType,
   cleanFilename,
   isPublicImageKind,
@@ -61,4 +65,55 @@ describe("file rules (D-018, D-060)", () => {
     expect(cleanFilename("")).toBe("file");
     expect(cleanFilename("x".repeat(300))).toHaveLength(255);
   });
+
+  it("allows D-018's types for private files, never SVG", () => {
+    expect(isPrivateFileType("application/pdf")).toBe(true);
+    expect(isPrivateFileType("application/x-zip-compressed")).toBe(true);
+    expect(isPrivateFileType("image/svg+xml")).toBe(false);
+    expect(isPrivateFileType("text/html")).toBe(false);
+    expect(privateFileKey("f1")).toBe("files/f1");
+  });
+
+  it("recognises private files by their first bytes", () => {
+    const pdf = new TextEncoder().encode("%PDF-1.7\n");
+    expect(privateBytesMatchType(pdf, "application/pdf")).toBe(true);
+    expect(privateBytesMatchType(bytes(0x50, 0x4b, 0x03, 0x04), "application/zip")).toBe(true);
+    expect(
+      privateBytesMatchType(
+        bytes(0x50, 0x4b, 0x03, 0x04),
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ),
+    ).toBe(true);
+    expect(
+      privateBytesMatchType(
+        bytes(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1),
+        "application/msword",
+      ),
+    ).toBe(true);
+    expect(privateBytesMatchType(new TextEncoder().encode("Brand notes"), "text/plain")).toBe(true);
+  });
+
+  it("refuses private files that aren't what they claim", () => {
+    const html = new TextEncoder().encode("<html><script>alert(1)</script>");
+    expect(privateBytesMatchType(html, "application/pdf")).toBe(false);
+    expect(privateBytesMatchType(pdfLike(), "application/msword")).toBe(false);
+    expect(privateBytesMatchType(new Uint8Array([0x4d, 0x5a, 0, 0]), "text/plain")).toBe(false);
+    expect(privateBytesMatchType(new Uint8Array(), "text/plain")).toBe(false);
+  });
+
+  it("downloads under the original name, safely", () => {
+    expect(attachmentDisposition("brief.pdf")).toBe(
+      `attachment; filename="brief.pdf"; filename*=UTF-8''brief.pdf`,
+    );
+    expect(attachmentDisposition('Ọ́kra "final".pdf')).toBe(
+      `attachment; filename="__kra _final_.pdf"; filename*=UTF-8''${encodeURIComponent('Ọ́kra "final".pdf')}`,
+    );
+    expect(attachmentDisposition("Kemi's logo (v2)!*.pdf")).toBe(
+      `attachment; filename="Kemi's logo (v2)!*.pdf"; filename*=UTF-8''Kemi%27s%20logo%20%28v2%29%21%2A.pdf`,
+    );
+  });
 });
+
+function pdfLike() {
+  return new TextEncoder().encode("%PDF-1.4");
+}

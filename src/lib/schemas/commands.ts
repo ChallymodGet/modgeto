@@ -83,9 +83,12 @@ export const creativeCommandSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("START") }),
 ]);
 
+/** The Client's private files on a clarification note (D-009, D-018: at most 10). */
+const attachmentIds = z.array(z.guid()).max(10).optional();
+
 export const clientCommandSchema = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("REPLY"), message }),
-  z.strictObject({ type: z.literal("ASK_ABOUT_PROPOSAL"), message }),
+  z.strictObject({ type: z.literal("REPLY"), message, attachmentIds }),
+  z.strictObject({ type: z.literal("ASK_ABOUT_PROPOSAL"), message, attachmentIds }),
   z.strictObject({ type: z.literal("ACCEPT_PROPOSAL") }),
   z.strictObject({ type: z.literal("REJECT_PROPOSAL"), note: reason }),
   z.strictObject({ type: z.literal("ACCEPT_TERMS") }),
@@ -96,6 +99,7 @@ export const clientCommandSchema = z.discriminatedUnion("type", [
     amountMinor: positiveMinor,
     paidOn: z.iso.date(),
     reference: z.string().trim().max(100).nullable(),
+    evidenceAssetId: z.guid().nullable().optional(),
   }),
   z.strictObject({ type: z.literal("WITHDRAW"), reason }),
 ]);

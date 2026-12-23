@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FilesProvider } from "@/components/request/file-list";
 import { PageSkeleton, ResolveParams } from "@/components/layout/route-helpers";
+import { requestFileIds } from "@/features/files/file-ids";
 import { getCreativeViewer } from "@/features/auth/viewer";
 import { repositories } from "@/features/data";
 import { loadParticipantNames } from "@/features/data/load-helpers";
@@ -14,17 +16,20 @@ async function Detail({ requestId }: { requestId: string }) {
   const detail = await repositories.requests.getDetail(requestId);
   // Only the Request's Creative sees this view (docs/03 permissions).
   if (!detail || detail.request.creativeId !== creative.userId) notFound();
-  const [names, service] = await Promise.all([
+  const [names, service, files] = await Promise.all([
     loadParticipantNames("CLIENT", [detail.request.clientId]),
     repositories.services.getById(detail.request.serviceId),
+    repositories.files.describe(requestFileIds(detail)),
   ]);
   return (
-    <CreativeRequestDetail
-      detail={detail}
-      clientName={names[detail.request.clientId] ?? "Client"}
-      creativeName={creative.displayName}
-      charges={service?.charges ?? []}
-    />
+    <FilesProvider files={files}>
+      <CreativeRequestDetail
+        detail={detail}
+        clientName={names[detail.request.clientId] ?? "Client"}
+        creativeName={creative.displayName}
+        charges={service?.charges ?? []}
+      />
+    </FilesProvider>
   );
 }
 

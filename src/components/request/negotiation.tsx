@@ -5,7 +5,7 @@
  * Clarification exists only before agreement; it is never Project chat.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleCheck, FileText, Send } from "lucide-react";
+import { CircleCheck, Send } from "lucide-react";
 import { useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Avatar } from "@/components/ui/avatar";
@@ -15,6 +15,8 @@ import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { clarificationSchema } from "@/lib/schemas";
+import { FileUploader, type UploadFn, type UploadedFile } from "@/components/brief/file-uploader";
+import { FileList } from "@/components/request/file-list";
 import { cn } from "@/lib/utils";
 import type { RequestResponse, TermsSnapshot } from "@/types";
 
@@ -33,8 +35,10 @@ type ClarificationPanelProps = {
   /** ADMIN reads the record as neither party (docs/04 §29). */
   viewerRole: RequestResponse["authorRole"] | "ADMIN";
   /** Omit to hide the composer, e.g. once terms are agreed or the Request is closed. */
-  onSend?: (message: string) => Promise<void> | void;
+  onSend?: (message: string, attachmentIds: string[]) => Promise<void> | void;
   composerLabel?: string;
+  /** Lets the sender attach private files (the Client's notes, D-009). */
+  upload?: UploadFn;
 };
 
 /** A structured question-and-answer record attached to the Request. */
@@ -44,7 +48,13 @@ export function ClarificationPanel({
   viewerRole,
   onSend,
   composerLabel = viewerRole === "CREATIVE" ? "Ask the Client a question" : "Reply to the Creative",
+  upload,
 }: ClarificationPanelProps) {
+  const attachLabelId = useId();
+  const [attachments, setAttachments] = useState<UploadedFile[]>([]);
+  // A new uploader after each message, so sent files don't linger.
+  const [uploaderKey, setUploaderKey] = useState(0);
+  const [uploading, setUploading] = useState(false);
   const form = useForm({
     resolver: zodResolver(clarificationSchema),
     defaultValues: { message: "" },
@@ -87,10 +97,7 @@ export function ClarificationPanel({
                     {r.message}
                   </p>
                   {r.attachmentIds.length > 0 && (
-                    <p className="flex items-center gap-1 text-caption text-foreground-muted">
-                      <FileText aria-hidden="true" className="size-3.5" />
-                      {r.attachmentIds.length} attachment{r.attachmentIds.length === 1 ? "" : "s"}
-                    </p>
+                    <FileList ids={r.attachmentIds} className="text-left" />
                   )}
                 </div>
               </li>
@@ -105,8 +112,13 @@ export function ClarificationPanel({
           onSubmit={form.handleSubmit(async ({ message }) => {
             setSending(true);
             try {
-              await onSend(message);
+              await onSend(
+                message,
+                attachments.map((f) => f.assetId),
+              );
               form.reset();
+              setAttachments([]);
+              setUploaderKey((k) => k + 1);
             } finally {
               setSending(false);
             }
@@ -122,7 +134,22 @@ export function ClarificationPanel({
               </FormField>
             )}
           />
-          <Button type="submit" loading={sending} className="self-end">
+          {upload && (
+            <div className="flex flex-col gap-2">
+              <p id={attachLabelId} className="text-label text-foreground">
+                Attach files <span className="font-normal text-foreground-muted">· Optional</span>
+              </p>
+              <FileUploader
+                key={uploaderKey}
+                multiple
+                labelledBy={attachLabelId}
+                upload={upload}
+                onChange={setAttachments}
+                onBusyChange={setUploading}
+              />
+            </div>
+          )}
+          <Button type="submit" loading={sending} disabled={uploading} className="self-end">
             <Send aria-hidden="true" />
             Send
           </Button>

@@ -26,6 +26,9 @@ import { patchDraft, useDraft } from "./draft-store";
 import { FlowHeader, FlowSummaryCard } from "./flow-parts";
 import { MobilePriceBar, PriceSummary } from "./price-summary";
 import { simulatedUpload } from "./simulated-upload";
+import { privateUpload } from "@/features/files/upload-file";
+
+const briefUpload = privateUpload("CLIENT_BRIEF_UPLOAD");
 
 type Props = {
   service: Service;
@@ -35,8 +38,8 @@ type Props = {
   configureHref: string;
   briefHref: string;
   reviewHref: string;
-  /** False until file storage opens with real accounts (D-057). */
-  filesOpen: boolean;
+  /** Real uploads with storage (D-061), simulated with the fixtures, or off without storage (D-057). */
+  fileUploads: "REAL" | "SIMULATED" | "OFF";
 };
 
 export function BriefFlow({
@@ -47,7 +50,7 @@ export function BriefFlow({
   briefHref,
   reviewHref,
   serviceHref,
-  filesOpen,
+  fileUploads,
 }: Props) {
   const router = useRouter();
   const params = useSearchParams();
@@ -228,7 +231,13 @@ export function BriefFlow({
                   value={answers[q.id]}
                   onChange={(v) => setAnswer(q.id, v)}
                   error={errors[q.id]}
-                  upload={filesOpen ? simulatedUpload : null}
+                  upload={
+                    fileUploads === "REAL"
+                      ? briefUpload
+                      : fileUploads === "SIMULATED"
+                        ? simulatedUpload
+                        : null
+                  }
                   filesFor={fileNames}
                   onFilesChange={(files) => {
                     save({
