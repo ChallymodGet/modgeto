@@ -2464,6 +2464,14 @@ export type Database = {
         };
         Returns: string;
       };
+      counterpart_names: {
+        Args: { p_ids: string[] };
+        Returns: {
+          display_name: string;
+          full_name: string;
+          id: string;
+        }[];
+      };
       create_service_draft: {
         Args: {
           p_currency: Database["public"]["Enums"]["currency"];

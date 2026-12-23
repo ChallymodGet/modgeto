@@ -13,12 +13,18 @@ export async function loadParticipantNames(
   role: Participant,
   ids: Iterable<string>,
 ): Promise<Record<string, string>> {
-  const nameOf = async (id: string) =>
-    role === "CLIENT"
-      ? ((await repositories.users.getById(id))?.fullName ?? "Client")
-      : ((await repositories.creatives.getByUserId(id))?.displayName ?? "Creative");
+  const unique = [...new Set(ids)];
+  const names = await repositories.users.namesFor(unique);
   return Object.fromEntries(
-    await Promise.all([...new Set(ids)].map(async (id) => [id, await nameOf(id)] as const)),
+    unique.map((id) => {
+      const n = names[id];
+      return [
+        id,
+        role === "CLIENT"
+          ? (n?.fullName ?? "Client")
+          : (n?.displayName ?? n?.fullName ?? "Creative"),
+      ] as const;
+    }),
   );
 }
 

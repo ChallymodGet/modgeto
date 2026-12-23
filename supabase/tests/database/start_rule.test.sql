@@ -27,6 +27,9 @@ insert into public.services (id, creative_id, name, slug, currency, pricing_mode
                              lifecycle, published_at, terms_content)
 values ('00000000-0000-0000-0000-000000005001', '00000000-0000-0000-0000-0000000000a1',
         'Logo Design', 'logo', 'NGN', 'FIXED', 20000000, 'PUBLISHED', now(), 'Terms');
+-- The Service offers the GTBank account the Client pays into (PAY-003).
+insert into public.service_payment_methods (service_id, creative_id, payment_method_id)
+values ('00000000-0000-0000-0000-000000005001', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000aa01');
 
 create function pg_temp.submit(k uuid, bps integer) returns uuid language sql as $$
   select public.submit_request('00000000-0000-0000-0000-0000000000b1',

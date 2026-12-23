@@ -21,6 +21,19 @@ export const fixtureRepositories: Repositories = {
     async getById(userId) {
       return copy(data.users.find((u) => u.id === userId) ?? null);
     },
+    async namesFor(userIds) {
+      return Object.fromEntries(
+        data.users
+          .filter((u) => userIds.includes(u.id))
+          .map((u) => [
+            u.id,
+            {
+              fullName: u.fullName,
+              displayName: data.creatives.find((c) => c.userId === u.id)?.displayName ?? null,
+            },
+          ]),
+      );
+    },
   },
 
   creatives: {

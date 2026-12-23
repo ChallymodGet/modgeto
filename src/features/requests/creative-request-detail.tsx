@@ -49,6 +49,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { type ChargeConfig, availableRequestActions, isClosed } from "@/lib/domain";
 import { formatDate, formatAmount } from "@/lib/format";
 import { paymentAdjustmentSchema } from "@/lib/schemas";
+import { useRealData } from "@/features/data/data-mode";
 import type { RequestDetail } from "@/types";
 import { requestHistory, requestView, termsAcceptanceState } from "./model";
 import { ProposalEditor } from "./proposal-editor";
@@ -66,6 +67,7 @@ import {
   RequestSidePanel,
   useRequestCommand,
 } from "./request-detail-parts";
+import { creativeCommandAction } from "./command-actions";
 import { useMergedRequest } from "./simulated-requests";
 
 type Dialogs = "accept" | "decline" | "start" | null;
@@ -83,6 +85,7 @@ export function CreativeRequestDetail({
   charges: ChargeConfig[];
 }) {
   const detail = useMergedRequest(base);
+  const real = useRealData();
   const router = useRouter();
   const { request: r } = detail;
   const currency = r.snapshot.service.currency;
@@ -104,8 +107,9 @@ export function CreativeRequestDetail({
     actor: "CREATIVE",
     names: { creative: creativeName, client: clientName },
     apply: applyCreativeCommand,
-    onDone: (result) => {
-      if (result.project) router.push("/app/creative/projects");
+    server: real ? creativeCommandAction : undefined,
+    onDone: ({ projectStarted }) => {
+      if (projectStarted) router.push("/app/creative/projects");
     },
   });
 
@@ -243,13 +247,13 @@ export function CreativeRequestDetail({
               }
               onSend={
                 can("REQUEST_CLARIFICATION")
-                  ? (message) => {
-                      run({ type: "ASK", message }, `Question sent to ${clientName}.`);
+                  ? async (message) => {
+                      await run({ type: "ASK", message }, `Question sent to ${clientName}.`);
                     }
                   : open
-                    ? (message) => {
+                    ? async (message) => {
                         // A note about the open proposal; the status doesn't change (D-027).
-                        run({ type: "NOTE", message }, `Reply sent to ${clientName}.`);
+                        await run({ type: "NOTE", message }, `Reply sent to ${clientName}.`);
                       }
                     : undefined
               }
@@ -281,14 +285,14 @@ export function CreativeRequestDetail({
               <PaymentConfirmationForm
                 key={d.id}
                 declaration={d}
-                onConfirm={(amount) => {
-                  run(
+                onConfirm={async (amount) => {
+                  await run(
                     { type: "CONFIRM_PAYMENT", declarationId: d.id, amountMinor: amount },
                     `${formatAmount(amount, currency)} confirmed.`,
                   );
                 }}
-                onNotReceived={(note) => {
-                  run(
+                onNotReceived={async (note) => {
+                  await run(
                     { type: "NOT_RECEIVED", declarationId: d.id, note },
                     `${clientName} has been told the payment hasn't arrived.`,
                   );
@@ -323,8 +327,8 @@ export function CreativeRequestDetail({
           kind={editor}
           charges={charges}
           onClose={() => setEditor(null)}
-          onSubmit={(proposal) => {
-            const ok = run(
+          onSubmit={async (proposal) => {
+            const ok = await run(
               { type: "PROPOSE", proposal },
               proposal.kind === "QUOTE"
                 ? `Quote sent to ${clientName}.`
@@ -351,8 +355,8 @@ export function CreativeRequestDetail({
           <DialogFooter>
             <DialogClose render={<Button variant="secondary">Not yet</Button>} />
             <Button
-              onClick={() => {
-                if (run({ type: "ACCEPT" }, `You accepted ${r.title}.`)) setDialog(null);
+              onClick={async () => {
+                if (await run({ type: "ACCEPT" }, `You accepted ${r.title}.`)) setDialog(null);
               }}
             >
               Accept Request
@@ -371,8 +375,8 @@ export function CreativeRequestDetail({
         cancel="Keep Request"
         destructive
         onClose={() => setDialog(null)}
-        onConfirm={(reason) => {
-          if (run({ type: "DECLINE", reason }, `${r.title} declined.`)) setDialog(null);
+        onConfirm={async (reason) => {
+          if (await run({ type: "DECLINE", reason }, `${r.title} declined.`)) setDialog(null);
         }}
       />
 
@@ -399,8 +403,13 @@ export function CreativeRequestDetail({
           <DialogFooter>
             <DialogClose render={<Button variant="secondary">Not yet</Button>} />
             <Button
-              onClick={() => {
-                if (run({ type: "START" }, `${r.title} has started. Good luck with the Project.`))
+              onClick={async () => {
+                if (
+                  await run(
+                    { type: "START" },
+                    `${r.title} has started. Good luck with the Project.`,
+                  )
+                )
                   setDialog(null);
               }}
             >
@@ -422,7 +431,7 @@ function AdjustmentForm({
 }: {
   currency: RequestDetail["request"]["snapshot"]["service"]["currency"];
   confirmedMinor: bigint;
-  onSubmit: (amountMinor: bigint, reason: string) => boolean;
+  onSubmit: (amountMinor: bigint, reason: string) => Promise<boolean>;
 }) {
   const [openForm, setOpenForm] = useState(false);
   const form = useForm({
@@ -440,7 +449,7 @@ function AdjustmentForm({
     <form
       noValidate
       className="flex flex-col gap-4 rounded-lg border border-border p-4"
-      onSubmit={form.handleSubmit((v) => {
+      onSubmit={form.handleSubmit(async (v) => {
         const { amount, reason } = v as unknown as { amount: bigint; reason: string };
         if (amount > confirmedMinor) {
           form.setError("amount" as never, {
@@ -448,7 +457,7 @@ function AdjustmentForm({
           });
           return;
         }
-        if (onSubmit(amount, reason)) setOpenForm(false);
+        if (await onSubmit(amount, reason)) setOpenForm(false);
       })}
     >
       <p className="text-label text-foreground">Correct a confirmed amount</p>

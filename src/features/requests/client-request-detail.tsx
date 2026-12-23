@@ -40,6 +40,7 @@ import {
 import { StatusBadge } from "@/components/ui/status-badge";
 import { availableRequestActions } from "@/lib/domain";
 import { formatDate, formatAmount } from "@/lib/format";
+import { useRealData } from "@/features/data/data-mode";
 import type { PaymentMethod, RequestDetail } from "@/types";
 import { clientAwaitingReply, requestHistory, requestView, termsAcceptanceState } from "./model";
 import {
@@ -56,6 +57,7 @@ import {
   RequestSidePanel,
   useRequestCommand,
 } from "./request-detail-parts";
+import { clientCommandAction } from "./command-actions";
 import { useMergedRequest } from "./simulated-requests";
 
 type Dialogs = "accept" | "reject" | "withdraw" | null;
@@ -76,6 +78,7 @@ export function ClientRequestDetail({
   today: string;
 }) {
   const detail = useMergedRequest(base);
+  const real = useRealData();
   const { request: r } = detail;
   const currency = r.snapshot.service.currency;
   const view = requestView(detail);
@@ -97,6 +100,7 @@ export function ClientRequestDetail({
     actor: "CLIENT",
     names: { creative: creativeName, client: clientName },
     apply: applyClientCommand,
+    server: real ? clientCommandAction : undefined,
   });
 
   const due =
@@ -262,13 +266,13 @@ export function ClientRequestDetail({
               }
               onSend={
                 can("RESPOND_TO_CLARIFICATION")
-                  ? (message) => {
-                      run({ type: "REPLY", message }, `Reply sent to ${firstName}.`);
+                  ? async (message) => {
+                      await run({ type: "REPLY", message }, `Reply sent to ${firstName}.`);
                     }
                   : open
-                    ? (message) => {
+                    ? async (message) => {
                         // A question about the proposal; it stays open to accept (D-027).
-                        run(
+                        await run(
                           { type: "ASK_ABOUT_PROPOSAL", message },
                           `Question sent to ${firstName}.`,
                         );
@@ -289,8 +293,8 @@ export function ClientRequestDetail({
               acceptedAt={termsAcceptedAt}
               onAccept={
                 can("ACCEPT_TERMS")
-                  ? () => {
-                      run({ type: "ACCEPT_TERMS" }, "Terms accepted.");
+                  ? async () => {
+                      await run({ type: "ACCEPT_TERMS" }, "Terms accepted.");
                     }
                   : undefined
               }
@@ -322,9 +326,9 @@ export function ClientRequestDetail({
                   currency={currency}
                   // The real date: payments happen now, not on the fixture clock.
                   today={new Date().toISOString().slice(0, 10)}
-                  onSubmit={(v) => {
+                  onSubmit={async (v) => {
                     const method = paymentMethods.find((m) => m.id === v.paymentMethodId)!;
-                    const ok = run(
+                    const ok = await run(
                       {
                         type: "DECLARE_PAYMENT",
                         method: { id: method.id, type: method.type, label: method.label },
@@ -374,8 +378,10 @@ export function ClientRequestDetail({
           <DialogFooter>
             <DialogClose render={<Button variant="secondary">Not yet</Button>} />
             <Button
-              onClick={() => {
-                if (run({ type: "ACCEPT_PROPOSAL" }, "Accepted. Next, review the final terms."))
+              onClick={async () => {
+                if (
+                  await run({ type: "ACCEPT_PROPOSAL" }, "Accepted. Next, review the final terms.")
+                )
                   setDialog(null);
               }}
             >
@@ -395,8 +401,8 @@ export function ClientRequestDetail({
         cancel="Keep it open"
         destructive={false}
         onClose={() => setDialog(null)}
-        onConfirm={(note) => {
-          if (run({ type: "REJECT_PROPOSAL", note }, `${firstName} has been told.`))
+        onConfirm={async (note) => {
+          if (await run({ type: "REJECT_PROPOSAL", note }, `${firstName} has been told.`))
             setDialog(null);
         }}
       />
@@ -410,8 +416,8 @@ export function ClientRequestDetail({
         cancel="Keep Request"
         destructive
         onClose={() => setDialog(null)}
-        onConfirm={(reason) => {
-          if (run({ type: "WITHDRAW", reason }, `${r.title} withdrawn.`)) setDialog(null);
+        onConfirm={async (reason) => {
+          if (await run({ type: "WITHDRAW", reason }, `${r.title} withdrawn.`)) setDialog(null);
         }}
       />
     </PageContainer>

@@ -206,3 +206,40 @@ describe("draft saves (D-049, D-054)", () => {
     ).toBe(false);
   });
 });
+
+describe("Request command schemas (8e-2c-2)", () => {
+  it("accepts well-formed commands", async () => {
+    const { creativeCommandSchema, clientCommandSchema } = await import("./index");
+    expect(creativeCommandSchema.safeParse({ type: "ACCEPT" }).success).toBe(true);
+    expect(
+      creativeCommandSchema.safeParse({ type: "ADJUST", amountMinor: -500n, reason: "Reversed" })
+        .success,
+    ).toBe(true);
+    expect(
+      clientCommandSchema.safeParse({
+        type: "DECLARE_PAYMENT",
+        method: { id: "m1", type: "PAYPAL", label: "PayPal" },
+        amountMinor: 100n,
+        paidOn: "2026-12-23",
+        reference: null,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("refuses odd amounts, unknown fields and empty messages", async () => {
+    const { creativeCommandSchema, clientCommandSchema } = await import("./index");
+    expect(
+      creativeCommandSchema.safeParse({ type: "ADJUST", amountMinor: 500n, reason: "x" }).success,
+    ).toBe(false);
+    expect(
+      creativeCommandSchema.safeParse({
+        type: "CONFIRM_PAYMENT",
+        declarationId: "d",
+        amountMinor: 1.5,
+      }).success,
+    ).toBe(false);
+    expect(creativeCommandSchema.safeParse({ type: "START", projectId: "x" }).success).toBe(false);
+    expect(clientCommandSchema.safeParse({ type: "REPLY", message: "   " }).success).toBe(false);
+    expect(creativeCommandSchema.safeParse({ type: "TAKE_OVER" }).success).toBe(false);
+  });
+});

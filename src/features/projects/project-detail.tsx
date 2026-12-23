@@ -9,7 +9,8 @@
  * The Close command is real (model.ts); storage is SIMULATED until Phase 8.
  */
 import { ArrowRight, CheckCircle2 } from "lucide-react";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import { BriefAnswers } from "@/components/brief/brief-answers";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
 import { PageSkeleton } from "@/components/layout/route-helpers";
@@ -31,7 +32,9 @@ import {
 import { FactList } from "@/components/ui/fact-list";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SAVE_FAILED, toast } from "@/components/ui/toast";
+import { useRealData } from "@/features/data/data-mode";
 import { addNotifications } from "@/features/notifications/simulated-notifications";
+import { closeProjectAction } from "@/features/requests/command-actions";
 import { saveProject, useMergedProject } from "@/features/requests/simulated-requests";
 import { type Participant, projectStatusLabel } from "@/lib/domain";
 import { formatDate, formatPercent, formatTurnaround, formatAmount } from "@/lib/format";
@@ -66,6 +69,9 @@ export function ProjectDetail({
     found !== null && (actor === "CREATIVE" ? found.creativeId : found.clientId) === viewerId;
   const project = owns ? found : null;
   const [confirming, setConfirming] = useState(false);
+  const real = useRealData();
+  const router = useRouter();
+  const closing = useRef(false);
 
   if (!project) {
     // A browser-started Project is only known once the browser has loaded.
@@ -90,11 +96,29 @@ export function ProjectDetail({
   const canClose = actor === "CREATIVE" && active;
   const request = requests[project.requestId];
 
-  const close = () => {
+  const close = async () => {
     const now = new Date().toISOString();
     const result = closeProjectCommand(project, { actor, userId: viewerId, now });
     if (!result.ok) {
       toast.error(result.error.message);
+      return;
+    }
+    if (real) {
+      // With real accounts the server checks and closes it (8e-2c-2).
+      if (closing.current) return;
+      closing.current = true;
+      const saved = await closeProjectAction(project.id).catch(() => ({
+        ok: false as const,
+        message: SAVE_FAILED,
+      }));
+      closing.current = false;
+      if (!saved.ok) {
+        toast.error(saved.message);
+        return;
+      }
+      setConfirming(false);
+      toast.success(`${project.title} is completed.`);
+      router.refresh();
       return;
     }
     if (!saveProject(result.value.project)) {
@@ -253,7 +277,7 @@ export function ProjectDetail({
           </DialogBody>
           <DialogFooter>
             <DialogClose render={<Button variant="secondary">Keep it active</Button>} />
-            <Button onClick={close}>
+            <Button onClick={() => void close()}>
               <CheckCircle2 aria-hidden="true" />
               Close Project
             </Button>

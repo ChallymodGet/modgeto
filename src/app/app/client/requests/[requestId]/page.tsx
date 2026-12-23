@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PageSkeleton, ResolveParams } from "@/components/layout/route-helpers";
 import { getViewer } from "@/features/auth/viewer";
 import { repositories } from "@/features/data";
+import { loadParticipantNames } from "@/features/data/load-helpers";
 import { ClientRequestDetail } from "@/features/requests/client-request-detail";
 import { screenNow } from "@/features/data/now";
 
@@ -15,15 +16,17 @@ async function Detail({ requestId }: { requestId: string }) {
   // Only the Request's own Client sees this view.
   if (!detail || detail.request.clientId !== user.id) notFound();
   // PAY-003: payment details are for this Request's Client at the payment stage only.
-  const [creative, paymentMethods] = await Promise.all([
-    repositories.creatives.getByUserId(detail.request.creativeId),
+  const [names, paymentMethods] = await Promise.all([
+    loadParticipantNames("CREATIVE", [detail.request.creativeId]),
     repositories.requests.paymentMethodsForClient(requestId),
   ]);
   return (
     <ClientRequestDetail
       detail={detail}
       clientName={user.fullName}
-      creativeName={creative?.displayName ?? "The Creative"}
+      creativeName={
+        names[detail.request.creativeId] ?? detail.request.snapshot.service.creative.displayName
+      }
       paymentMethods={paymentMethods}
       today={screenNow().toISOString().slice(0, 10)}
     />

@@ -81,7 +81,7 @@ export function ProposalEditor({
   kind: "CHANGES" | "QUOTE";
   /** Charges the Service applies (e.g. VAT), offered in the proposal (D-011). */
   charges: ChargeConfig[];
-  onSubmit: (draft: ProposalDraft) => boolean;
+  onSubmit: (draft: ProposalDraft) => boolean | Promise<boolean>;
   onClose: () => void;
 }) {
   const currency = detail.request.snapshot.service.currency;
@@ -147,7 +147,7 @@ export function ProposalEditor({
     : null;
   const turnaroundValue = Number(watched.turnaround?.value) || 0;
 
-  const save = form.handleSubmit((v) => {
+  const save = form.handleSubmit(async (v) => {
     const values = v as unknown as {
       price: bigint;
       discount:
@@ -161,7 +161,7 @@ export function ProposalEditor({
       deliverables: { name: string }[];
     };
     const d = values.discount;
-    const ok = onSubmit({
+    const ok = await onSubmit({
       kind,
       scope: {
         ...current.scope,

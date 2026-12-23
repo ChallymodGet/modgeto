@@ -680,6 +680,25 @@ export function createSupabaseRepositories(): Repositories {
       },
     },
 
+    users: {
+      ...fixtures.users,
+      async namesFor(userIds) {
+        const real = userIds.filter((id) => UUID.test(id));
+        const sample = await fixtures.users.namesFor(userIds.filter((id) => !UUID.test(id)));
+        if (real.length === 0) return sample;
+        // Names only, and only for people who share a Request with this person.
+        const rows = must(
+          await (await serverClient()).rpc("counterpart_names", { p_ids: [...new Set(real)] }),
+        );
+        return {
+          ...sample,
+          ...Object.fromEntries(
+            rows.map((r) => [r.id, { fullName: r.full_name, displayName: r.display_name }]),
+          ),
+        };
+      },
+    },
+
     requests: {
       async listForCreative(creativeId) {
         if (!UUID.test(creativeId)) return fixtures.requests.listForCreative(creativeId);

@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 -- Start empty: the local seed (supabase/seed.sql) comes back on rollback.
 truncate auth.users, public.service_categories cascade;
-select plan(43);
+select plan(44);
 
 -- People, Services and agreed Requests ------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at, is_anonymous)
@@ -27,6 +27,11 @@ insert into public.services (id, creative_id, name, slug, currency, pricing_mode
                              lifecycle, published_at, terms_content)
 values ('00000000-0000-0000-0000-000000005001', '00000000-0000-0000-0000-0000000000a1',
         'Logo Design', 'logo', 'NGN', 'FIXED', 20000000, 'PUBLISHED', now(), 'Terms');
+-- The Service offers GTBank; Ada's Kuda account is active but not offered (PAY-003).
+insert into public.creative_payment_methods (id, creative_id, type, label, instructions)
+values ('00000000-0000-0000-0000-00000000aa02', '00000000-0000-0000-0000-0000000000a1', 'BANK_TRANSFER', 'Kuda', 'Account 1111111111');
+insert into public.service_payment_methods (service_id, creative_id, payment_method_id)
+values ('00000000-0000-0000-0000-000000005001', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000aa01');
 
 create function pg_temp.submit(k uuid, bps integer) returns uuid language sql as $$
   select public.submit_request('00000000-0000-0000-0000-0000000000b1',
@@ -72,6 +77,11 @@ select throws_ok(
     100, 'NGN', current_date, null, null)$$,
   'P0001', 'UNKNOWN_PAYMENT_METHOD', 'Only the Creative''s own payment methods can be declared'
 );
+select throws_ok(
+  $$select public.declare_payment('00000000-0000-0000-0000-0000000000b1',
+    pg_temp.req('00000000-0000-0000-0000-00000000f001'), '00000000-0000-0000-0000-00000000aa02',
+    1000, 'NGN', current_date, null, null)$$,
+  'P0001', 'UNKNOWN_PAYMENT_METHOD', 'Only methods the Service offers can be declared');
 select throws_ok(
   $$select public.declare_payment('00000000-0000-0000-0000-0000000000b1',
     pg_temp.req('00000000-0000-0000-0000-00000000f001'), '00000000-0000-0000-0000-00000000aa01',

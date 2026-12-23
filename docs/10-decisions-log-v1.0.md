@@ -523,6 +523,8 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 - **Brief files wait for file storage (owner's choice).** With real accounts, until Phase 10 brings Cloudflare R2, Brief file questions are optional and say "File uploads open soon. You can skip this question for now." File answers are left out of the submission. Phase 10 turns uploads back on with the questions' own Required setting. Sample-data mode keeps the simulated upload.
 - **Payment instructions (PAY-003).** The database gives a Creative's payment instructions to the Client of a Request only while that stored Request is at the payment stage, and only for the active methods its Service offers.
 - **Money in stored JSON.** Snapshots, proposal scope, discounts and charges keep amounts as {"$minor": "<digits>"}, never as JSON numbers.
+- **Request actions (8e-2c-2).** Every Request, payment and Project action takes the person from the verified session, loads the stored Request as them and checks they are its Creative or Client, runs the domain rules, then calls the database function, which checks again. Proposal totals and commitments are computed on the server. A declared payment must use a method the Request's Service offers, the same ones the Client is shown; the database enforces it too.
+- **Names across a Request.** Profiles stay private. A person can see only the names (never email or phone) of people they share a Request with: Creatives see their Clients' full names, Clients see their Creatives' display names, even after a Creative's profile stops being public. Admins see every name.
 
 ---
 

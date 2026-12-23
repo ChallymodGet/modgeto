@@ -8,6 +8,7 @@
  * the same browser.
  */
 import { useMemo } from "react";
+import { useRealData } from "@/features/data/data-mode";
 import { createLocalStore } from "@/lib/local-store";
 import type { Project, RequestDetail } from "@/types";
 import type { CommandResult } from "./request-actions";
@@ -28,17 +29,22 @@ export function useRequestStore() {
 /** Repository details with this browser's saved versions applied, newest first. */
 export function useMergedRequests(base: RequestDetail[]): RequestDetail[] {
   const value = useRequestStore();
+  const real = useRealData();
   return useMemo(
     () =>
-      base
-        .map((d) => value.details?.[d.request.id] ?? d)
-        .sort((a, b) => b.request.submittedAt.localeCompare(a.request.submittedAt)),
-    [base, value.details],
+      real
+        ? base
+        : base
+            .map((d) => value.details?.[d.request.id] ?? d)
+            .sort((a, b) => b.request.submittedAt.localeCompare(a.request.submittedAt)),
+    [base, value.details, real],
   );
 }
 
+/** With real accounts the server's copy is the only one (8e-2c-2). */
 export function useMergedRequest(base: RequestDetail): RequestDetail {
-  return useRequestStore().details?.[base.request.id] ?? base;
+  const saved = useRequestStore().details?.[base.request.id];
+  return useRealData() ? base : (saved ?? base);
 }
 
 /** Saves a command's result. Returns false if the browser refused. */
@@ -59,7 +65,9 @@ export function saveResult(result: CommandResult): boolean {
  */
 export function useMergedProjects(base: Project[], belongsTo: (p: Project) => boolean): Project[] {
   const value = useRequestStore();
+  const real = useRealData();
   return useMemo(() => {
+    if (real) return base;
     const saved = value.projects ?? {};
     const merged = base.map((b) => saved[b.id] ?? b);
     const local = Object.values(saved).filter(
@@ -67,12 +75,13 @@ export function useMergedProjects(base: Project[], belongsTo: (p: Project) => bo
     );
     return [...merged, ...local].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the filter is fixed per screen
-  }, [base, value.projects]);
+  }, [base, value.projects, real]);
 }
 
 /** One Project: this browser's saved version, else the repository's. */
 export function useMergedProject(base: Project | null, projectId: string): Project | null {
-  return useRequestStore().projects?.[projectId] ?? base;
+  const saved = useRequestStore().projects?.[projectId];
+  return useRealData() ? base : (saved ?? base);
 }
 
 /** Saves a changed Project. Returns false if the browser refused. */

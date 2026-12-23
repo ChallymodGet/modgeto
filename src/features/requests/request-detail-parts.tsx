@@ -6,7 +6,8 @@
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { CommitmentProgress } from "@/components/payment/payment";
 import { RequestStatus } from "@/components/request/request-status";
@@ -34,6 +35,7 @@ import { newId } from "@/lib/id";
 import { closureReasonSchema } from "@/lib/schemas";
 import type { RequestDetail } from "@/types";
 import { type HistoryEntry, requestView } from "./model";
+import type { CommandActionResult } from "./command-actions";
 import type { CommandContext, CommandResult } from "./request-actions";
 import { saveResult } from "./simulated-requests";
 
@@ -199,26 +201,34 @@ export function ReasonDialog({
 }
 
 /**
- * Runs a Request command for the viewer, saves it and tells the other person
- * (NOT-002). Returns false and explains if the command was refused or not
- * saved. A notification failure never undoes the action.
+ * Runs a Request command for the viewer and saves it. With real accounts the
+ * Server Action checks and saves it, then the page reloads the Request
+ * (8e-2c-2); in sample-data mode it is saved in this browser and the other
+ * person is told (NOT-002). Resolves false and explains if the command was
+ * refused or not saved. A notification failure never undoes the action.
  */
 export function useRequestCommand<C>({
   detail,
   actor,
   names,
   apply,
+  server,
   onDone,
 }: {
   detail: RequestDetail;
   actor: Participant;
   names: { creative: string; client: string };
   apply: (detail: RequestDetail, command: C, ctx: CommandContext) => Result<CommandResult>;
+  /** The Server Action that saves it with real accounts; left out in sample-data mode. */
+  server?: (requestId: string, command: C) => Promise<CommandActionResult>;
   /** Runs after a successful save, e.g. to leave the page once a Project starts. */
-  onDone?: (result: CommandResult) => void;
+  onDone?: (outcome: { projectStarted: boolean }) => void;
 }) {
   const r = detail.request;
-  return (command: C, message: string): boolean => {
+  const router = useRouter();
+  const inFlight = useRef(false);
+  return async (command: C, message: string): Promise<boolean> => {
+    // A quick check first, so a refused command explains itself straight away.
     const result = apply(detail, command, {
       now: new Date().toISOString(),
       userId: actor === "CLIENT" ? r.clientId : r.creativeId,
@@ -227,6 +237,23 @@ export function useRequestCommand<C>({
     if (!result.ok) {
       toast.error(result.error.message);
       return false;
+    }
+    if (server) {
+      if (inFlight.current) return false;
+      inFlight.current = true;
+      const saved = await server(r.id, command).catch((): CommandActionResult => ({
+        ok: false,
+        message: SAVE_FAILED,
+      }));
+      inFlight.current = false;
+      if (!saved.ok) {
+        toast.error(saved.message);
+        return false;
+      }
+      toast.success(message);
+      onDone?.({ projectStarted: Boolean(saved.projectId) });
+      router.refresh();
+      return true;
     }
     if (!saveResult(result.value)) {
       toast.error(SAVE_FAILED);
@@ -243,7 +270,7 @@ export function useRequestCommand<C>({
       }),
     );
     toast.success(message);
-    onDone?.(result.value);
+    onDone?.({ projectStarted: Boolean(result.value.project) });
     return true;
   };
 }
