@@ -38,7 +38,7 @@ import { buildScope } from "./snapshot";
 
 type Props = {
   service: Service;
-  creative: Pick<CreativeProfile, "displayName" | "username" | "avatarUrl" | "professionalTitle">;
+  creative: Pick<CreativeProfile, "displayName" | "username" | "avatar" | "professionalTitle">;
   commitmentBps: number | null;
   serviceHref: string;
   configureHref: string;
@@ -295,7 +295,12 @@ export function ReviewFlow(props: Props) {
 
         <Card id="who" title="Creative and Service">
           <div className="flex items-center gap-3">
-            <Avatar name={creative.displayName} src={creative.avatarUrl} size="md" decorative />
+            <Avatar
+              name={creative.displayName}
+              src={creative.avatar?.url || null}
+              size="md"
+              decorative
+            />
             <div className="flex min-w-0 flex-col">
               <p className="text-label text-foreground">{creative.displayName}</p>
               <p className="text-body-sm text-foreground-secondary">

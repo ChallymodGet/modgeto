@@ -61,6 +61,7 @@ export function serviceContentRow(s: Service, ids: ServiceIds): Row {
     commitment_bps: s.commitment.mode === "CUSTOM" ? s.commitment.bps : null,
     terms_content: s.terms.content,
     brief_intro: s.brief.intro ?? null,
+    cover_asset_id: s.cover?.assetId ?? null,
   };
 }
 
@@ -171,6 +172,7 @@ export function serviceChildRows(s: Service, ids: ServiceIds): Record<ServiceChi
       service_id: sid,
       title: w.title,
       description: w.description,
+      image_asset_id: w.image?.assetId ?? null,
       external_url: w.externalUrl,
       display_order: w.displayOrder,
     })),
@@ -213,6 +215,7 @@ export function serviceChildRows(s: Service, ids: ServiceIds): Record<ServiceChi
         service_id: sid,
         question_id: k(q.id),
         label: v.label,
+        image_asset_id: v.image?.assetId ?? null,
         display_order: i,
       })),
     ),

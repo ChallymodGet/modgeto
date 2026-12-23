@@ -25,6 +25,7 @@ import { blockersFor, duplicateService, newServiceDraft } from "./builder-model"
 import {
   encodeServiceDoc,
   serviceDocSchema,
+  withImageAddresses,
   serviceIdsFor,
   withFreshChildIds,
 } from "./service-doc";
@@ -56,7 +57,7 @@ function parseDoc(input: unknown): Service | null {
   if (!serviceDocSchema.safeParse(input).success) return null;
   const doc = encodeServiceDoc(input as Service);
   if (JSON.stringify(doc).length > MAX_DOC_BYTES) return null;
-  return input as Service;
+  return withImageAddresses(input as Service);
 }
 
 /** Rows for the database functions; money goes as text so no precision is lost. */
@@ -209,6 +210,13 @@ async function publishWith(
       return { ok: true };
     case "NO_CAPACITY":
       return { ok: false, message: NO_CAPACITY };
+    case "SUSPENDED":
+      return { ok: false, message: SUSPENDED_MESSAGE };
+    case "FILE_NOT_USABLE":
+      return {
+        ok: false,
+        message: "One of this Service's images can't be used. Upload it again, then publish.",
+      };
     case "SLUG_TAKEN":
       return {
         ok: false,

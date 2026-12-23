@@ -2501,6 +2501,19 @@ export type Database = {
         };
         Returns: undefined;
       };
+      create_upload: {
+        Args: {
+          p_bucket: string;
+          p_category: Database["public"]["Enums"]["asset_category"];
+          p_filename: string;
+          p_id: string;
+          p_key: string;
+          p_mime: string;
+          p_owner: string;
+          p_size: number;
+        };
+        Returns: undefined;
+      };
       declare_payment: {
         Args: {
           p_amount_minor: number;
@@ -2538,6 +2551,10 @@ export type Database = {
         Returns: number;
       };
       fail_phone_code: { Args: { p_id: string }; Returns: undefined };
+      finish_upload: {
+        Args: { p_asset: string; p_clean: boolean; p_owner: string };
+        Returns: Database["public"]["Enums"]["asset_security_status"];
+      };
       in_payment_stage: {
         Args: { status: Database["public"]["Enums"]["request_status"] };
         Returns: boolean;
@@ -2700,7 +2717,10 @@ export type Database = {
         };
         Returns: boolean;
       };
-      service_write_problem: { Args: { p_constraint: string; p_state: string }; Returns: string };
+      service_write_outcome: {
+        Args: { p_constraint: string; p_message: string; p_state: string };
+        Returns: string;
+      };
       set_creative_disciplines: {
         Args: { p_disciplines: Database["public"]["Enums"]["discipline"][] };
         Returns: undefined;

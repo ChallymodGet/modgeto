@@ -17,7 +17,11 @@ import { useRealData } from "@/features/data/data-mode";
 import { createKeyedLocalStore } from "@/lib/local-store";
 import type { CreativeProfile, PaymentMethod } from "@/types";
 import { setFreeServiceAction } from "@/features/auth/account-actions";
-import { saveCreativeProfileAction, savePaymentMethodsAction } from "./profile-actions";
+import {
+  saveCreativeProfileAction,
+  savePaymentMethodsAction,
+  setProfileImageAction,
+} from "./profile-actions";
 
 type EditableProfile = Pick<
   CreativeProfile,
@@ -26,7 +30,7 @@ type EditableProfile = Pick<
   | "introduction"
   | "about"
   | "location"
-  | "avatarUrl"
+  | "avatar"
   | "disciplines"
   | "availability"
   | "availabilityNote"
@@ -85,6 +89,7 @@ export function useCreativeProfile(base: CreativeProfile, baseMethods: PaymentMe
     const saveReal = (patch: Partial<EditableProfile>): SaveOutcome | Promise<SaveOutcome> => {
       if (patch.selectedFreeServiceId)
         return done(setFreeServiceAction(patch.selectedFreeServiceId));
+      if ("avatar" in patch) return done(setProfileImageAction(patch.avatar?.assetId ?? null));
       const section = toSection(base, patch);
       // Every other change belongs to a profile section; anything else is refused.
       if (!section) return false;

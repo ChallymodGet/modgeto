@@ -27,6 +27,91 @@ describe("Service working copies (D-056)", () => {
   });
 });
 
+describe("Service images in working copies (D-060)", () => {
+  const FILE = "33333333-3333-4333-8333-333333333333";
+  const withImages = (cover: unknown, sample: unknown, example: unknown): Service => {
+    const base = withQuestions;
+    return {
+      ...base,
+      cover: cover as Service["cover"],
+      workSamples: [
+        {
+          id: "ws-1",
+          title: "A",
+          description: null,
+          image: sample as null,
+          externalUrl: null,
+          displayOrder: 1,
+        },
+      ],
+      brief: {
+        ...base.brief,
+        sections: [
+          {
+            id: "s1",
+            title: "Look",
+            questions: [
+              {
+                id: "q1",
+                type: "VISUAL_SELECTION",
+                label: "Style",
+                required: true,
+                visualExamples: [{ id: "v1", label: "Bold", image: example as undefined }],
+              },
+            ],
+          },
+        ],
+      },
+    };
+  };
+  const firstExample = (s: Service) => s.brief.sections[0]!.questions[0]!.visualExamples![0]!;
+
+  it("builds every address from the file id, never from the copy", () => {
+    process.env.FILES_PUBLIC_URL = "https://files.example/";
+    const sent = { assetId: FILE, url: "https://elsewhere.example/track.gif" };
+    const s = decodeServiceDoc(encodeServiceDoc(withImages(sent, sent, sent)));
+    const expected = { assetId: FILE, url: `https://files.example/images/${FILE}` };
+    expect(s.cover).toEqual(expected);
+    expect(s.workSamples[0]!.image).toEqual(expected);
+    expect(firstExample(s).image).toEqual(expected);
+  });
+
+  it("drops anything that isn't a file id", () => {
+    const s = decodeServiceDoc(
+      encodeServiceDoc(withImages({ assetId: "../x" }, "https://x.example/a.png", { assetId: 7 })),
+    );
+    expect(s.cover).toBeNull();
+    expect(s.workSamples[0]!.image).toBeNull();
+    expect(firstExample(s)).toEqual({ id: "v1", label: "Bold" });
+  });
+
+  it("keeps file ids when no public address is set, so saving never drops images", () => {
+    delete process.env.FILES_PUBLIC_URL;
+    const s = decodeServiceDoc(
+      encodeServiceDoc(withImages({ assetId: FILE, url: "" }, null, null)),
+    );
+    expect(s.cover).toEqual({ assetId: FILE, url: "" });
+  });
+
+  it("drops the image fields of copies saved before file storage", () => {
+    const old = { ...withImages(null, null, null), coverImageUrl: "data:image/png;base64,AAAA" };
+    const s = decodeServiceDoc(encodeServiceDoc(old));
+    expect("coverImageUrl" in s).toBe(false);
+    expect(s.cover).toBeNull();
+  });
+
+  it("writes image file ids to the rows", () => {
+    process.env.FILES_PUBLIC_URL = "https://files.example";
+    const s = decodeServiceDoc(
+      encodeServiceDoc(withImages({ assetId: FILE }, { assetId: FILE }, { assetId: FILE })),
+    );
+    const rows = serviceChildRows(s, serviceIdsFor(SID, CID));
+    expect(rows.service_work_samples[0]!.image_asset_id).toBe(FILE);
+    expect(rows.brief_visual_examples[0]!.image_asset_id).toBe(FILE);
+    delete process.env.FILES_PUBLIC_URL;
+  });
+});
+
 describe("Service row ids", () => {
   const ids = serviceIdsFor(SID, CID);
 

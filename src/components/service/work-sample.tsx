@@ -13,10 +13,10 @@ export function WorkSampleCard({ sample, className }: { sample: WorkSample; clas
   const body = (
     <>
       <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-subtle">
-        {sample.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- R2 images get next/image in Phase 10
+        {sample.image?.url ? (
+          // eslint-disable-next-line @next/next/no-img-element -- served as uploaded from the file host (D-060)
           <img
-            src={sample.imageUrl}
+            src={sample.image.url}
             alt=""
             className="size-full object-cover transition-transform duration-300 group-hover/work:scale-[1.02] motion-reduce:transition-none"
           />

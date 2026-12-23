@@ -1,5 +1,6 @@
 /** Service aggregate (docs/03 §12–35, PRD SRV-016–025, PRC-005). */
 import type {
+  StoredImage,
   AddOnConfig,
   Brief,
   ChargeConfig,
@@ -61,7 +62,7 @@ export type WorkSample = {
   id: ID;
   title: string;
   description: string | null;
-  imageUrl: string | null;
+  image: StoredImage | null;
   externalUrl: string | null;
   displayOrder: number;
 };
@@ -75,7 +76,7 @@ export type Service = {
   slug: string;
   shortDescription: string;
   detailedDescription: string | null;
-  coverImageUrl: string | null;
+  cover: StoredImage | null;
   currency: Currency;
   pricingMode: PricingMode;
   /** FIXED base or STARTING_FROM minimum. */

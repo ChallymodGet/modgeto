@@ -20,6 +20,7 @@ import {
 import type { BriefQuestion, BriefSection } from "@/lib/domain";
 import { type PublicClient, publicClient } from "@/lib/supabase/public-client";
 import { serverClient } from "@/lib/supabase/server-client";
+import { publicImage } from "@/lib/files/storage";
 import type {
   CreativeProfile,
   Project,
@@ -83,8 +84,7 @@ export async function loadCreative(
     introduction: row.introduction,
     about: row.about,
     location: row.location,
-    // Images arrive with file storage (Phase 10).
-    avatarUrl: null,
+    avatar: publicImage(row.avatar_asset_id),
     disciplines: must(disciplines).map((x) => x.discipline),
     availability: row.availability,
     availabilityNote: row.availability_note,
@@ -168,7 +168,12 @@ async function loadServices(db: PublicClient, rows: Row<"services">[]): Promise<
       const qVisuals = visuals
         .filter((v) => v.question_id === q.id)
         .sort(byOrder)
-        .map((v) => ({ id: v.id, label: v.label ?? "" }));
+        .map((v) => {
+          const image = publicImage(v.image_asset_id);
+          return image
+            ? { id: v.id, label: v.label ?? "", image }
+            : { id: v.id, label: v.label ?? "" };
+        });
       return {
         id: q.id,
         type: q.type,
@@ -206,7 +211,7 @@ async function loadServices(db: PublicClient, rows: Row<"services">[]): Promise<
       slug: s.slug,
       shortDescription: s.short_description ?? "",
       detailedDescription: s.detailed_description,
-      coverImageUrl: null,
+      cover: publicImage(s.cover_asset_id),
       currency: s.currency,
       pricingMode: s.pricing_mode,
       baseAmountMinor: s.base_amount_minor === null ? null : big(s.base_amount_minor),
@@ -327,7 +332,7 @@ async function loadServices(db: PublicClient, rows: Row<"services">[]): Promise<
           id: w.id,
           title: w.title,
           description: w.description,
-          imageUrl: null,
+          image: publicImage(w.image_asset_id),
           externalUrl: w.external_url,
           displayOrder: w.display_order,
         })),
@@ -555,7 +560,7 @@ export function userFromRow(p: Row<"profiles">): User {
     emailVerifiedAt: p.email_verified_at && new Date(p.email_verified_at).toISOString(),
     phoneVerifiedAt: p.phone_verified_at && new Date(p.phone_verified_at).toISOString(),
     accountStatus: p.account_status,
-    // Images arrive with file storage (Phase 10).
+    // Only Creatives have a profile image; it's on their Creative profile (D-060).
     avatarUrl: null,
     createdAt: new Date(p.created_at).toISOString(),
   };

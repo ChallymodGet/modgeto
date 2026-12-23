@@ -80,7 +80,7 @@ function accountMenu(viewer: Viewer, workspace: Workspace) {
     <AccountMenu
       name={viewer.creative?.displayName ?? viewer.user.fullName}
       email={viewer.user.email}
-      avatarUrl={viewer.creative?.avatarUrl ?? viewer.user.avatarUrl}
+      avatarUrl={viewer.creative?.avatar?.url || viewer.user.avatarUrl}
       workspace={workspace}
       hasCreative={viewer.creative !== null}
     />

@@ -9,7 +9,7 @@ import { Panel } from "@/components/layout/page";
 import { validateUsername } from "@/lib/domain";
 import { slugify, uniqueSlug } from "../builder-model";
 import { codeError } from "./blockers";
-import { CoverField } from "./fields";
+import { ImageField } from "@/features/files/image-field";
 import type { SectionProps } from "./types";
 
 export function BasicsSection({ service, update, blockers, ctx }: SectionProps) {
@@ -104,9 +104,12 @@ export function BasicsSection({ service, update, blockers, ctx }: SectionProps) 
           onChange={(e) => update((s) => ({ ...s, detailedDescription: e.target.value || null }))}
         />
       </FormField>
-      <CoverField
-        value={service.coverImageUrl}
-        onChange={(coverImageUrl) => update((s) => ({ ...s, coverImageUrl }))}
+      <ImageField
+        kind="SERVICE_COVER"
+        label="Cover image"
+        description="A wide image of your work, at least 1600 × 1000 pixels. JPG, PNG, WebP or GIF."
+        value={service.cover}
+        onChange={(cover) => update((s) => ({ ...s, cover }))}
       />
     </Panel>
   );

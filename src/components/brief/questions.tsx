@@ -178,22 +178,14 @@ function ChoiceQuestion({ question, value, onChange, error, description }: Quest
  * Selection shows through a check, border and tint, not colour alone. Each
  * example's label doubles as its text description.
  */
-function VisualChoiceQuestion({
-  question,
-  value,
-  onChange,
-  error,
-  description,
-  imageFor,
-}: QuestionProps & { imageFor?: (exampleId: string) => string | null }) {
+function VisualChoiceQuestion({ question, value, onChange, error, description }: QuestionProps) {
   const examples = question.visualExamples ?? [];
-  const media = (id: string) => {
-    const src = imageFor?.(id);
+  const media = (src: string | undefined) => {
     return src ? (
-      // eslint-disable-next-line @next/next/no-img-element -- R2 images get next/image in Phase 10
+      // eslint-disable-next-line @next/next/no-img-element -- served as uploaded from the file host (D-060)
       <img src={src} alt="" className="aspect-[16/10] w-full object-cover" />
     ) : (
-      // Placeholder until the Creative's examples are uploaded (Phase 10). The label names the card.
+      // Placeholder when the Creative hasn't added an image. The label names the card.
       <span
         aria-hidden="true"
         className="flex aspect-[16/10] w-full items-center justify-center text-foreground-disabled"
@@ -204,7 +196,7 @@ function VisualChoiceQuestion({
   };
 
   const cards = examples.map((ex) => (
-    <SelectionCard key={ex.id} value={ex.id} title={ex.label} media={media(ex.id)} />
+    <SelectionCard key={ex.id} value={ex.id} title={ex.label} media={media(ex.image?.url)} />
   ));
   const shared = {
     legend: question.label,
@@ -298,13 +290,12 @@ export function ConditionalQuestion({ reason, children }: { reason: string; chil
 export function QuestionRenderer(
   props: QuestionProps & {
     upload: UploadFn | null;
-    imageFor?: (exampleId: string) => string | null;
     /** Names for already-uploaded files, so they show when the Client returns. */
     filesFor?: (assetIds: string[]) => UploadedFile[];
     onFilesChange?: (files: UploadedFile[]) => void;
   },
 ) {
-  const { upload, imageFor, filesFor, onFilesChange, ...rest } = props;
+  const { upload, filesFor, onFilesChange, ...rest } = props;
   const { question: q } = props;
   const description =
     rest.description ??
@@ -322,7 +313,7 @@ export function QuestionRenderer(
     case "DROPDOWN":
       return <ChoiceQuestion {...question} />;
     case "VISUAL_SELECTION":
-      return <VisualChoiceQuestion {...question} imageFor={imageFor} />;
+      return <VisualChoiceQuestion {...question} />;
     case "FILE":
     case "MULTIPLE_FILE":
       return (

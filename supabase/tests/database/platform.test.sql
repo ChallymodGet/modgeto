@@ -26,16 +26,18 @@ values
   ('00000000-0000-0000-0000-000000005002', '00000000-0000-0000-0000-0000000000a1',
    'New idea', 'new-idea', 'NGN', 'FIXED', 100, 'DRAFT', null, '');
 
--- Files by owner, category and visibility.
+-- Files by owner, category and visibility. Public images are checked straight
+-- after upload (D-060), so they start CLEAN here; private files await a scan.
 create function pg_temp.asset(
   id text, owner text, category public.asset_category, visibility public.asset_visibility,
   mime text default 'image/png', size bigint default 1000
 ) returns void language sql as $$
   insert into public.assets (id, owner_id, bucket, object_key, original_filename, mime_type,
-                             size_bytes, visibility, category)
+                             size_bytes, visibility, category, security_status)
   values (('00000000-0000-0000-0000-00000000' || id)::uuid,
           ('00000000-0000-0000-0000-0000000000' || owner)::uuid,
-          'modgeto', 'k/' || id, 'file-' || id, mime, size, visibility, category);
+          'modgeto', 'k/' || id, 'file-' || id, mime, size, visibility, category,
+          case when visibility = 'PUBLIC' then 'CLEAN' else 'PENDING_SCAN' end::public.asset_security_status);
 $$;
 select pg_temp.asset('a001', 'a1', 'SERVICE_COVER', 'PUBLIC');
 select pg_temp.asset('a002', 'a1', 'PROFILE_IMAGE', 'PUBLIC');

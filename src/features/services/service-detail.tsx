@@ -127,7 +127,12 @@ export function ServiceDetail({
           aria-hidden="true"
           className="size-4 text-foreground-muted transition-transform group-hover/ctx:-translate-x-0.5"
         />
-        <Avatar name={creative.displayName} src={creative.avatarUrl} size="sm" decorative />
+        <Avatar
+          name={creative.displayName}
+          src={creative.avatar?.url || null}
+          size="sm"
+          decorative
+        />
         <span className="flex flex-col leading-tight">
           <span className="text-label text-foreground">{creative.displayName}</span>
           <span className="text-caption text-foreground-secondary">
@@ -151,7 +156,7 @@ export function ServiceDetail({
           <div className="lg:hidden">{summaryCard}</div>
 
           <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-surface-subtle">
-            <ServiceCover src={service.coverImageUrl} variant="hero" />
+            <ServiceCover src={service.cover?.url || null} variant="hero" />
           </div>
 
           {service.detailedDescription && (

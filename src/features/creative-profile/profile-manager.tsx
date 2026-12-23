@@ -23,7 +23,8 @@ import { useState } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
-import { Avatar } from "@/components/ui/avatar";
+import { ImageField } from "@/features/files/image-field";
+import type { StoredImage } from "@/lib/domain";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ControlledField } from "@/components/ui/controlled-field";
 import { IconButton } from "@/components/ui/icon-button";
@@ -85,9 +86,11 @@ const infoSchema = creativeProfileSchema.omit({ username: true }).extend({
 function PublicInformation({
   creative,
   onSave,
+  onImageChange,
 }: {
   creative: CreativeProfile;
   onSave: (v: z.output<typeof infoSchema>) => void;
+  onImageChange: (image: StoredImage | null) => void;
 }) {
   const form = useForm({
     resolver: zodResolver(infoSchema),
@@ -115,12 +118,14 @@ function PublicInformation({
           form.reset(form.getValues());
         })}
       >
-        <div className="flex items-center gap-4">
-          <Avatar name={creative.displayName} src={creative.avatarUrl} size="lg" />
-          <p className="text-body-sm text-foreground-secondary">
-            You&apos;ll be able to add a photo soon. Until then, Clients see your initials.
-          </p>
-        </div>
+        <ImageField
+          kind="PROFILE_IMAGE"
+          shape="round"
+          label="Profile image"
+          description="A square photo or logo works best. Without one, Clients see your initials."
+          value={creative.avatar}
+          onChange={onImageChange}
+        />
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <ControlledField control={form.control} name="displayName" label="Display name" required>
             {(field) => <Input {...field} autoComplete="name" maxLength={60} />}
@@ -414,6 +419,12 @@ export function ProfileManager({
           <>
             <PublicInformation
               creative={creative}
+              onImageChange={(avatar) =>
+                toastSaved(
+                  saveProfile({ avatar }),
+                  avatar ? "Profile image saved" : "Profile image removed",
+                )
+              }
               onSave={(v) =>
                 toastSaved(
                   saveProfile({

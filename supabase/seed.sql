@@ -80,14 +80,14 @@ update public.creative_subscriptions set id = '90ee5bd4-4c5a-5692-ba33-778355f0d
 -- Services.
 
 -- Brand Identity
-insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
+insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, cover_asset_id, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
   ('9660256f-62b4-5f99-93fe-b16686b6d14f', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', '6f9f928c-6231-517a-9e5a-4a7e6b1560bc', 'Brand Identity', 'brand-identity', 'A complete identity system: logo, colour, type and the rules to use them.', 'We start with a short discovery call, explore three directions, then refine one into a system your team can use everywhere.', 'NGN', 'PACKAGE', null, 'FIXED', 2, 3000000, 'CREATIVE_DEFAULT', null, 'Work starts once the commitment payment is confirmed and the Project is started on Modgeto.
 
 Revision rounds are counted per Deliverable. Extra rounds are quoted separately.
 
 Final files are delivered after the full Project total is paid outside Modgeto.
 
-Either party can end the Project with written notice. Work completed so far is billed.', 'A few questions so I can start with real context. It takes about 10 minutes, and you can come back to it.', 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'NORMAL', 1, '2026-07-23T09:00:00.000Z', '2026-08-02T09:00:00.000Z', '2026-08-02T09:00:00.000Z');
+Either party can end the Project with written notice. Work completed so far is billed.', 'A few questions so I can start with real context. It takes about 10 minutes, and you can come back to it.', null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'NORMAL', 1, '2026-07-23T09:00:00.000Z', '2026-08-02T09:00:00.000Z', '2026-08-02T09:00:00.000Z');
 insert into public.service_packages (id, service_id, name, description, amount_minor, recommended, turnaround_value, turnaround_unit, revision_kind, revision_count, limits_addons, display_order) values
   ('978ca456-b10f-55de-a97e-aa0457b9ef2b', '9660256f-62b4-5f99-93fe-b16686b6d14f', 'Essential', 'A logo and colour palette to launch with.', 25000000, false, 2, 'WEEKS', 'FIXED', 1, true, 1),
   ('ad35df46-f279-58a9-8100-72e0340f5010', '9660256f-62b4-5f99-93fe-b16686b6d14f', 'Standard', 'The full identity with typography and core applications.', 45000000, true, 3, 'WEEKS', 'FIXED', 2, false, 2),
@@ -121,9 +121,9 @@ insert into public.service_delivery_options (id, service_id, label, is_standard,
 insert into public.service_payment_methods (service_id, creative_id, payment_method_id) values
   ('9660256f-62b4-5f99-93fe-b16686b6d14f', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', '46e023ae-891e-5df7-8426-56207b37f6da'),
   ('9660256f-62b4-5f99-93fe-b16686b6d14f', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', '33f7bb8b-1368-5182-bb15-09580d259a1f');
-insert into public.service_work_samples (id, service_id, title, description, external_url, display_order) values
-  ('fb8cf220-3087-592e-9bd5-4662fe8c1fe3', '9660256f-62b4-5f99-93fe-b16686b6d14f', 'Okra Market identity', 'Logo and packaging system.', null, 1),
-  ('c389f56b-a65e-5d5f-b652-cd330b20c997', '9660256f-62b4-5f99-93fe-b16686b6d14f', 'Harbor Coffee rebrand', null, null, 2);
+insert into public.service_work_samples (id, service_id, title, description, image_asset_id, external_url, display_order) values
+  ('fb8cf220-3087-592e-9bd5-4662fe8c1fe3', '9660256f-62b4-5f99-93fe-b16686b6d14f', 'Okra Market identity', 'Logo and packaging system.', null, null, 1),
+  ('c389f56b-a65e-5d5f-b652-cd330b20c997', '9660256f-62b4-5f99-93fe-b16686b6d14f', 'Harbor Coffee rebrand', null, null, null, 2);
 insert into public.brief_sections (id, service_id, title, intro, display_order) values
   ('e731adfc-a034-5c4d-8f33-0b4049cdec33', '9660256f-62b4-5f99-93fe-b16686b6d14f', 'Your business', null, 0),
   ('9da186dc-d5c6-5a7e-831b-911ef2a2dffa', '9660256f-62b4-5f99-93fe-b16686b6d14f', 'Current identity', null, 1),
@@ -151,15 +151,15 @@ insert into public.brief_question_choices (id, service_id, question_id, label, d
   ('cd95be97-ad15-538a-b401-0f009438fa87', '9660256f-62b4-5f99-93fe-b16686b6d14f', '67b506a7-f626-539d-85f4-a2045b1ef5af', 'Premium', 2),
   ('f8d3b0ae-f828-5be1-bfb3-ed2108fb5abb', '9660256f-62b4-5f99-93fe-b16686b6d14f', '67b506a7-f626-539d-85f4-a2045b1ef5af', 'Bold', 3),
   ('3aacbbf1-c1ae-5bd6-a1cb-53ac23b877d9', '9660256f-62b4-5f99-93fe-b16686b6d14f', '67b506a7-f626-539d-85f4-a2045b1ef5af', 'Calm', 4);
-insert into public.brief_visual_examples (id, service_id, question_id, label, display_order) values
-  ('f7d4c457-830a-5f85-860d-79e611db5780', '9660256f-62b4-5f99-93fe-b16686b6d14f', '1ac33a0a-dce1-551e-bf38-6295cae495bf', 'Wordmark: the name set in a distinctive typeface', 0),
-  ('0b1f4549-85da-558b-b160-adb87b50406b', '9660256f-62b4-5f99-93fe-b16686b6d14f', '1ac33a0a-dce1-551e-bf38-6295cae495bf', 'Lettermark: initials as a compact symbol', 1),
-  ('4adbf014-fc63-5228-9200-8e5d344cdb90', '9660256f-62b4-5f99-93fe-b16686b6d14f', '1ac33a0a-dce1-551e-bf38-6295cae495bf', 'Emblem: name enclosed in a badge or crest', 2),
-  ('3e58fe46-765f-579e-ab15-7580ac811ecf', '9660256f-62b4-5f99-93fe-b16686b6d14f', '1ac33a0a-dce1-551e-bf38-6295cae495bf', 'Abstract mark: a geometric symbol beside the name', 3);
+insert into public.brief_visual_examples (id, service_id, question_id, label, image_asset_id, display_order) values
+  ('f7d4c457-830a-5f85-860d-79e611db5780', '9660256f-62b4-5f99-93fe-b16686b6d14f', '1ac33a0a-dce1-551e-bf38-6295cae495bf', 'Wordmark: the name set in a distinctive typeface', null, 0),
+  ('0b1f4549-85da-558b-b160-adb87b50406b', '9660256f-62b4-5f99-93fe-b16686b6d14f', '1ac33a0a-dce1-551e-bf38-6295cae495bf', 'Lettermark: initials as a compact symbol', null, 1),
+  ('4adbf014-fc63-5228-9200-8e5d344cdb90', '9660256f-62b4-5f99-93fe-b16686b6d14f', '1ac33a0a-dce1-551e-bf38-6295cae495bf', 'Emblem: name enclosed in a badge or crest', null, 2),
+  ('3e58fe46-765f-579e-ab15-7580ac811ecf', '9660256f-62b4-5f99-93fe-b16686b6d14f', '1ac33a0a-dce1-551e-bf38-6295cae495bf', 'Abstract mark: a geometric symbol beside the name', null, 3);
 
 -- Webflow Build
-insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
-  ('911ce97e-f1ea-5810-9ebd-ccb251560c79', '8c5e56bb-84ee-5815-9869-7ba60a090edc', 'fa9d9790-1b21-5ba7-8160-1a10bea3f428', 'Webflow Build', 'webflow-build', 'Your approved design, built in Webflow with a CMS your team can edit.', null, 'USD', 'FIXED', 180000, 'FIXED', 1, null, 'NONE', null, 'Payment is due on delivery. No commitment payment is needed to start.', null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'NORMAL', 1, '2026-08-17T09:00:00.000Z', '2026-08-27T09:00:00.000Z', '2026-08-22T09:00:00.000Z');
+insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, cover_asset_id, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
+  ('911ce97e-f1ea-5810-9ebd-ccb251560c79', '8c5e56bb-84ee-5815-9869-7ba60a090edc', 'fa9d9790-1b21-5ba7-8160-1a10bea3f428', 'Webflow Build', 'webflow-build', 'Your approved design, built in Webflow with a CMS your team can edit.', null, 'USD', 'FIXED', 180000, 'FIXED', 1, null, 'NONE', null, 'Payment is due on delivery. No commitment payment is needed to start.', null, null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'NORMAL', 1, '2026-08-17T09:00:00.000Z', '2026-08-27T09:00:00.000Z', '2026-08-22T09:00:00.000Z');
 insert into public.service_deliverables (id, service_id, package_id, name, description, display_order) values
   ('2263cf33-3cba-5e10-8f57-fb4b809dd8be', '911ce97e-f1ea-5810-9ebd-ccb251560c79', null, 'Webflow site', null, 1);
 insert into public.service_delivery_options (id, service_id, label, is_standard, modifier_kind, modifier_amount_minor, modifier_bps, turnaround_value, turnaround_unit, display_order) values
@@ -173,14 +173,14 @@ insert into public.brief_questions (id, service_id, section_id, type, label, des
   ('58ec02c2-44d0-517f-a147-c9bb1f6353a1', '911ce97e-f1ea-5810-9ebd-ccb251560c79', '9b545b44-bf50-563b-971c-b855d5e7ea55', 'URL', 'Link to anything relevant', null, null, false, false, null, null, 1);
 
 -- Website Copy
-insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
+insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, cover_asset_id, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
   ('7d5c4cd0-797a-5843-a67e-7a729619e419', '13f3be7b-23e9-5c74-9250-1c2926062136', '72d2ff66-96e5-55ae-af89-d70dda832ebe', 'Website Copy', 'website-copy', 'Homepage and core page copy written from a short interview.', null, 'GBP', 'FIXED', 90000, 'FIXED', 2, null, 'CREATIVE_DEFAULT', null, 'Work starts once the commitment payment is confirmed and the Project is started on Modgeto.
 
 Revision rounds are counted per Deliverable. Extra rounds are quoted separately.
 
 Final files are delivered after the full Project total is paid outside Modgeto.
 
-Either party can end the Project with written notice. Work completed so far is billed.', null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'NORMAL', 1, '2026-05-04T09:00:00.000Z', '2026-05-14T09:00:00.000Z', '2026-05-14T09:00:00.000Z');
+Either party can end the Project with written notice. Work completed so far is billed.', null, null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'NORMAL', 1, '2026-05-04T09:00:00.000Z', '2026-05-14T09:00:00.000Z', '2026-05-14T09:00:00.000Z');
 insert into public.service_deliverables (id, service_id, package_id, name, description, display_order) values
   ('e70f992b-a007-5de6-b3ef-923b7239a90b', '7d5c4cd0-797a-5843-a67e-7a729619e419', null, 'Copy for five pages', null, 1);
 insert into public.service_delivery_options (id, service_id, label, is_standard, modifier_kind, modifier_amount_minor, modifier_bps, turnaround_value, turnaround_unit, display_order) values
@@ -194,14 +194,14 @@ insert into public.brief_questions (id, service_id, section_id, type, label, des
   ('88dddc2e-04b8-5851-826f-723e604ac637', '7d5c4cd0-797a-5843-a67e-7a729619e419', '5c25f515-2062-536f-837a-3a839d121353', 'URL', 'Link to anything relevant', null, null, false, false, null, null, 1);
 
 -- Logo Animation
-insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
+insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, cover_asset_id, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
   ('ba08707f-92ef-5544-806a-5d5c31ce164c', '29120c55-cd20-5522-9ccc-f13085c88739', '6029d0b8-cfc2-50ad-8394-884c665cf1d6', 'Logo Animation', 'logo-animation', 'A five-second animated logo for intros and social.', null, 'EUR', 'FIXED', 60000, 'FIXED', 2, null, 'NONE', null, 'Work starts once the commitment payment is confirmed and the Project is started on Modgeto.
 
 Revision rounds are counted per Deliverable. Extra rounds are quoted separately.
 
 Final files are delivered after the full Project total is paid outside Modgeto.
 
-Either party can end the Project with written notice. Work completed so far is billed.', null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'NORMAL', 1, '2026-06-18T09:00:00.000Z', '2026-06-28T09:00:00.000Z', '2026-06-23T09:00:00.000Z');
+Either party can end the Project with written notice. Work completed so far is billed.', null, null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'NORMAL', 1, '2026-06-18T09:00:00.000Z', '2026-06-28T09:00:00.000Z', '2026-06-23T09:00:00.000Z');
 insert into public.service_deliverables (id, service_id, package_id, name, description, display_order) values
   ('97370281-020b-5247-8702-bfacdc47a707', 'ba08707f-92ef-5544-806a-5d5c31ce164c', null, 'Animated logo files', null, 1);
 insert into public.service_delivery_options (id, service_id, label, is_standard, modifier_kind, modifier_amount_minor, modifier_bps, turnaround_value, turnaround_unit, display_order) values
@@ -213,14 +213,14 @@ insert into public.brief_questions (id, service_id, section_id, type, label, des
   ('74ed29fd-4946-5cad-a78f-ff4915dc6272', 'ba08707f-92ef-5544-806a-5d5c31ce164c', '28e8ae81-fcf0-57f9-a90f-725247bc4c64', 'URL', 'Link to anything relevant', null, null, false, false, null, null, 1);
 
 -- UX Audit
-insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
+insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, cover_asset_id, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
   ('a60bd8f6-68e4-5443-919b-ee6ea81dae55', '01e09869-7054-5f09-955c-0b7e3c98b639', '6f9f928c-6231-517a-9e5a-4a7e6b1560bc', 'UX Audit', 'ux-audit', 'A prioritised review of your product''s key flows.', null, 'USD', 'FIXED', 120000, 'NONE', null, null, 'NONE', null, 'Work starts once the commitment payment is confirmed and the Project is started on Modgeto.
 
 Revision rounds are counted per Deliverable. Extra rounds are quoted separately.
 
 Final files are delivered after the full Project total is paid outside Modgeto.
 
-Either party can end the Project with written notice. Work completed so far is billed.', null, 1, '2026-09-11T09:00:00.000Z', 'DRAFT', 'NORMAL', 1, '2026-10-21T09:00:00.000Z', '2026-10-31T09:00:00.000Z', null);
+Either party can end the Project with written notice. Work completed so far is billed.', null, null, 1, '2026-09-11T09:00:00.000Z', 'DRAFT', 'NORMAL', 1, '2026-10-21T09:00:00.000Z', '2026-10-31T09:00:00.000Z', null);
 insert into public.service_deliverables (id, service_id, package_id, name, description, display_order) values
   ('31ebede0-6a96-5c1a-ae77-e2c371c3c0b2', 'a60bd8f6-68e4-5443-919b-ee6ea81dae55', null, 'Audit report', null, 1);
 insert into public.service_delivery_options (id, service_id, label, is_standard, modifier_kind, modifier_amount_minor, modifier_bps, turnaround_value, turnaround_unit, display_order) values
@@ -232,14 +232,14 @@ insert into public.brief_questions (id, service_id, section_id, type, label, des
   ('8bdffcd4-62c7-54b6-ac51-39372a5b2fc9', 'a60bd8f6-68e4-5443-919b-ee6ea81dae55', '999d7e5a-94bd-54b8-990e-32d62356dcbc', 'URL', 'Link to anything relevant', null, null, false, false, null, null, 1);
 
 -- Landing Page Design
-insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
+insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, cover_asset_id, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
   ('8b4b61fc-7514-58d1-8b71-92bbf1511b7a', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', '6f9f928c-6231-517a-9e5a-4a7e6b1560bc', 'Landing Page Design', 'landing-page-design', 'A conversion-focused landing page, designed and ready to build.', null, 'NGN', 'STARTING_FROM', 30000000, 'FIXED', 2, null, 'CUSTOM', 4000, 'Work starts once the commitment payment is confirmed and the Project is started on Modgeto.
 
 Revision rounds are counted per Deliverable. Extra rounds are quoted separately.
 
 Final files are delivered after the full Project total is paid outside Modgeto.
 
-Either party can end the Project with written notice. Work completed so far is billed.', null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'NORMAL', 2, '2026-08-17T09:00:00.000Z', '2026-08-27T09:00:00.000Z', '2026-08-22T09:00:00.000Z');
+Either party can end the Project with written notice. Work completed so far is billed.', null, null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'NORMAL', 2, '2026-08-17T09:00:00.000Z', '2026-08-27T09:00:00.000Z', '2026-08-22T09:00:00.000Z');
 insert into public.service_addons (id, service_id, name, description, amount_minor, allows_quantity, minimum_quantity, maximum_quantity, active, display_order) values
   ('aee6fd5b-9549-502e-846d-be3e12c6268f', '8b4b61fc-7514-58d1-8b71-92bbf1511b7a', 'Copywriting', null, 6000000, false, null, null, true, 1),
   ('c2d7a7ee-b7dd-5f16-b50d-cfbabe8a1d49', '8b4b61fc-7514-58d1-8b71-92bbf1511b7a', 'Extra page', 'Priced per page.', 4000000, true, 1, 5, true, 2);
@@ -265,14 +265,14 @@ insert into public.brief_questions (id, service_id, section_id, type, label, des
   ('de59f0c3-6b65-59f1-aab3-1222d1be188e', '8b4b61fc-7514-58d1-8b71-92bbf1511b7a', 'a3f56808-e91f-5e5c-8a40-333cdaf20469', 'URL', 'Link to anything relevant', null, null, false, false, null, null, 1);
 
 -- Case Study
-insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
+insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, cover_asset_id, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
   ('df460e9f-293a-58c5-a275-35eb3d79f6ce', '13f3be7b-23e9-5c74-9250-1c2926062136', '72d2ff66-96e5-55ae-af89-d70dda832ebe', 'Case Study', 'case-study', 'A customer story written from one interview.', null, 'GBP', 'FIXED', 45000, 'FIXED', 1, null, 'CREATIVE_DEFAULT', null, 'Work starts once the commitment payment is confirmed and the Project is started on Modgeto.
 
 Revision rounds are counted per Deliverable. Extra rounds are quoted separately.
 
 Final files are delivered after the full Project total is paid outside Modgeto.
 
-Either party can end the Project with written notice. Work completed so far is billed.', null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'PLATFORM_DISABLED', 2, '2026-05-19T09:00:00.000Z', '2026-05-29T09:00:00.000Z', '2026-05-24T09:00:00.000Z');
+Either party can end the Project with written notice. Work completed so far is billed.', null, null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'PLATFORM_DISABLED', 2, '2026-05-19T09:00:00.000Z', '2026-05-29T09:00:00.000Z', '2026-05-24T09:00:00.000Z');
 insert into public.service_deliverables (id, service_id, package_id, name, description, display_order) values
   ('b7f08e83-ebcf-58d0-b0f0-9b79658cd727', 'df460e9f-293a-58c5-a275-35eb3d79f6ce', null, 'Case study article', null, 1);
 insert into public.service_delivery_options (id, service_id, label, is_standard, modifier_kind, modifier_amount_minor, modifier_bps, turnaround_value, turnaround_unit, display_order) values
@@ -286,14 +286,14 @@ insert into public.brief_questions (id, service_id, section_id, type, label, des
   ('40fb85f8-1d1b-59c4-894f-c0a0c463efe4', 'df460e9f-293a-58c5-a275-35eb3d79f6ce', '35caef4b-283c-53ee-8eb2-2ee99d41efb0', 'URL', 'Link to anything relevant', null, null, false, false, null, null, 1);
 
 -- Design Retainer
-insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
+insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, cover_asset_id, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
   ('1715e56b-f34d-531c-8362-8031ba48984d', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', '6f9f928c-6231-517a-9e5a-4a7e6b1560bc', 'Design Retainer', 'design-retainer', 'Ongoing design support, scoped and priced to your roadmap.', null, 'NGN', 'CUSTOM_QUOTE', null, 'UNLIMITED', null, null, 'CUSTOM', 3000, 'Work starts once the commitment payment is confirmed and the Project is started on Modgeto.
 
 Revision rounds are counted per Deliverable. Extra rounds are quoted separately.
 
 Final files are delivered after the full Project total is paid outside Modgeto.
 
-Either party can end the Project with written notice. Work completed so far is billed.', null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'NORMAL', 3, '2026-09-06T09:00:00.000Z', '2026-09-16T09:00:00.000Z', '2026-09-11T09:00:00.000Z');
+Either party can end the Project with written notice. Work completed so far is billed.', null, null, 1, '2026-09-11T09:00:00.000Z', 'PUBLISHED', 'NORMAL', 3, '2026-09-06T09:00:00.000Z', '2026-09-16T09:00:00.000Z', '2026-09-11T09:00:00.000Z');
 insert into public.service_delivery_options (id, service_id, label, is_standard, modifier_kind, modifier_amount_minor, modifier_bps, turnaround_value, turnaround_unit, display_order) values
   ('0277e334-b5c8-5d04-9d51-d58094c77b37', '1715e56b-f34d-531c-8362-8031ba48984d', 'Monthly', true, null, null, null, 4, 'WEEKS', 0);
 insert into public.service_payment_methods (service_id, creative_id, payment_method_id) values
@@ -306,14 +306,14 @@ insert into public.brief_questions (id, service_id, section_id, type, label, des
   ('d31ca720-4699-5efb-93c8-08c1711791a2', '1715e56b-f34d-531c-8362-8031ba48984d', 'e435a7f2-470f-5030-ac3a-df9d8efdec7d', 'URL', 'Link to anything relevant', null, null, false, false, null, null, 1);
 
 -- Social Media Kit
-insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
+insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, cover_asset_id, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
   ('748efa2a-5b04-57b9-9bce-ba5b500483db', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', '6f9f928c-6231-517a-9e5a-4a7e6b1560bc', 'Social Media Kit', 'social-media-kit', 'On-brand post designs, priced per post.', null, 'NGN', 'QUANTITY', null, 'FIXED', 1, null, 'NONE', null, 'Work starts once the commitment payment is confirmed and the Project is started on Modgeto.
 
 Revision rounds are counted per Deliverable. Extra rounds are quoted separately.
 
 Final files are delivered after the full Project total is paid outside Modgeto.
 
-Either party can end the Project with written notice. Work completed so far is billed.', null, 1, '2026-09-11T09:00:00.000Z', 'UNAVAILABLE', 'NORMAL', 4, '2026-09-16T09:00:00.000Z', '2026-09-26T09:00:00.000Z', '2026-09-21T09:00:00.000Z');
+Either party can end the Project with written notice. Work completed so far is billed.', null, null, 1, '2026-09-11T09:00:00.000Z', 'UNAVAILABLE', 'NORMAL', 4, '2026-09-16T09:00:00.000Z', '2026-09-26T09:00:00.000Z', '2026-09-21T09:00:00.000Z');
 insert into public.service_deliverables (id, service_id, package_id, name, description, display_order) values
   ('fc8a2833-6db3-5086-9dcf-d075ec078241', '748efa2a-5b04-57b9-9bce-ba5b500483db', null, 'Post designs', null, 1);
 insert into public.service_quantity_rules (id, service_id, unit_name, unit_amount_minor, minimum, maximum, default_quantity, display_order) values
@@ -327,8 +327,8 @@ insert into public.brief_questions (id, service_id, section_id, type, label, des
   ('9e303c64-afb9-5b98-a4c0-ac13ba5ed9ea', '748efa2a-5b04-57b9-9bce-ba5b500483db', '306eb5ad-29da-5b10-909c-b6f02a317cfc', 'URL', 'Link to anything relevant', null, null, false, false, null, null, 1);
 
 -- Logo Refresh
-insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
-  ('f03cb55d-e90e-5084-996a-ed8e4eb7c41f', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', '6f9f928c-6231-517a-9e5a-4a7e6b1560bc', 'Logo Refresh', 'logo-refresh', 'Modernise your existing logo without losing recognition.', null, 'NGN', 'FIXED', 18000000, 'FIXED', 2, null, 'CREATIVE_DEFAULT', null, '', null, 1, '2026-09-11T09:00:00.000Z', 'DRAFT', 'NORMAL', 5, '2026-11-05T09:00:00.000Z', '2026-11-09T09:00:00.000Z', null);
+insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, cover_asset_id, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
+  ('f03cb55d-e90e-5084-996a-ed8e4eb7c41f', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', '6f9f928c-6231-517a-9e5a-4a7e6b1560bc', 'Logo Refresh', 'logo-refresh', 'Modernise your existing logo without losing recognition.', null, 'NGN', 'FIXED', 18000000, 'FIXED', 2, null, 'CREATIVE_DEFAULT', null, '', null, null, 1, '2026-09-11T09:00:00.000Z', 'DRAFT', 'NORMAL', 5, '2026-11-05T09:00:00.000Z', '2026-11-09T09:00:00.000Z', null);
 insert into public.service_deliverables (id, service_id, package_id, name, description, display_order) values
   ('e2f303cc-f8a6-58ae-be65-501710370edf', 'f03cb55d-e90e-5084-996a-ed8e4eb7c41f', null, 'Refreshed logo', null, 1);
 insert into public.service_delivery_options (id, service_id, label, is_standard, modifier_kind, modifier_amount_minor, modifier_bps, turnaround_value, turnaround_unit, display_order) values
@@ -337,14 +337,14 @@ insert into public.service_payment_methods (service_id, creative_id, payment_met
   ('f03cb55d-e90e-5084-996a-ed8e4eb7c41f', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', '46e023ae-891e-5df7-8426-56207b37f6da');
 
 -- Pitch Deck Design
-insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
+insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, cover_asset_id, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
   ('9e27e4ea-71e6-5667-8908-f333e81aa5c0', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', '6f9f928c-6231-517a-9e5a-4a7e6b1560bc', 'Pitch Deck Design', 'pitch-deck-design', 'An investor deck that tells your story in twelve slides.', null, 'NGN', 'FIXED', 22000000, 'FIXED', 2, null, 'CREATIVE_DEFAULT', null, 'Work starts once the commitment payment is confirmed and the Project is started on Modgeto.
 
 Revision rounds are counted per Deliverable. Extra rounds are quoted separately.
 
 Final files are delivered after the full Project total is paid outside Modgeto.
 
-Either party can end the Project with written notice. Work completed so far is billed.', null, 1, '2026-09-11T09:00:00.000Z', 'SUBSCRIPTION_INACTIVE', 'NORMAL', 6, '2026-08-07T09:00:00.000Z', '2026-08-17T09:00:00.000Z', '2026-08-12T09:00:00.000Z');
+Either party can end the Project with written notice. Work completed so far is billed.', null, null, 1, '2026-09-11T09:00:00.000Z', 'SUBSCRIPTION_INACTIVE', 'NORMAL', 6, '2026-08-07T09:00:00.000Z', '2026-08-17T09:00:00.000Z', '2026-08-12T09:00:00.000Z');
 insert into public.service_deliverables (id, service_id, package_id, name, description, display_order) values
   ('48bb6d7f-906f-5b66-9580-0a1593f21928', '9e27e4ea-71e6-5667-8908-f333e81aa5c0', null, '12-slide deck', null, 1);
 insert into public.service_delivery_options (id, service_id, label, is_standard, modifier_kind, modifier_amount_minor, modifier_bps, turnaround_value, turnaround_unit, display_order) values
@@ -358,14 +358,14 @@ insert into public.brief_questions (id, service_id, section_id, type, label, des
   ('8229248f-27a1-5d45-9513-fe603b03ae20', '9e27e4ea-71e6-5667-8908-f333e81aa5c0', 'a30a8c4c-d467-53e9-a5c1-c177a42536a8', 'URL', 'Link to anything relevant', null, null, false, false, null, null, 1);
 
 -- Business Cards
-insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
+insert into public.services (id, creative_id, category_id, name, slug, short_description, detailed_description, currency, pricing_mode, base_amount_minor, revision_kind, revision_count, additional_revision_amount_minor, commitment_mode, commitment_bps, terms_content, brief_intro, cover_asset_id, terms_version, terms_updated_at, lifecycle, moderation, display_order, created_at, updated_at, published_at) values
   ('296bd878-3bac-5a6d-bcee-e91a1e8bf423', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', '6f9f928c-6231-517a-9e5a-4a7e6b1560bc', 'Business Cards', 'business-cards', 'Retired Service kept for its Request history.', null, 'NGN', 'FIXED', 4000000, 'NONE', null, null, 'NONE', null, 'Work starts once the commitment payment is confirmed and the Project is started on Modgeto.
 
 Revision rounds are counted per Deliverable. Extra rounds are quoted separately.
 
 Final files are delivered after the full Project total is paid outside Modgeto.
 
-Either party can end the Project with written notice. Work completed so far is billed.', null, 1, '2026-09-11T09:00:00.000Z', 'ARCHIVED', 'NORMAL', 7, '2026-07-17T09:00:00.000Z', '2026-07-27T09:00:00.000Z', '2026-07-18T09:00:00.000Z');
+Either party can end the Project with written notice. Work completed so far is billed.', null, null, 1, '2026-09-11T09:00:00.000Z', 'ARCHIVED', 'NORMAL', 7, '2026-07-17T09:00:00.000Z', '2026-07-27T09:00:00.000Z', '2026-07-18T09:00:00.000Z');
 insert into public.service_deliverables (id, service_id, package_id, name, description, display_order) values
   ('ed6b8901-07ea-59f0-989c-cc6fac13a9a2', '296bd878-3bac-5a6d-bcee-e91a1e8bf423', null, 'Card design', null, 1);
 insert into public.service_delivery_options (id, service_id, label, is_standard, modifier_kind, modifier_amount_minor, modifier_bps, turnaround_value, turnaround_unit, display_order) values

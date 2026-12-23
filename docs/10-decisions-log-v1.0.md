@@ -539,6 +539,16 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 - **Admins are protected (owner's choice).** An Admin can't suspend themselves or another Admin from the screens. Removing Admin access stays a server-side change (D-019), so one Admin can't lock out another.
 - **A suspended account is read-only (owner's choice).** The person can still sign in and see their Requests, Projects and notifications, with a notice that the account is suspended and to contact Modgeto support. The reason stays private to Admins. Request, payment and Project actions are refused by the database; profile, payment method, Service and name changes are refused by the server with the same notice; publishing is also refused by the database. Reading notifications, email switches and changing the password stay available. A suspended Creative's storefront is hidden.
 
+### D-060 Files on Cloudflare R2, part 1: public images (23 December 2026, follows D-018)
+
+- **Three parts (owner's choice).** 10a: a Creative's public images (profile image, Service cover, work samples, Brief visual examples). 10b: private files (Brief uploads, clarification attachments, payment evidence) with time-limited downloads. 10c: virus scanning with our own ClamAV scanner (owner's choice; answers Q8). Clients have no profile image (PRD).
+- **Uploads go straight to storage.** The server records the file (waiting for its check), then gives the browser a link valid for 10 minutes that accepts only the declared type and exact size. File bytes never pass through the app server. Up to 60 uploads per person per hour.
+- **Nothing unchecked is public.** Every upload lands in the private bucket first. The server then checks the size, the type, and that the first bytes really are that image. A good image is copied to the public bucket and marked checked; anything else is blocked and deleted. The database lets a public image be used only once it is checked, only by its owner, and only for the purpose it was uploaded for.
+- **Addresses come from the server.** A public image is stored as `images/<file id>`, so its address follows from the id and never shows the original filename. Saved Service copies keep only file ids; addresses sent by the browser are ignored.
+- **SVG stays off for now.** D-018 allows SVG for a Creative's public images. SVG can carry scripts, so uploads accept JPG, PNG, WebP and GIF only until SVG can be cleaned safely. This narrows D-018 (owner confirmed).
+- **Local storage is SeaweedFS (owner's choice).** MinIO no longer publishes a free Docker image, so `pnpm files:start` runs SeaweedFS (pinned version) with keys from `.env.local`. Production uses R2 through the same S3 API (`aws4fetch`, owner's choice).
+- **R2 set-up before launch (manual).** Public bucket on its own custom domain (never the site's), with a response header rule adding `X-Content-Type-Options: nosniff`. CORS on the private bucket allowing PUT with `Content-Type` from the site's origin only. A lifecycle rule deleting `incoming/` after one day. An API token with Object Read & Write on the two buckets only. Check that R2 enforces the signed size.
+
 ---
 
 ## 6. Tracked Risks

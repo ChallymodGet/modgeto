@@ -155,7 +155,7 @@ export function newServiceDraft({
     slug: "",
     shortDescription: "",
     detailedDescription: null,
-    coverImageUrl: null,
+    cover: null,
     currency: creative.defaultCurrency,
     pricingMode: "FIXED",
     baseAmountMinor: null,

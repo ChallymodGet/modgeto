@@ -1,5 +1,5 @@
 /** Identity, Creative profile and external payment methods (docs/03 §5–11, PRD PROF-*, PAY-002). */
-import type { AccountStatus, Availability, BasisPoints, Currency } from "@/lib/domain";
+import type { AccountStatus, Availability, BasisPoints, Currency, StoredImage } from "@/lib/domain";
 
 export type ID = string;
 /** ISO-8601 timestamp string. Dates cross the server/client boundary as strings. */
@@ -41,7 +41,8 @@ export type CreativeProfile = {
   introduction: string;
   about: string | null;
   location: string | null;
-  avatarUrl: string | null;
+  /** The Creative's profile image (D-060). */
+  avatar: StoredImage | null;
   disciplines: Discipline[];
   availability: Availability;
   /** Optional public note shown with Limited availability (PUB-004). */

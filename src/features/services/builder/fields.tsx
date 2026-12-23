@@ -2,11 +2,9 @@
 
 /**
  * Small editors shared by the Service Builder sections: money, percentage,
- * price modifiers, turnaround, revisions, images and external links.
+ * price modifiers, turnaround, revisions and external links.
  */
-import { ImagePlus } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { type ReactNode, useState } from "react";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
@@ -24,7 +22,6 @@ import {
   toDecimalString,
 } from "@/lib/domain";
 import { TURNAROUND_UNIT_OPTIONS } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import type { Turnaround } from "@/types";
 
 const SYMBOL: Record<Currency, string> = { NGN: "₦", USD: "$", GBP: "£", EUR: "€" };
@@ -313,75 +310,6 @@ export function RevisionsField({
         </FormField>
       )}
     </div>
-  );
-}
-
-/** Simulated image upload: stored as a small data URL until R2 arrives (Phase 10). */
-export function CoverField({
-  value,
-  onChange,
-  label = "Cover image",
-  description = "A wide image of your work, at least 1600 × 1000 pixels. JPG, PNG or WebP.",
-}: {
-  value: string | null;
-  onChange: (v: string | null) => void;
-  label?: string;
-  description?: string;
-}) {
-  const id = useId();
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <FormField label={label} optional description={description} error={error}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-lg bg-surface-subtle sm:w-56">
-          {value ? (
-            // eslint-disable-next-line @next/next/no-img-element -- local preview; R2 images get next/image in Phase 10
-            <img src={value} alt={`${label} preview`} className="size-full object-cover" />
-          ) : (
-            <ImagePlus aria-hidden="true" className="size-8 text-foreground-disabled" />
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <label
-            htmlFor={id}
-            className={cn(
-              buttonVariants({ variant: "secondary", size: "sm" }),
-              "cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
-            )}
-          >
-            {value ? "Replace image" : "Choose image"}
-            <input
-              id={id}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (!file) return;
-                if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-                  setError("Choose a JPG, PNG or WebP image.");
-                  return;
-                }
-                if (file.size > 2 * 1024 * 1024) {
-                  setError("For now, choose an image under 2 MB.");
-                  return;
-                }
-                setError(null);
-                const reader = new FileReader();
-                reader.onload = () => onChange(String(reader.result));
-                reader.readAsDataURL(file);
-              }}
-            />
-          </label>
-          {value && (
-            <Button variant="ghost" size="sm" onClick={() => onChange(null)}>
-              Remove image
-            </Button>
-          )}
-        </div>
-      </div>
-    </FormField>
   );
 }
 

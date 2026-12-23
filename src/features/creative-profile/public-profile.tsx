@@ -78,7 +78,12 @@ export function CreativePublicProfile({
         />
         <PageContainer className="pt-6 pb-12 md:pt-12 md:pb-16">
           <section aria-labelledby="creative-name" className="flex max-w-3xl flex-col gap-6">
-            <Avatar name={creative.displayName} src={creative.avatarUrl} size="xl" decorative />
+            <Avatar
+              name={creative.displayName}
+              src={creative.avatar?.url || null}
+              size="xl"
+              decorative
+            />
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={availabilityLabel(creative.availability)} size="md" />

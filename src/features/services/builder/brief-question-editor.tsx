@@ -12,6 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Brief, BriefQuestion, Choice, QuestionType } from "@/lib/domain";
 import { moveItem } from "@/lib/collections";
 import { newId } from "@/lib/id";
+import { ImageField } from "@/features/files/image-field";
+import { cn } from "@/lib/utils";
 import { AddButton } from "./list-editor";
 import { BuilderSheet } from "./preview-sheet";
 
@@ -47,6 +49,7 @@ function ChoicesEditor({
   onChange,
   itemLabel,
   error,
+  withImages = false,
 }: {
   legend: string;
   description?: string;
@@ -54,30 +57,48 @@ function ChoicesEditor({
   onChange: (items: Choice[]) => void;
   itemLabel: string;
   error?: string | null;
+  /** Visual examples: each may carry the Creative's image (D-060). */
+  withImages?: boolean;
 }) {
+  const patch = (id: string, change: Partial<Choice>) =>
+    onChange(items.map((x) => (x.id === id ? { ...x, ...change } : x)));
   const noun = itemLabel.toLowerCase();
   return (
     <FormFieldset legend={legend} description={description} error={error}>
       <ol className="flex flex-col gap-2">
         {items.map((c, i) => (
-          <li key={c.id} className="flex items-end gap-1">
-            <FormField label={`${itemLabel} ${i + 1}`} className="min-w-0 flex-1">
-              <Input
-                value={c.label}
-                maxLength={120}
-                onChange={(e) =>
-                  onChange(items.map((x) => (x.id === c.id ? { ...x, label: e.target.value } : x)))
-                }
+          <li
+            key={c.id}
+            className={cn(
+              "flex flex-col gap-3",
+              withImages && "rounded-lg border border-border p-3",
+            )}
+          >
+            <div className="flex items-end gap-1">
+              <FormField label={`${itemLabel} ${i + 1}`} className="min-w-0 flex-1">
+                <Input
+                  value={c.label}
+                  maxLength={120}
+                  onChange={(e) => patch(c.id, { label: e.target.value })}
+                />
+              </FormField>
+              <ReorderControls
+                name={`${noun} ${i + 1}`}
+                index={i}
+                count={items.length}
+                onMove={(d) => onChange(moveItem(items, i, d))}
+                onRemove={() => onChange(items.filter((x) => x.id !== c.id))}
+                buttonClassName="mb-1"
               />
-            </FormField>
-            <ReorderControls
-              name={`${noun} ${i + 1}`}
-              index={i}
-              count={items.length}
-              onMove={(d) => onChange(moveItem(items, i, d))}
-              onRemove={() => onChange(items.filter((x) => x.id !== c.id))}
-              buttonClassName="mb-1"
-            />
+            </div>
+            {withImages && (
+              <ImageField
+                kind="BRIEF_VISUAL_EXAMPLE"
+                label={`${itemLabel} ${i + 1} image`}
+                value={c.image ?? null}
+                onChange={(image) => patch(c.id, { image: image ?? undefined })}
+              />
+            )}
           </li>
         ))}
       </ol>
@@ -193,8 +214,9 @@ export function QuestionEditor({
         <>
           <ChoicesEditor
             legend="Visual examples"
-            description="Describe each example so every Client can choose, including screen reader users. You'll add the images when file storage arrives."
+            description="Add an image to each example, and describe it so every Client can choose, including screen reader users."
             itemLabel="Example"
+            withImages
             items={q.visualExamples ?? []}
             onChange={(visualExamples) => set({ visualExamples })}
           />

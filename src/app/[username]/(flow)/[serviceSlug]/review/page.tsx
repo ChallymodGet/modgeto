@@ -22,7 +22,7 @@ async function Review({ username, slug }: { username: string; slug: string }) {
       creative={{
         displayName: creative.displayName,
         username: creative.username,
-        avatarUrl: creative.avatarUrl,
+        avatar: creative.avatar,
         professionalTitle: creative.professionalTitle,
       }}
       commitmentBps={commitmentBps}

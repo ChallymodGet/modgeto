@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { fromMinorJson, toMinorJson } from "@/lib/db/json-money";
 import type { ServiceIds } from "@/lib/db/service-rows";
+import { publicImage } from "@/lib/files/storage";
 import type { Service } from "@/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,7 +17,45 @@ export const isUuid = (id: string) => UUID.test(id);
 /** Money is bigint in the domain; JSON keeps it as {"$minor": "123"}. */
 export const encodeServiceDoc = (service: Service): unknown => toMinorJson(service);
 
-export const decodeServiceDoc = (doc: unknown): Service => fromMinorJson<Service>(doc);
+export const decodeServiceDoc = (doc: unknown): Service =>
+  withImageAddresses(fromMinorJson<Service>(doc));
+
+/**
+ * The Service's images rebuilt from their file ids (D-060): addresses come
+ * from the server, never from a stored or sent copy, and anything that isn't
+ * a file id is dropped. Copies saved before file storage had `coverImageUrl`
+ * and `imageUrl`; those go too.
+ */
+export function withImageAddresses(s: Service): Service {
+  const service: Service & { coverImageUrl?: unknown } = { ...s };
+  delete service.coverImageUrl;
+  return {
+    ...service,
+    cover: publicImage(s.cover?.assetId),
+    workSamples: (s.workSamples ?? []).map((w) => {
+      const sample: typeof w & { imageUrl?: unknown } = { ...w };
+      delete sample.imageUrl;
+      return { ...sample, image: publicImage(w.image?.assetId) };
+    }),
+    brief: {
+      ...s.brief,
+      sections: (s.brief?.sections ?? []).map((sec) => ({
+        ...sec,
+        questions: sec.questions.map((q) =>
+          q.visualExamples
+            ? {
+                ...q,
+                visualExamples: q.visualExamples.map(({ image, ...v }) => {
+                  const checked = publicImage(image?.assetId);
+                  return checked ? { ...v, image: checked } : v;
+                }),
+              }
+            : q,
+        ),
+      })),
+    },
+  };
+}
 
 const list = z.array(z.unknown()).max(200);
 

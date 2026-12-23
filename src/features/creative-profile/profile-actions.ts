@@ -8,6 +8,7 @@
  * several rows at once and runs as one server-only database function.
  */
 import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import { PASSWORD_CHECKS_PER_ACCOUNT } from "@/features/auth/policy";
 import { activeSessionUserId, sessionUserId } from "@/features/auth/session-viewer";
 import { percentToBps } from "@/lib/domain";
@@ -73,6 +74,30 @@ export async function completeOnboardingAction(input: unknown): Promise<Onboardi
         message: outcome === "USERNAME:TAKEN" ? USERNAME_TAKEN : "Choose another username.",
       };
   }
+}
+
+/**
+ * Sets or removes the Creative's profile image (D-060). The database accepts
+ * only an image they uploaded for this purpose that passed its check.
+ */
+export async function setProfileImageAction(assetId: unknown): Promise<SaveResult> {
+  if (!realAuthEnabled()) return { ok: false, message: FAILED };
+  const parsed = z.guid().nullable().safeParse(assetId);
+  if (!parsed.success) return { ok: false, message: FAILED };
+  const session = await activeSessionUserId();
+  if (!session) return { ok: false, message: "Sign in again to save." };
+  if (session.userId === null) return { ok: false, message: session.message };
+  const { error } = await (
+    await serverClient()
+  )
+    .from("creative_profiles")
+    .update({ avatar_asset_id: parsed.data })
+    .eq("user_id", session.userId);
+  if (!error) return { ok: true };
+  return {
+    ok: false,
+    message: error.message === "ASSET_NOT_USABLE" ? "Upload the image again, then save." : FAILED,
+  };
 }
 
 /** Saves one section of the Creative's profile (public information, availability, links, defaults). */

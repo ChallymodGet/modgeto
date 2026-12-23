@@ -102,7 +102,7 @@ export function ServiceCard({
         )}
       >
         <ServiceCover
-          src={service.coverImageUrl}
+          src={service.cover?.url || null}
           imageClassName={cn(
             "transition-transform duration-300 group-hover/card:scale-[1.02] motion-reduce:transition-none",
             muted && "opacity-60 grayscale",

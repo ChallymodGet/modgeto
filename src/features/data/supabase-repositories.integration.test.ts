@@ -70,10 +70,10 @@ function publicService(s: Service): Service {
         })),
       })),
     },
-    // Private to the Creative (PAY-003); images arrive with file storage (Phase 10).
+    // Private to the Creative (PAY-003); the seed has no images.
     paymentMethodIds: [],
-    coverImageUrl: null,
-    workSamples: s.workSamples.map((w) => ({ ...byId(w), imageUrl: null })),
+    cover: null,
+    workSamples: s.workSamples.map(byId),
   };
 }
 

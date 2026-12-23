@@ -267,10 +267,15 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 
 ## Phase 10: Files (Cloudflare R2)
 
-- [ ] Separate public and private buckets or prefixes, the asset table, and asset relations.
-- [ ] Presigned uploads and time-limited signed downloads.
-- [ ] D-018 limits and allowlist.
-- [ ] A scan pipeline. Files show as "processing" and can't be downloaded until the scan clears.
+| Part | Scope | Status |
+| --- | --- | --- |
+| 10a | Public images: Creative profile image, Service cover, work samples, Brief visual examples | ✅ Done 23 Dec 2026 (D-060). Migration `20261223000006_public_images.sql`: `create_upload` and `finish_upload` run on the server only (service role, person from the verified session; public images only for active Creatives); a public image can be used only once checked; publishing writes the cover; a refused publish now says why (an unusable image or a suspended account was reported as "no capacity"). `lib/files/storage.ts` talks to R2's S3 API with `aws4fetch`; `features/files/image-actions.ts` gives a 10-minute upload link signed for the exact type and size into the private bucket, then checks size, type and first bytes before copying to the public bucket, or blocks and deletes it. `ImageField` replaces the simulated cover upload in the Builder and adds the profile image and visual-example images. Addresses are built on the server from file ids. Local storage: `pnpm files:start` (SeaweedFS in Docker; MinIO no longer publishes images). Quality review: image controls all read as "Choose image" to screen readers; each now names its field (fixed). Checked: 27 new pgTAP tests (481 in all), unit tests for file rules and image addresses, and a 21-step browser run on local Supabase and storage (profile image saved, checked and public; a fake PNG refused, blocked and never public; remove; cover kept in the working copy, published, shown on the Service page and card; visual-example image published and shown in the Client Brief). |
+| 10b | Private files: Brief uploads, clarification attachments, payment evidence, time-limited downloads | To do |
+| 10c | Virus scanning with our own ClamAV scanner; files show as processing until clear | To do |
+
+- [ ] Before launch (manual, D-060): R2 buckets, public custom domain with `X-Content-Type-Options: nosniff`, private-bucket CORS for PUT from the site only, `incoming/` lifecycle rule (1 day), scoped API token; check R2 enforces the signed size.
+- [ ] Delete public images no longer used by any profile or Service (they stay reachable at their address until then).
+- [ ] SVG for public images (D-018): off until it can be cleaned of scripts (owner confirmed, D-060).
 
 ## Phase 11: Notifications, email, audit, and analytics
 
@@ -329,7 +334,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 | ~~Q5~~ | ~~Please confirm where the ➕ screens go in the Phase 7 order.~~ Resolved: approved as listed, recorded as D-026. | — |
 | Q6 | What is the launch list of Service categories? | Phase 3 seed |
 | Q7 | What fields does each payment-method type have (Bank, PayPal, Mobile Money, Custom)? | Phase 6 |
-| Q8 | Which file-scanning provider? | Phase 10 |
+| ~~Q8~~ | Resolved: D-060 (our own ClamAV scanner, Phase 10c). | — |
 | ~~Q9~~ | Resolved: D-047 (old usernames redirect for 12 months and can't be claimed meanwhile). | — |
 | Q10 | What is the retention and anonymisation policy for account deletion (AUTH-008)? | Phase 14 (moved from Phase 9 by D-052) |
 | ~~Q11~~ | Resolved: D-045 (read-only Platform Settings). | — |

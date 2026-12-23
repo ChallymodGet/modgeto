@@ -22,7 +22,14 @@ export type QuestionType = (typeof QUESTION_TYPES)[number];
 /** Max files per multiple-file question (D-018). */
 export const MAX_FILES_PER_QUESTION = 10;
 
-export type Choice = { id: string; label: string };
+/**
+ * A public image a Creative uploaded (D-060): the file's id, which publishing
+ * writes, and the address it's served from.
+ */
+export type StoredImage = { assetId: string; url: string };
+
+/** A choice; a visual example may carry the Creative's image. */
+export type Choice = { id: string; label: string; image?: StoredImage };
 
 /** One-level logic: "If Question A = X, show Question B" (BRF-005). */
 export type QuestionCondition = { sourceQuestionId: string; equals: string };

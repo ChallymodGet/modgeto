@@ -18,6 +18,8 @@
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
     "db:seed": "vitest run src/lib/db/seed-from-fixtures.test.ts -u",
+    "files:start": "node --env-file-if-exists=.env.local scripts/files-local.mjs start",
+    "files:stop": "node --env-file-if-exists=.env.local scripts/files-local.mjs stop",
     "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts && prettier --write src/types/database.ts"
   },
   "dependencies": {
@@ -25,6 +27,7 @@
     "@hookform/resolvers": "^7.0.6",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
+    "aws4fetch": "1.0.20",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",

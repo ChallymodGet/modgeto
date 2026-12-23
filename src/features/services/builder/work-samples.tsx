@@ -6,7 +6,8 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { newId } from "@/lib/id";
-import { CoverField, ExternalLinkField } from "./fields";
+import { ImageField } from "@/features/files/image-field";
+import { ExternalLinkField } from "./fields";
 import { ListEditor, useListField } from "./list-editor";
 import type { SectionProps } from "./types";
 
@@ -28,7 +29,7 @@ export function WorkSamplesSection({ service, update }: SectionProps) {
             id: newId("ws"),
             title: "",
             description: null,
-            imageUrl: null,
+            image: null,
             externalUrl: null,
             displayOrder: list.length + 1,
           }))
@@ -56,11 +57,12 @@ export function WorkSamplesSection({ service, update }: SectionProps) {
               value={w.externalUrl}
               onChange={(externalUrl) => samples.patch(w.id, { externalUrl })}
             />
-            <CoverField
+            <ImageField
+              kind="WORK_SAMPLE"
               label="Image"
-              description="JPG, PNG or WebP."
-              value={w.imageUrl}
-              onChange={(imageUrl) => samples.patch(w.id, { imageUrl })}
+              description="JPG, PNG, WebP or GIF."
+              value={w.image}
+              onChange={(image) => samples.patch(w.id, { image })}
             />
           </>
         )}
