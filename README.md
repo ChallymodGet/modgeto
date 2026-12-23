@@ -30,7 +30,7 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 8e-2c-1 (Submit and Request reads on Supabase):** done 23 Dec 2026 (`77e0c61`, D-057). Submit is checked and priced on the server; Requests and Projects are read from Supabase; payment instructions reach the Client only at the payment stage; see the ROADMAP row.
 - **Phase 8e-2c-2 (Request actions on Supabase):** done 23 Dec 2026 (D-057), commit `3f32051`. Every Request, payment and Project action is a checked Server Action; both sides see real names; see the ROADMAP row.
 - **Phase 8e-2d (accounts, notifications and Subscription on Supabase):** done 23 Dec 2026 (D-058), commit `ab61656`. Notifications, email switches, a Client's name and the free Service are real; Subscription shows the real plan with changes off; see the ROADMAP row.
-- **Phase 8e-2e (Admin on Supabase):** done 23 Dec 2026 (D-059). Admin reads and actions are real and checked on the server; suspended accounts are read-only with a notice. Phase 8e-2 is complete; see the ROADMAP.
+- **Phase 8e-2e (Admin on Supabase):** done 23 Dec 2026 (D-059), commit `eb6efee`. Admin reads and actions are real and checked on the server; suspended accounts are read-only with a notice. Phase 8e-2 is complete; see the ROADMAP.
 - **Next:** Phase 10 (files on Cloudflare R2).
 
 ## Waiting on the owner
