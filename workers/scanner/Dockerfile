@@ -1,6 +1,6 @@
 # Modgeto's virus scanner (Phase 10c, D-062): ClamAV and the worker in one
 # container, run as a Vercel Daemon. Build context: workers/scanner/.
-FROM node:24-slim
+FROM node:26-slim
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates clamav-daemon clamav-freshclam \
