@@ -526,6 +526,13 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 - **Request actions (8e-2c-2).** Every Request, payment and Project action takes the person from the verified session, loads the stored Request as them and checks they are its Creative or Client, runs the domain rules, then calls the database function, which checks again. Proposal totals and commitments are computed on the server. A declared payment must use a method the Request's Service offers, the same ones the Client is shown; the database enforces it too.
 - **Names across a Request.** Profiles stay private. A person can see only the names (never email or phone) of people they share a Request with: Creatives see their Clients' full names, Clients see their Creatives' display names, even after a Creative's profile stops being public. Admins see every name.
 
+### D-058 Accounts, notifications and Subscription with real accounts (23 December 2026, follows D-043 and D-055)
+
+- **Notifications are read from the database.** Each person sees only their own; opening one or choosing Mark all as read saves the read time on the server, and the header bells count stored unread notifications. Nothing creates notifications yet: Phase 11 adds them, with email, for each event.
+- **Email switches are stored per person and per switch (D-043).** The switch ids are fixed in `features/notifications/email-events.ts`, and the server accepts no others. Creative and Client switches are kept apart, so someone who is both can set each separately. Phase 11 maps every domain event to one switch.
+- **A Client's name and a Creative's free Service are saved on the server.** The free Service must be one of the Creative's own Services that counts toward capacity.
+- **Subscription (D-055).** With real accounts the screen shows the stored plan and billing history. Capacity changes, cancelling and paying are turned off with a note that changing capacity opens soon; there is no server path that changes a subscription until Paystack (Phase 12).
+
 ---
 
 ## 6. Tracked Risks

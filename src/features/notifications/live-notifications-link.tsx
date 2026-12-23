@@ -1,6 +1,7 @@
 "use client";
 
 import { NotificationsLink } from "@/components/layout/notifications-link";
+import { useRealData } from "@/features/data/data-mode";
 import type { Workspace } from "./model";
 import { useUnreadCount } from "./simulated-notifications";
 
@@ -16,5 +17,8 @@ export function LiveNotificationsLink({
   workspace: Workspace;
   unreadIds: string[];
 }) {
-  return <NotificationsLink href={href} unread={useUnreadCount(unreadIds, userId, workspace)} />;
+  const simulated = useUnreadCount(unreadIds, userId, workspace);
+  // With real accounts the server's count is current: reading one reloads the page data.
+  const unread = useRealData() ? unreadIds.length : simulated;
+  return <NotificationsLink href={href} unread={unread} />;
 }

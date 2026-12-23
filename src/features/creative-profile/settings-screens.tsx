@@ -41,6 +41,9 @@ import {
   SaveRow,
 } from "./profile-fields";
 import { useMounted } from "@/lib/use-mounted";
+import { useRealData } from "@/features/data/data-mode";
+import { CREATIVE_EMAIL_EVENTS } from "@/features/notifications/email-events";
+import { useServerEmailPreferences } from "@/features/notifications/use-email-preferences";
 import { useCreativeProfile } from "./simulated-profile";
 import {
   ChangePasswordPanel,
@@ -391,33 +394,30 @@ export function PaymentMethodsSettings({
 // ------------------------------------------------------------- notifications
 
 /** What reaches a Creative, from PRD NOT-002. */
-const CREATIVE_EVENTS = [
-  { id: "REQUEST_SUBMITTED", label: "A Client submits a Request" },
-  { id: "CLIENT_RESPONDED", label: "A Client replies or answers a question" },
-  { id: "PROPOSAL_ACCEPTED", label: "A Client accepts your quote or proposal" },
-  { id: "REQUEST_WITHDRAWN", label: "A Client withdraws a Request" },
-  { id: "PAYMENT_DECLARED", label: "A Client says they've paid" },
-  { id: "READY_TO_START", label: "A Request is Ready to Start" },
-  { id: "SUBSCRIPTION_ACTION", label: "Your subscription needs attention" },
-];
-
 /** Creative email switches (D-043), saved with the Creative profile. */
 export function NotificationSettings({
   email,
   creative,
   paymentMethods,
+  emailPreferences,
 }: {
   email: string;
   creative: CreativeProfile;
   paymentMethods: PaymentMethod[];
+  /** Saved switches; with real accounts these come from the server. */
+  emailPreferences: Record<string, boolean>;
 }) {
-  const { emailPreferences, saveEmailPreference } = useCreativeProfile(creative, paymentMethods);
+  const simulated = useCreativeProfile(creative, paymentMethods);
+  const server = useServerEmailPreferences(emailPreferences);
+  const { preferences, save } = useRealData()
+    ? server
+    : { preferences: simulated.emailPreferences, save: simulated.saveEmailPreference };
   return (
     <EmailPreferencesPanel
       email={email}
-      events={CREATIVE_EVENTS}
-      preferences={emailPreferences}
-      onChange={saveEmailPreference}
+      events={CREATIVE_EMAIL_EVENTS}
+      preferences={preferences}
+      onChange={save}
     />
   );
 }

@@ -34,6 +34,10 @@ export const fixtureRepositories: Repositories = {
           ]),
       );
     },
+    async emailPreferences() {
+      // Sample data keeps the switches in this browser (simulated-account.ts).
+      return {};
+    },
   },
 
   creatives: {

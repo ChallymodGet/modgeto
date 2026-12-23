@@ -1,10 +1,11 @@
 /**
  * The signed-in person from Supabase Auth (Phase 9a, DATA_SOURCE=supabase).
  * Reads go through the person's own session, so row level security limits
- * them to their own profile. Notifications move over in Phase 8e-2.
+ * them to their own profile and their own notifications (8e-2d).
  */
 import "server-only";
 import { loadCreative } from "@/features/data/supabase-repositories";
+import { forWorkspace } from "@/features/notifications/model";
 import { serverClient } from "@/lib/supabase/server-client";
 import type { User } from "@/types";
 import type { Identity } from "./simulated-auth";
@@ -23,12 +24,22 @@ export async function loadSessionViewer(): Promise<Viewer | null> {
   const userId = await sessionUserId();
   if (!userId) return null;
   const db = await serverClient();
-  const [profile, creativeRow, admin] = await Promise.all([
+  const [profile, creativeRow, admin, unread] = await Promise.all([
     db.from("profiles").select("*").eq("id", userId).maybeSingle(),
     db.from("creative_profiles").select("*").eq("user_id", userId).maybeSingle(),
     db.rpc("is_admin"),
+    // The header bells: unread ids only, by the workspace each links into (D-039).
+    db
+      .from("notifications")
+      .select("id, href")
+      .eq("user_id", userId)
+      .is("read_at", null)
+      .order("created_at", { ascending: false })
+      .limit(200),
   ]);
-  if (profile.error || creativeRow.error) throw new Error("Couldn't load your account.");
+  if (profile.error || creativeRow.error || unread.error) {
+    throw new Error("Couldn't load your account.");
+  }
   // The profile is created with the account; a missing row means no usable account.
   if (!profile.data) return null;
   const p = profile.data;
@@ -47,7 +58,11 @@ export async function loadSessionViewer(): Promise<Viewer | null> {
   const creative = creativeRow.data
     ? await loadCreative(db, creativeRow.data, { own: true })
     : null;
-  return { user, creative, isAdmin: admin.data === true, unreadIds: { CREATIVE: [], CLIENT: [] } };
+  const unreadIds = {
+    CREATIVE: forWorkspace(unread.data, "CREATIVE").map((n) => n.id),
+    CLIENT: forWorkspace(unread.data, "CLIENT").map((n) => n.id),
+  };
+  return { user, creative, isAdmin: admin.data === true, unreadIds };
 }
 
 /**

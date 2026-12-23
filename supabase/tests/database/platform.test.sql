@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 -- Start empty: the local seed (supabase/seed.sql) comes back on rollback.
 truncate auth.users, public.service_categories cascade;
-select plan(37);
+select plan(40);
 
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at, is_anonymous)
 values
@@ -211,6 +211,20 @@ select throws_ok(
 );
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 select is((select count(*)::int from public.notifications), 0, 'Nobody reads someone else''s notifications');
+update public.notifications set read_at = null;
+reset role;
+select isnt((select read_at from public.notifications limit 1), null,
+  'Nobody changes someone else''s read state (8e-2d)');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
+select lives_ok(
+  $$insert into public.notification_email_preferences (user_id, event_type, email_enabled)
+    values ('00000000-0000-0000-0000-0000000000b1', 'RequestAccepted', true)
+    on conflict (user_id, event_type) do update set email_enabled = excluded.email_enabled$$,
+  'Turning an email back on updates the same switch (8e-2d)'
+);
+select is((select email_enabled from public.notification_email_preferences), true,
+  'One switch per event');
 
 -- Email jobs, audit and analytics are server-side ------------------------------------------------
 reset role;

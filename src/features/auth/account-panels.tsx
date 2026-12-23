@@ -4,8 +4,8 @@
  * Account panels both workspaces share (docs/04 §16, §24): contact details
  * with verification status (AUTH-003/004), change password (AUTH-007) and
  * per-event email switches (D-043). With Supabase, changing the password is
- * real (Phase 8e-2a); in sample-data mode it is SIMULATED. Email switches stay
- * simulated until 8e-2d.
+ * real (Phase 8e-2a) and so are email switches (8e-2d); in sample-data mode
+ * both are SIMULATED.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, CircleCheck } from "lucide-react";
@@ -20,6 +20,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Switch } from "@/components/ui/switch";
 import { TextLink } from "@/components/ui/text-link";
 import { SAVE_FAILED, toast } from "@/components/ui/toast";
+import type { EmailEvent } from "@/features/notifications/email-events";
 import { changePasswordAction } from "@/features/creative-profile/profile-actions";
 import { useRealData } from "@/features/data/data-mode";
 import { resetPasswordSchema } from "@/lib/schemas";
@@ -151,8 +152,6 @@ export function ChangePasswordPanel({ headingLevel }: { headingLevel?: "h2" | "h
   );
 }
 
-export type EmailEvent = { id: string; label: string };
-
 /**
  * In-app notifications are always on, so nothing is missed. Email can be
  * turned off per event (D-043). Changes save straight away.
@@ -165,10 +164,10 @@ export function EmailPreferencesPanel({
   headingLevel,
 }: {
   email: string;
-  events: EmailEvent[];
+  events: readonly EmailEvent[];
   preferences: Record<string, boolean>;
-  /** Returns false if the save failed. */
-  onChange: (eventId: string, on: boolean) => boolean;
+  /** Resolves false if the save failed. */
+  onChange: (eventId: string, on: boolean) => boolean | Promise<boolean>;
   headingLevel?: "h2" | "h3";
 }) {
   const mounted = useMounted();
@@ -194,8 +193,8 @@ export function EmailPreferencesPanel({
                 aria-label={`Email when ${e.label.charAt(0).toLowerCase()}${e.label.slice(1)}`}
                 checked={on}
                 disabled={!mounted}
-                onCheckedChange={(next) => {
-                  const ok = onChange(e.id, next);
+                onCheckedChange={async (next) => {
+                  const ok = await onChange(e.id, next);
                   if (!ok) toast.error(SAVE_FAILED);
                   setStatus(ok ? `Email ${next ? "on" : "off"}: ${e.label}.` : "");
                 }}

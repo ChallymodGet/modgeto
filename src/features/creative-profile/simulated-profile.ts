@@ -7,14 +7,15 @@
  * With Supabase (Phase 8e-2a, D-055) each save goes to a Server Action and the
  * page's data is read again from the server. In sample-data mode the changes
  * are SIMULATED in this browser, and the Service Builder reads them too, so a
- * payment method added in Settings is offered there straight away. Email
- * switches and the free-Service choice stay simulated until 8e-2d.
+ * payment method added in Settings is offered there straight away. With
+ * real accounts, email switches are saved by their own screens (8e-2d).
  */
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useRealData } from "@/features/data/data-mode";
 import { createKeyedLocalStore } from "@/lib/local-store";
 import type { CreativeProfile, PaymentMethod } from "@/types";
+import { setFreeServiceAction } from "@/features/auth/account-actions";
 import { saveCreativeProfileAction, savePaymentMethodsAction } from "./profile-actions";
 
 type EditableProfile = Pick<
@@ -80,9 +81,11 @@ export function useCreativeProfile(base: CreativeProfile, baseMethods: PaymentMe
         })
         .catch(() => false);
     const saveReal = (patch: Partial<EditableProfile>): boolean | Promise<boolean> => {
+      if (patch.selectedFreeServiceId)
+        return done(setFreeServiceAction(patch.selectedFreeServiceId));
       const section = toSection(base, patch);
-      // Not yet on the server (8e-2d): the free-Service choice stays in this browser.
-      if (!section) return saveProfile(patch);
+      // Every other change belongs to a profile section; anything else is refused.
+      if (!section) return false;
       return done(saveCreativeProfileAction(section));
     };
     return {

@@ -537,3 +537,22 @@ insert into public.terms_acceptances (id, request_id, client_id, kind, terms, ac
 
 -- New Requests take references after the sample ones.
 select setval('public.request_reference_seq', 1055);
+
+-- Billing history (8e-2d).
+insert into public.subscription_billing_events (id, subscription_id, type, published_service_limit, amount_minor, currency, paystack_reference, occurred_at) values
+  ('1d92d64c-702c-50c8-b4f9-44fd4b21d1a2', 'ea15750d-f10c-5ef0-b5b5-c6aecc2b3ddc', 'SUBSCRIPTION_CREATED', 3, 400000, 'NGN', 'ref_example_1', '2026-08-02T09:00:00.000Z'),
+  ('0c9d8e3c-e9c7-5d53-b363-5c476d6890fe', 'ea15750d-f10c-5ef0-b5b5-c6aecc2b3ddc', 'SUBSCRIPTION_UPGRADED', 5, 500000, 'NGN', 'ref_example_2', '2026-09-29T09:00:00.000Z'),
+  ('383e2992-fbf8-5ced-953a-e903731cd545', 'ea15750d-f10c-5ef0-b5b5-c6aecc2b3ddc', 'PAYMENT_SUCCEEDED', 5, 500000, 'NGN', 'ref_example_3', '2026-10-29T09:00:00.000Z'),
+  ('496cf4a8-27aa-520f-864b-c7a6f772a2bb', 'c0a10ff6-9816-5ce9-9904-21013b71196b', 'PAYMENT_FAILED', 3, 400, 'USD', 'ref_example_4', '2026-11-07T09:00:00.000Z'),
+  ('9a1cccf8-e374-5026-ac11-e40081987b77', '0474a046-db5e-5902-8acf-3e604915ac2b', 'SUBSCRIPTION_EXPIRED', 1, null, null, null, '2026-10-28T09:00:00.000Z'),
+  ('4a1dcff5-ed12-54d7-a948-08fd60d772d2', '90ee5bd4-4c5a-5692-ba33-778355f0de85', 'SUBSCRIPTION_CANCELLED', 1, null, null, null, '2026-10-31T09:00:00.000Z');
+
+-- Notifications (8e-2d); links point at the seeded Requests.
+insert into public.notifications (id, user_id, type, entity_type, entity_id, title, body, href, read_at, created_at) values
+  ('8e36d360-9145-52fb-a463-83ef82937018', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', 'RequestSubmitted', 'REQUEST', '2c51c352-b8ab-5e1d-abb7-2abc96a9f3d2', 'New Project Request', 'Kemi Adeyemi sent a Request for Brand Identity.', '/app/creative/requests/2c51c352-b8ab-5e1d-abb7-2abc96a9f3d2', null, '2026-11-10T04:12:00.000Z'),
+  ('bd0e4414-7624-5bc8-b9a8-e8ea88870af8', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', 'PaymentDeclared', 'REQUEST', '3bb1c917-db3e-5f4b-ae8e-d2cf2745d871', 'Payment declared', 'Kemi Adeyemi says they sent ₦190,000. Check your account, then confirm what you received.', '/app/creative/requests/3bb1c917-db3e-5f4b-ae8e-d2cf2745d871', null, '2026-11-04T09:00:00.000Z'),
+  ('09fb7f71-e142-5058-a0db-495d8622864e', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', 'RequestReadyToStart', 'REQUEST', 'e4648877-4aaa-5edd-a48c-0e662f2ec376', 'Ready to Start', 'Tidewater has everything it needs. Start the Project when you''re ready.', '/app/creative/requests/e4648877-4aaa-5edd-a48c-0e662f2ec376', null, '2026-11-01T09:00:00.000Z'),
+  ('19b71e41-9e31-5a92-acc8-a8ddd9fc5b3d', '50e94055-90c1-5e55-9d75-1fefdfc9dfb9', 'RequestResponseCreated', 'REQUEST', 'f481c594-b3cf-539c-97ab-9c4df86e69c2', 'Client responded', 'Daniel Mensah answered your question on Northwind Labs.', '/app/creative/requests/f481c594-b3cf-539c-97ab-9c4df86e69c2', '2026-11-07T23:24:00.000Z', '2026-11-07T21:00:00.000Z'),
+  ('7c60d7d8-0eaf-524a-8b0c-ef5b5f34624d', '3ccc07f6-7aec-59f4-8163-6db7fc3aee8a', 'CommercialProposalCreated', 'REQUEST', 'ea29efbb-c4bc-5562-a014-52709fac869b', 'Ada sent you a proposal', 'Review the updated scope and price for Kemi''s Kitchen.', '/app/client/requests/ea29efbb-c4bc-5562-a014-52709fac869b', null, '2026-11-06T16:12:00.000Z'),
+  ('dc5f10db-bf8a-56a4-bd41-112c0267f7e7', '3ccc07f6-7aec-59f4-8163-6db7fc3aee8a', 'PaymentNotReceived', 'REQUEST', '97457aba-9447-5842-8868-a45c670e6e2d', 'Payment not received yet', 'Ada hasn''t received your ₦100,000 transfer yet. Check the details and declare it again.', '/app/client/requests/97457aba-9447-5842-8868-a45c670e6e2d', '2026-10-30T11:24:00.000Z', '2026-10-30T09:00:00.000Z'),
+  ('c87a6f55-e014-58f1-80fc-55fb35bc6196', '3ccc07f6-7aec-59f4-8163-6db7fc3aee8a', 'PaymentConfirmed', 'REQUEST', '97457aba-9447-5842-8868-a45c670e6e2d', 'Payment confirmed', 'Ada confirmed ₦100,000. ₦80,000 of the commitment remains.', '/app/client/requests/97457aba-9447-5842-8868-a45c670e6e2d', null, '2026-10-31T09:00:00.000Z');

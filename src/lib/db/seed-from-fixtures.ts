@@ -240,5 +240,44 @@ export function buildSeedSql(): string {
     "\n-- New Requests take references after the sample ones.\n",
     `select setval('public.request_reference_seq', ${last});\n`,
   );
+
+  out.push("\n-- Billing history (8e-2d).\n");
+  out.push(
+    insert(
+      "subscription_billing_events",
+      data.billingEvents.map((e) => {
+        const market = data.subscriptions.find((s) => s.id === e.subscriptionId)?.market;
+        return {
+          id: fixtureUuid(e.id),
+          subscription_id: fixtureUuid(e.subscriptionId),
+          type: e.type,
+          published_service_limit: e.publishedServiceLimit,
+          amount_minor: e.amountMinor,
+          currency: e.amountMinor === null ? null : market === "NG" ? "NGN" : "USD",
+          paystack_reference: e.paystackReference,
+          occurred_at: e.occurredAt,
+        };
+      }),
+    ),
+  );
+
+  out.push("\n-- Notifications (8e-2d); links point at the seeded Requests.\n");
+  out.push(
+    insert(
+      "notifications",
+      data.notifications.map((n) => ({
+        id: fixtureUuid(n.id),
+        user_id: fixtureUuid(n.userId),
+        type: n.type,
+        entity_type: n.entityType,
+        entity_id: fixtureUuid(n.entityId),
+        title: n.title,
+        body: n.body,
+        href: n.href.replace(/[^/]+$/, (last) => fixtureUuid(last)),
+        read_at: n.readAt,
+        created_at: n.createdAt,
+      })),
+    ),
+  );
   return out.join("");
 }

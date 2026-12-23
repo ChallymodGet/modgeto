@@ -29,7 +29,8 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 8e-2b (Services on Supabase):** done 22 Dec 2026 (`9924340`, D-056). The Service Builder autosaves a private working copy; Publish and Publish changes write the checked Service; lifecycle actions, duplicate and reorder save to Supabase; see the ROADMAP row.
 - **Phase 8e-2c-1 (Submit and Request reads on Supabase):** done 23 Dec 2026 (`77e0c61`, D-057). Submit is checked and priced on the server; Requests and Projects are read from Supabase; payment instructions reach the Client only at the payment stage; see the ROADMAP row.
 - **Phase 8e-2c-2 (Request actions on Supabase):** done 23 Dec 2026 (D-057), commit `3f32051`. Every Request, payment and Project action is a checked Server Action; both sides see real names; see the ROADMAP row.
-- **Next:** 8e-2d (Client home, notifications, Client account, Subscription), then 8e-2e (Admin).
+- **Phase 8e-2d (accounts, notifications and Subscription on Supabase):** done 23 Dec 2026 (D-058). Notifications, email switches, a Client's name and the free Service are real; Subscription shows the real plan with changes off; see the ROADMAP row.
+- **Next:** 8e-2e (Admin reads and actions, with `is_admin()` checked on every page and action).
 
 ## Waiting on the owner
 

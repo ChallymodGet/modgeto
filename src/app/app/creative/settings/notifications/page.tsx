@@ -11,12 +11,16 @@ export const metadata: Metadata = { title: "Notifications" };
 async function Content() {
   const viewer = await getCreativeViewer();
   const creative = viewer.creative;
-  const paymentMethods = await repositories.creatives.listPaymentMethods(creative.userId);
+  const [paymentMethods, emailPreferences] = await Promise.all([
+    repositories.creatives.listPaymentMethods(creative.userId),
+    repositories.users.emailPreferences(viewer.user.id),
+  ]);
   return (
     <NotificationSettings
       email={viewer.user.email}
       creative={creative}
       paymentMethods={paymentMethods}
+      emailPreferences={emailPreferences}
     />
   );
 }

@@ -3,30 +3,43 @@
 /**
  * Client Account (docs/04 §24): Profile, Security and Notifications. A Client
  * keeps the minimum account information (AUTH-005) and never builds a public
- * profile. Saves are SIMULATED in this browser until Phase 9.
+ * profile. With real accounts saves go to Server Actions (8e-2d); in
+ * sample-data mode they are SIMULATED in this browser.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { Panel } from "@/components/layout/page";
 import { ControlledField } from "@/components/ui/controlled-field";
 import { Input } from "@/components/ui/input";
 import { toastSaved } from "@/components/ui/toast";
 import { SaveRow } from "@/features/creative-profile/profile-fields";
+import { useRealData } from "@/features/data/data-mode";
+import { CLIENT_EMAIL_EVENTS } from "@/features/notifications/email-events";
 import { accountNameSchema } from "@/lib/schemas";
 import { useMounted } from "@/lib/use-mounted";
 import type { User } from "@/types";
-import {
-  ChangePasswordPanel,
-  ContactDetailsPanel,
-  type EmailEvent,
-  EmailPreferencesPanel,
-} from "./account-panels";
+import { useServerEmailPreferences } from "@/features/notifications/use-email-preferences";
+import { saveAccountNameAction } from "./account-actions";
+import { ChangePasswordPanel, ContactDetailsPanel, EmailPreferencesPanel } from "./account-panels";
 import { useAccount } from "./simulated-account";
 
 const RETURN_TO = "/app/client/account";
 
 export function ClientProfile({ user }: { user: User }) {
-  const { fullName, saveName } = useAccount(user.id, user.fullName);
+  const simulated = useAccount(user.id, user.fullName);
+  const real = useRealData();
+  const router = useRouter();
+  const fullName = real ? user.fullName : simulated.fullName;
+  const saveName = real
+    ? (name: string) =>
+        saveAccountNameAction({ fullName: name })
+          .then((r) => {
+            if (r.ok) router.refresh();
+            return r.ok;
+          })
+          .catch(() => false)
+    : simulated.saveName;
   const mounted = useMounted();
   return (
     <div className="flex flex-col gap-6">
@@ -47,7 +60,14 @@ export function ClientProfile({ user }: { user: User }) {
   );
 }
 
-function NameForm({ initial, onSave }: { initial: string; onSave: (name: string) => boolean }) {
+function NameForm({
+  initial,
+  onSave,
+}: {
+  initial: string;
+  /** Resolves false if the save failed. */
+  onSave: (name: string) => boolean | Promise<boolean>;
+}) {
   const form = useForm({
     resolver: zodResolver(accountNameSchema),
     defaultValues: { fullName: initial },
@@ -56,8 +76,9 @@ function NameForm({ initial, onSave }: { initial: string; onSave: (name: string)
     <form
       noValidate
       className="flex max-w-md flex-col gap-5"
-      onSubmit={form.handleSubmit((v) => {
-        toastSaved(onSave(v.fullName), "Name saved.");
+      onSubmit={form.handleSubmit(async (v) => {
+        const ok = await onSave(v.fullName);
+        toastSaved(ok, "Name saved.");
       })}
     >
       <ControlledField control={form.control} name="fullName" label="Full name" required>
@@ -72,25 +93,25 @@ export function ClientSecurity() {
   return <ChangePasswordPanel />;
 }
 
-/** What reaches a Client by email as well as in-app, from PRD NOT-002. */
-const CLIENT_EVENTS: EmailEvent[] = [
-  { id: "PROPOSAL_RECEIVED", label: "A Creative sends a quote or suggests changes" },
-  { id: "REQUEST_ACCEPTED", label: "A Creative accepts your Request" },
-  { id: "REQUEST_DECLINED", label: "A Creative declines your Request" },
-  { id: "PAYMENT_CONFIRMED", label: "A Creative confirms a payment you made" },
-  { id: "READY_TO_START", label: "A Request is Ready to Start" },
-  { id: "PROJECT_STARTED", label: "A Creative starts your Project" },
-  { id: "PROJECT_COMPLETED", label: "A Creative closes your Project" },
-];
-
-export function ClientNotificationSettings({ user }: { user: User }) {
-  const { emailPreferences, saveEmailPreference } = useAccount(user.id, user.fullName);
+export function ClientNotificationSettings({
+  user,
+  emailPreferences,
+}: {
+  user: User;
+  /** Saved switches; with real accounts these come from the server. */
+  emailPreferences: Record<string, boolean>;
+}) {
+  const simulated = useAccount(user.id, user.fullName);
+  const server = useServerEmailPreferences(emailPreferences);
+  const { preferences, save } = useRealData()
+    ? server
+    : { preferences: simulated.emailPreferences, save: simulated.saveEmailPreference };
   return (
     <EmailPreferencesPanel
       email={user.email}
-      events={CLIENT_EVENTS}
-      preferences={emailPreferences}
-      onChange={saveEmailPreference}
+      events={CLIENT_EMAIL_EVENTS}
+      preferences={preferences}
+      onChange={save}
     />
   );
 }

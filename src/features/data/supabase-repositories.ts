@@ -697,6 +697,59 @@ export function createSupabaseRepositories(): Repositories {
           ),
         };
       },
+      async emailPreferences(userId) {
+        if (!UUID.test(userId)) return fixtures.users.emailPreferences(userId);
+        const rows = must(
+          await (
+            await serverClient()
+          )
+            .from("notification_email_preferences")
+            .select("event_type, email_enabled")
+            .eq("user_id", userId),
+        );
+        return Object.fromEntries(rows.map((r) => [r.event_type, r.email_enabled]));
+      },
+    },
+
+    notifications: {
+      async listForUser(userId) {
+        if (!UUID.test(userId)) return fixtures.notifications.listForUser(userId);
+        // Owner-only (docs/03): row level security returns only this person's.
+        const rows = must(
+          await (
+            await serverClient()
+          )
+            .from("notifications")
+            .select("*")
+            .eq("user_id", userId)
+            .order("created_at", { ascending: false })
+            .limit(200),
+        );
+        return rows.map((n) => ({
+          id: n.id,
+          userId: n.user_id,
+          type: n.type,
+          entityType: n.entity_type,
+          entityId: n.entity_id,
+          title: n.title,
+          body: n.body,
+          href: n.href,
+          readAt: n.read_at,
+          createdAt: n.created_at,
+        }));
+      },
+      async unreadCount(userId) {
+        if (!UUID.test(userId)) return fixtures.notifications.unreadCount(userId);
+        const { count, error } = await (
+          await serverClient()
+        )
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", userId)
+          .is("read_at", null);
+        if (error) throw new Error(error.message);
+        return count ?? 0;
+      },
     },
 
     requests: {
@@ -760,6 +813,29 @@ export function createSupabaseRepositories(): Repositories {
             .maybeSingle(),
         );
         return row ? toSubscription(row) : null;
+      },
+      async listBillingEvents(subscriptionId) {
+        if (!UUID.test(subscriptionId))
+          return fixtures.subscriptions.listBillingEvents(subscriptionId);
+        // Readable only by the subscription's Creative (and Admins).
+        const rows = must(
+          await (
+            await serverClient()
+          )
+            .from("subscription_billing_events")
+            .select("*")
+            .eq("subscription_id", subscriptionId)
+            .order("occurred_at", { ascending: false }),
+        );
+        return rows.map((e) => ({
+          id: e.id,
+          subscriptionId: e.subscription_id,
+          type: e.type,
+          publishedServiceLimit: e.published_service_limit,
+          amountMinor: e.amount_minor === null ? null : BigInt(e.amount_minor),
+          paystackReference: e.paystack_reference,
+          occurredAt: e.occurred_at,
+        }));
       },
     },
   };

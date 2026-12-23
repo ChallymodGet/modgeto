@@ -10,4 +10,6 @@ export interface UserRepository {
    * details. People they don't share a Request with are left out.
    */
   namesFor(userIds: string[]): Promise<Record<string, ParticipantName>>;
+  /** The person's own email switches (D-043): event id → on. Missing means on. */
+  emailPreferences(userId: string): Promise<Record<string, boolean>>;
 }

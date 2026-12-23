@@ -4,15 +4,19 @@
  * Notification centre (PRD NOT-001, docs/04 §8 and §21): read and unread,
  * timestamps, and a link to where the Client or Creative acts. One per
  * workspace. Opening a notification marks it read; Mark all as read clears
- * the rest. Read state is SIMULATED in this browser until Phase 8.
+ * the rest. With real accounts read state is saved on the server (8e-2d);
+ * in sample-data mode it is SIMULATED in this browser.
  */
 import { Bell, CheckCheck, Settings2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PageContainer, PageHeader } from "@/components/layout/page";
 import { NotificationItem } from "@/components/notifications/activity";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { toast } from "@/components/ui/toast";
+import { SAVE_FAILED, toast } from "@/components/ui/toast";
+import { markNotificationsReadAction } from "@/features/auth/account-actions";
+import { useRealData } from "@/features/data/data-mode";
 import { useMounted } from "@/lib/use-mounted";
 import { cn } from "@/lib/utils";
 import type { Notification } from "@/types";
@@ -72,14 +76,27 @@ function NotificationList({
   const [now] = useState(() => new Date());
   const [filter, setFilter] = useState<Filter>("ALL");
   const [status, setStatus] = useState("");
-  const all = useNotifications(base, userId, workspace);
+  const real = useRealData();
+  const router = useRouter();
+  const simulated = useNotifications(base, userId, workspace);
+  // With real accounts the page already holds this workspace's notifications.
+  const all = real ? base : simulated;
   const unread = all.filter((n) => n.readAt === null);
   const shown = filter === "UNREAD" ? unread : all;
   const groups = groupByDay(shown, now);
 
-  const markAll = () => {
-    if (!markRead(unread.map((n) => n.id))) {
-      toast.error("Couldn't update. Try again.");
+  /** Returns false if the change wasn't saved. */
+  const read = async (ids: string[]): Promise<boolean> => {
+    if (ids.length === 0) return true;
+    if (!real) return markRead(ids);
+    const saved = await markNotificationsReadAction(ids).catch(() => ({ ok: false }));
+    if (saved.ok) router.refresh();
+    return saved.ok;
+  };
+
+  const markAll = async () => {
+    if (!(await read(unread.map((n) => n.id)))) {
+      toast.error(SAVE_FAILED);
       return;
     }
     setStatus("All notifications marked as read.");
@@ -125,7 +142,7 @@ function NotificationList({
           ))}
         </div>
         {unread.length > 0 && (
-          <Button variant="secondary" size="sm" onClick={markAll}>
+          <Button variant="secondary" size="sm" onClick={() => void markAll()}>
             <CheckCheck aria-hidden="true" />
             Mark all as read
           </Button>
@@ -160,8 +177,8 @@ function NotificationList({
                 // middle-click to a new tab (auxclick).
                 <li
                   key={n.id}
-                  onClick={() => n.readAt === null && markRead([n.id])}
-                  onAuxClick={() => n.readAt === null && markRead([n.id])}
+                  onClick={() => n.readAt === null && void read([n.id])}
+                  onAuxClick={() => n.readAt === null && void read([n.id])}
                 >
                   <NotificationItem notification={n} now={now} />
                 </li>

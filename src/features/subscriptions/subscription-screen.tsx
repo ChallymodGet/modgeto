@@ -5,6 +5,8 @@
  * D-001, D-014–D-016). Capacity, change capacity, downgrade allocation, the
  * free Service, billing and status. Paystack checkout and its webhook are
  * SIMULATED until Phase 12; capacity changes only when "Paystack" confirms.
+ * With real accounts (8e-2d, D-055) it shows the real plan and billing
+ * history, and capacity changes stay off until Paystack is connected.
  * Platform subscription only: Client Project payments never pass through here.
  */
 import { ArrowLeft, CreditCard, Info, LoaderCircle, ShieldCheck, TrendingUp } from "lucide-react";
@@ -33,6 +35,7 @@ import { FormFieldset } from "@/components/ui/form-field";
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
 import { toast, toastSaved } from "@/components/ui/toast";
 import { useCreativeProfile } from "@/features/creative-profile/simulated-profile";
+import { useRealData } from "@/features/data/data-mode";
 import { saveService, useMergedServices } from "@/features/services/simulated-services";
 import {
   MARKET_CURRENCY,
@@ -95,8 +98,14 @@ export function SubscriptionScreen({
   const creativeId = baseCreative.userId;
   const { creative, saveProfile } = useCreativeProfile(baseCreative, paymentMethods);
   const { services, store: serviceStoreRef } = useMergedServices(baseServices, creativeId);
-  const { subscription, value, store } = useSubscriptionState(baseSubscription, creativeId);
-  const events = useBillingEvents(baseEvents, creativeId);
+  const real = useRealData();
+  const simulated = useSubscriptionState(baseSubscription, creativeId);
+  const simulatedEvents = useBillingEvents(baseEvents, creativeId);
+  // With real accounts: the stored plan, and no changes until Paystack (D-055).
+  const subscription = real ? baseSubscription : simulated.subscription;
+  const events = real ? baseEvents : simulatedEvents;
+  const { value, store } = simulated;
+  const billingOpen = !real;
 
   const current = currentCapacity(subscription);
   const used = usedCapacity(services);
@@ -134,7 +143,7 @@ export function SubscriptionScreen({
   const byId = (id: string) => services.find((s) => s.id === id);
   const capacityServices = services.filter((s) => consumesCapacity(s.lifecycle));
   const currency = market ? MARKET_CURRENCY[market] : null;
-  const pending = value.pending;
+  const pending = billingOpen ? value.pending : undefined;
   // Past due (D-015): paying again at the same capacity clears it within the grace period.
   const retryPlan =
     subscription?.status === "PAST_DUE" && subscription.market
@@ -191,7 +200,7 @@ export function SubscriptionScreen({
   }, [pending?.reference]);
 
   const startCheckout = () => {
-    if (plan.kind !== "PAY") return;
+    if (!billingOpen || plan.kind !== "PAY") return;
     // Browser return alone never activates capacity: record it as pending.
     const ok = store.patch({
       pending: {
@@ -205,7 +214,7 @@ export function SubscriptionScreen({
   };
 
   const schedule = () => {
-    if (plan.kind !== "DOWNGRADE" || !subscription || keepProblem) return;
+    if (!billingOpen || plan.kind !== "DOWNGRADE" || !subscription || keepProblem) return;
     const now = new Date().toISOString();
     const result = schedulePlanDowngrade({ subscription, plan, now, newId });
     if (!result.ok) {
@@ -225,7 +234,7 @@ export function SubscriptionScreen({
   };
 
   const keepCurrent = () => {
-    if (!subscription) return;
+    if (!billingOpen || !subscription) return;
     store.patch({
       subscription: cancelScheduledChange(subscription, new Date().toISOString()),
       scheduledKeep: undefined,
@@ -308,12 +317,12 @@ export function SubscriptionScreen({
               </div>
             )}
           </div>
-          {subscription?.scheduledServiceLimit != null && (
+          {billingOpen && subscription?.scheduledServiceLimit != null && (
             <Button variant="secondary" size="sm" className="self-start" onClick={keepCurrent}>
               Keep {subscription.publishedServiceLimit} Services
             </Button>
           )}
-          {subscription?.status === "PAST_DUE" && subscription.market && (
+          {billingOpen && subscription?.status === "PAST_DUE" && subscription.market && (
             <Button
               className="self-start"
               onClick={() => {
@@ -334,6 +343,13 @@ export function SubscriptionScreen({
           title="Change capacity"
           description={`You currently have ${used} active ${serviceWord(used)}. Choose how many Services you want to keep active.`}
         >
+          {!billingOpen && (
+            <Callout tone="info">
+              Changing your capacity opens soon. Until then your current capacity stays as it is,
+              and you can compare prices below.
+            </Callout>
+          )}
+
           {!subscription?.market && (
             <FormFieldset
               legend="Where are you billed?"
@@ -385,18 +401,20 @@ export function SubscriptionScreen({
                       .
                     </p>
                   )}
-                  <Button
-                    className="self-start"
-                    onClick={() => setCheckout(true)}
-                    disabled={Boolean(pending)}
-                  >
-                    <TrendingUp aria-hidden="true" />
-                    {plan.reason === "RENEW"
-                      ? "Renew with Paystack"
-                      : plan.reason === "RECOVER"
-                        ? "Pay with Paystack"
-                        : "Continue to Paystack"}
-                  </Button>
+                  {billingOpen && (
+                    <Button
+                      className="self-start"
+                      onClick={() => setCheckout(true)}
+                      disabled={Boolean(pending)}
+                    >
+                      <TrendingUp aria-hidden="true" />
+                      {plan.reason === "RENEW"
+                        ? "Renew with Paystack"
+                        : plan.reason === "RECOVER"
+                          ? "Pay with Paystack"
+                          : "Continue to Paystack"}
+                    </Button>
+                  )}
                 </div>
               )}
 
@@ -422,7 +440,7 @@ export function SubscriptionScreen({
                     {plan.effectiveAt ? formatDate(plan.effectiveAt) : "the end of this period"}.
                     You keep {current} Services until then.
                   </p>
-                  {plan.needsAllocation && (
+                  {billingOpen && plan.needsAllocation && (
                     <ServiceAllocation
                       services={capacityServices.map((s) => ({
                         id: s.id,
@@ -441,16 +459,18 @@ export function SubscriptionScreen({
                       Requests and Projects carry on.
                     </p>
                   )}
-                  {keepProblem && (
+                  {billingOpen && keepProblem && (
                     <p role="alert" className="text-body-sm font-medium text-danger">
                       {keepProblem === "TOO_MANY_KEPT"
                         ? `Choose up to ${plan.target} Services.`
                         : "Keep your free Service, or choose a different free Service below."}
                     </p>
                   )}
-                  <Button variant="secondary" className="self-start" onClick={schedule}>
-                    {plan.target === 1 ? "End paid capacity" : "Schedule change"}
-                  </Button>
+                  {billingOpen && (
+                    <Button variant="secondary" className="self-start" onClick={schedule}>
+                      {plan.target === 1 ? "End paid capacity" : "Schedule change"}
+                    </Button>
+                  )}
                 </div>
               )}
 
