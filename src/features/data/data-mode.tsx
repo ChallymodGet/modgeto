@@ -2,7 +2,7 @@
 
 /**
  * Whether the workspaces save to Supabase (DATA_SOURCE=supabase) or run the
- * browser simulation over sample data. Set once by the /app layout; screens
+ * browser simulation over sample data. Set once by the /app and /admin layouts; screens
  * that still simulate some of their saves ask here which to use (D-055).
  */
 import { createContext, useContext, type ReactNode } from "react";

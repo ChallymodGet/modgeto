@@ -12,6 +12,7 @@
  */
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import type { SaveOutcome } from "@/components/ui/toast";
 import { useRealData } from "@/features/data/data-mode";
 import { createKeyedLocalStore } from "@/lib/local-store";
 import type { CreativeProfile, PaymentMethod } from "@/types";
@@ -73,14 +74,15 @@ export function useCreativeProfile(base: CreativeProfile, baseMethods: PaymentMe
   const router = useRouter();
   if (real) {
     /** Saves on the server, then reads the page's data again. */
-    const done = (result: Promise<{ ok: boolean }>) =>
+    const done = (result: Promise<{ ok: true } | { ok: false; message: string }>) =>
       result
-        .then((r) => {
-          if (r.ok) router.refresh();
-          return r.ok;
+        .then((r): SaveOutcome => {
+          if (!r.ok) return r.message;
+          router.refresh();
+          return true;
         })
         .catch(() => false);
-    const saveReal = (patch: Partial<EditableProfile>): boolean | Promise<boolean> => {
+    const saveReal = (patch: Partial<EditableProfile>): SaveOutcome | Promise<SaveOutcome> => {
       if (patch.selectedFreeServiceId)
         return done(setFreeServiceAction(patch.selectedFreeServiceId));
       const section = toSection(base, patch);
@@ -113,10 +115,12 @@ export function useCreativeProfile(base: CreativeProfile, baseMethods: PaymentMe
     creative,
     paymentMethods,
     emailPreferences,
-    saveProfile: saveProfile as (patch: Partial<EditableProfile>) => boolean | Promise<boolean>,
+    saveProfile: saveProfile as (
+      patch: Partial<EditableProfile>,
+    ) => SaveOutcome | Promise<SaveOutcome>,
     savePaymentMethods: savePaymentMethods as (
       methods: PaymentMethod[],
-    ) => boolean | Promise<boolean>,
+    ) => SaveOutcome | Promise<SaveOutcome>,
     saveEmailPreference,
   };
 }

@@ -110,8 +110,8 @@ export function ReasonDialog({
   confirm: string;
   destructive: boolean;
   onClose: () => void;
-  /** Return true when the action succeeded, so the form clears. */
-  onConfirm: (reason: string) => boolean;
+  /** Resolve true when the action succeeded, so the form clears. */
+  onConfirm: (reason: string) => boolean | Promise<boolean>;
 }) {
   const form = useForm({ resolver: zodResolver(reasonSchema), defaultValues: { reason: "" } });
   return (
@@ -127,8 +127,8 @@ export function ReasonDialog({
       <DialogContent size="sm">
         <form
           noValidate
-          onSubmit={form.handleSubmit((v) => {
-            if (onConfirm(v.reason)) form.reset();
+          onSubmit={form.handleSubmit(async (v) => {
+            if (await onConfirm(v.reason)) form.reset();
           })}
         >
           <DialogHeader>
@@ -148,7 +148,11 @@ export function ReasonDialog({
           </DialogBody>
           <DialogFooter>
             <DialogClose render={<Button variant="secondary">Cancel</Button>} />
-            <Button type="submit" variant={destructive ? "destructive" : "primary"}>
+            <Button
+              type="submit"
+              variant={destructive ? "destructive" : "primary"}
+              disabled={form.formState.isSubmitting}
+            >
               {confirm}
             </Button>
           </DialogFooter>

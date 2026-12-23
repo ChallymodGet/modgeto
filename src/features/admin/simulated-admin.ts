@@ -1,12 +1,13 @@
 "use client";
 
 /**
- * SIMULATED Admin writes for the fixture phase: account status changes and
- * the audit events they create. Phase 8 replaces this with Server Actions
- * that check `admin_users` (D-019) and write the audit row in the same
- * transaction. The commands themselves are real (model.ts).
+ * SIMULATED Admin writes for sample-data mode: account status changes and
+ * the audit events they create. With real accounts (8e-2e) Server Actions
+ * save them (admin-actions.ts), and these hooks return the server's data
+ * unchanged. The commands themselves are real (model.ts).
  */
 import { useMemo } from "react";
+import { useRealData } from "@/features/data/data-mode";
 import { createLocalStore } from "@/lib/local-store";
 import type { AccountStatus, ModerationStatus } from "@/lib/domain";
 import type { AuditEvent, Service, ServiceCategory, User } from "@/types";
@@ -24,7 +25,9 @@ const EMPTY: AdminStore = {};
 const store = createLocalStore<AdminStore>("mg-sim-admin");
 
 function useAdminStore() {
-  return store.useValue() ?? EMPTY;
+  const value = store.useValue() ?? EMPTY;
+  // With real accounts nothing from this browser is applied.
+  return useRealData() ? EMPTY : value;
 }
 
 /** Users with this browser's status changes applied. */

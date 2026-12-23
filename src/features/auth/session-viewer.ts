@@ -20,6 +20,30 @@ export async function sessionUserId(): Promise<string | null> {
   return claims.sub;
 }
 
+/** What a suspended person is told when they try to change something (D-059). */
+export const SUSPENDED_MESSAGE =
+  "Your account is suspended, so you can't make changes. Contact Modgeto support for help.";
+
+/**
+ * The signed-in person who may make changes: null when signed out, or the
+ * suspended message when an Admin has suspended the account (D-059).
+ */
+export async function activeSessionUserId(): Promise<
+  { userId: string } | { userId: null; message: string } | null
+> {
+  const userId = await sessionUserId();
+  if (!userId) return null;
+  const { data } = await (
+    await serverClient()
+  )
+    .from("profiles")
+    .select("account_status")
+    .eq("id", userId)
+    .maybeSingle();
+  if (data?.account_status === "SUSPENDED") return { userId: null, message: SUSPENDED_MESSAGE };
+  return { userId };
+}
+
 export async function loadSessionViewer(): Promise<Viewer | null> {
   const userId = await sessionUserId();
   if (!userId) return null;

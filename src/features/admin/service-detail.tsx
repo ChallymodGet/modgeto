@@ -26,6 +26,9 @@ import {
   useMergedAudit,
   useModeratedServices,
 } from "./simulated-admin";
+import { type AdminActionResult, setServiceModerationAction } from "./admin-actions";
+import { useRealData } from "@/features/data/data-mode";
+import { useRouter } from "next/navigation";
 
 const LIFECYCLE_WORDS: Record<Service["lifecycle"], string> = {
   DRAFT: "Draft",
@@ -53,7 +56,25 @@ export function AdminServiceDetail(props: {
   const firstName = creativeName.split(" ")[0];
   const takesRequests = service.lifecycle === "PUBLISHED" && !disabled;
 
-  const run = (type: "DISABLE" | "RESTORE", reason: string): boolean => {
+  const real = useRealData();
+  const router = useRouter();
+  const run = async (type: "DISABLE" | "RESTORE", reason: string): Promise<boolean> => {
+    if (real) {
+      // The server checks the Admin and the rules, and records the audit event.
+      const saved = await setServiceModerationAction({ serviceId: service.id, type, reason }).catch(
+        (): AdminActionResult => ({ ok: false, message: SAVE_FAILED }),
+      );
+      if (!saved.ok) {
+        toast.error(saved.message);
+        return false;
+      }
+      setDialog(null);
+      toast.success(
+        type === "DISABLE" ? `${service.name} is disabled.` : `${service.name} is restored.`,
+      );
+      router.refresh();
+      return true;
+    }
     const result = applyModerationCommand(
       service,
       { type, reason },

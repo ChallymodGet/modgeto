@@ -4,9 +4,11 @@
  * Admin Categories (docs/04 §28, docs/05 §28): create, rename, disable or
  * enable, and reorder with Move up and Move down (CLAUDE.md §8: no
  * drag-and-drop only). Categories are never deleted. The launch list is
- * roadmap Q6; these are fixture categories. Writes are SIMULATED until Phase 8.
+ * roadmap Q6. With real accounts each change is a Server Action (8e-2e); in
+ * sample-data mode writes are SIMULATED in this browser.
  */
 import { ArrowDown, ArrowUp, Pencil, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { PageContainer, PageHeader, Panel } from "@/components/layout/page";
 import { Badge } from "@/components/ui/badge";
@@ -24,9 +26,11 @@ import { FormField } from "@/components/ui/form-field";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { SAVE_FAILED, toast } from "@/components/ui/toast";
+import { useRealData } from "@/features/data/data-mode";
 import { newId } from "@/lib/id";
 import type { ServiceCategory } from "@/types";
 import { type CategoryCommand, applyCategoryCommand, orderCategories } from "./services-model";
+import { type AdminActionResult, categoryCommandAction } from "./admin-actions";
 import { saveCategories, useCategories } from "./simulated-admin";
 
 export function Categories({
@@ -44,9 +48,26 @@ export function Categories({
   const [status, setStatus] = useState("");
   const listRef = useRef<HTMLOListElement>(null);
 
-  const run = (command: CategoryCommand): { ok: boolean; error?: string } => {
+  const real = useRealData();
+  const router = useRouter();
+  const busy = useRef(false);
+
+  const run = async (command: CategoryCommand): Promise<{ ok: boolean; error?: string }> => {
+    // The same rules first, for a clear answer straight away.
     const r = applyCategoryCommand(categories, command, () => newId("cat"));
     if (!r.ok) return { ok: false, error: r.error.message };
+    if (real) {
+      if (busy.current) return { ok: false };
+      busy.current = true;
+      const saved = await categoryCommandAction(command).catch((): AdminActionResult => ({
+        ok: false,
+        message: SAVE_FAILED,
+      }));
+      busy.current = false;
+      if (!saved.ok) return { ok: false, error: saved.message };
+      router.refresh();
+      return { ok: true };
+    }
     if (!saveCategories(r.value)) {
       toast.error(SAVE_FAILED);
       return { ok: false };
@@ -54,8 +75,8 @@ export function Categories({
     return { ok: true };
   };
 
-  const move = (c: ServiceCategory, direction: "UP" | "DOWN") => {
-    const r = run({ type: "MOVE", id: c.id, direction });
+  const move = async (c: ServiceCategory, direction: "UP" | "DOWN") => {
+    const r = await run({ type: "MOVE", id: c.id, direction });
     if (!r.ok) {
       if (r.error) toast.error(r.error);
       return;
@@ -86,9 +107,9 @@ export function Categories({
           <form
             noValidate
             className="flex flex-col gap-3 sm:flex-row sm:items-start"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              const r = run({ type: "CREATE", name: newName });
+              const r = await run({ type: "CREATE", name: newName });
               if (!r.ok) {
                 setNewError(r.error ?? null);
                 return;
@@ -149,7 +170,7 @@ export function Categories({
                     variant="ghost"
                     data-move={`${c.id}-UP`}
                     disabled={i === 0}
-                    onClick={() => move(c, "UP")}
+                    onClick={() => void move(c, "UP")}
                   />
                   <IconButton
                     label={`Move ${c.name} down`}
@@ -157,7 +178,7 @@ export function Categories({
                     variant="ghost"
                     data-move={`${c.id}-DOWN`}
                     disabled={i === categories.length - 1}
-                    onClick={() => move(c, "DOWN")}
+                    onClick={() => void move(c, "DOWN")}
                   />
                   <IconButton
                     label={`Rename ${c.name}`}
@@ -168,8 +189,8 @@ export function Categories({
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => {
-                      const r = run({ type: "SET_ACTIVE", id: c.id, active: !c.active });
+                    onClick={async () => {
+                      const r = await run({ type: "SET_ACTIVE", id: c.id, active: !c.active });
                       if (!r.ok) {
                         if (r.error) toast.error(r.error);
                         return;
@@ -197,8 +218,8 @@ export function Categories({
       <RenameDialog
         category={renaming}
         onClose={() => setRenaming(null)}
-        onSave={(name) => {
-          const r = run({ type: "RENAME", id: renaming!.id, name });
+        onSave={async (name) => {
+          const r = await run({ type: "RENAME", id: renaming!.id, name });
           if (r.ok) {
             toast.success("Category renamed.");
             setRenaming(null);
@@ -217,8 +238,8 @@ function RenameDialog({
 }: {
   category: ServiceCategory | null;
   onClose: () => void;
-  /** Returns an error message, or null when saved. */
-  onSave: (name: string) => string | null;
+  /** Resolves to an error message, or null when saved. */
+  onSave: (name: string) => Promise<string | null>;
 }) {
   return (
     <Dialog open={category !== null} onOpenChange={(o) => !o && onClose()}>
@@ -234,16 +255,16 @@ function RenameForm({
   onSave,
 }: {
   initial: string;
-  onSave: (name: string) => string | null;
+  onSave: (name: string) => Promise<string | null>;
 }) {
   const [name, setName] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   return (
     <form
       noValidate
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        setError(onSave(name));
+        setError(await onSave(name));
       }}
     >
       <DialogHeader>

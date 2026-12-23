@@ -9,6 +9,7 @@
 import { Settings } from "lucide-react";
 import NextLink from "next/link";
 import type { ReactNode } from "react";
+import { Callout } from "@/components/ui/callout";
 import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Viewer } from "@/features/auth/viewer";
@@ -57,6 +58,22 @@ function TopBar({
 }
 
 type ShellProps = { viewer: Viewer; children: ReactNode };
+
+/**
+ * A suspended account keeps read-only access (D-059). The reason stays
+ * private to Admins; the person is told what they can still do.
+ */
+function SuspendedNotice({ viewer }: { viewer: Viewer }) {
+  if (viewer.user.accountStatus !== "SUSPENDED") return null;
+  return (
+    <div className="mx-auto w-full max-w-[1280px] px-4 pt-4 md:px-6 lg:px-8">
+      <Callout tone="warning" title="Your account is suspended">
+        You can still view your Requests and Projects, but you can&apos;t make changes. Contact
+        Modgeto support for help.
+      </Callout>
+    </div>
+  );
+}
 
 function accountMenu(viewer: Viewer, workspace: Workspace) {
   return (
@@ -110,6 +127,7 @@ export function CreativeAppShell({ viewer, children }: ShellProps) {
         // Clears the fixed bottom navigation and the home indicator.
         className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] outline-none lg:pb-16"
       >
+        <SuspendedNotice viewer={viewer} />
         {children}
       </main>
       <BottomNav label="Creative workspace" set="creative" className="lg:hidden" />
@@ -141,6 +159,7 @@ export function ClientAppShell({ viewer, children }: ShellProps) {
         tabIndex={-1}
         className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] outline-none md:pb-16"
       >
+        <SuspendedNotice viewer={viewer} />
         {children}
       </main>
       <BottomNav label="Client workspace" set="client" className="md:hidden" />

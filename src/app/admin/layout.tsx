@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { AdminAppShell } from "@/components/layout/admin-shell";
 import { PageSkeleton } from "@/components/layout/route-helpers";
 import { getAdminViewer } from "@/features/auth/viewer";
+import { DataModeProvider } from "@/features/data/data-mode";
+import { realAuthEnabled } from "@/lib/supabase/env";
 import { previewRoutesEnabled } from "@/lib/preview";
 
 export const metadata: Metadata = {
@@ -15,9 +17,11 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const viewer = await getAdminViewer();
   if (!viewer.isAdmin) notFound();
   return (
-    <AdminAppShell name={viewer.user.fullName} email={viewer.user.email}>
-      {children}
-    </AdminAppShell>
+    <DataModeProvider real={realAuthEnabled()}>
+      <AdminAppShell name={viewer.user.fullName} email={viewer.user.email}>
+        {children}
+      </AdminAppShell>
+    </DataModeProvider>
   );
 }
 

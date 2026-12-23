@@ -12,7 +12,7 @@ import { useForm } from "react-hook-form";
 import { Panel } from "@/components/layout/page";
 import { ControlledField } from "@/components/ui/controlled-field";
 import { Input } from "@/components/ui/input";
-import { toastSaved } from "@/components/ui/toast";
+import { type SaveOutcome, toastSaved } from "@/components/ui/toast";
 import { SaveRow } from "@/features/creative-profile/profile-fields";
 import { useRealData } from "@/features/data/data-mode";
 import { CLIENT_EMAIL_EVENTS } from "@/features/notifications/email-events";
@@ -34,9 +34,10 @@ export function ClientProfile({ user }: { user: User }) {
   const saveName = real
     ? (name: string) =>
         saveAccountNameAction({ fullName: name })
-          .then((r) => {
-            if (r.ok) router.refresh();
-            return r.ok;
+          .then((r): SaveOutcome => {
+            if (!r.ok) return r.message;
+            router.refresh();
+            return true;
           })
           .catch(() => false)
     : simulated.saveName;
@@ -65,8 +66,8 @@ function NameForm({
   onSave,
 }: {
   initial: string;
-  /** Resolves false if the save failed. */
-  onSave: (name: string) => boolean | Promise<boolean>;
+  /** Resolves true when saved, or false or the reason when it wasn't. */
+  onSave: (name: string) => SaveOutcome | Promise<SaveOutcome>;
 }) {
   const form = useForm({
     resolver: zodResolver(accountNameSchema),

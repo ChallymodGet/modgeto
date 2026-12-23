@@ -2392,6 +2392,26 @@ export type Database = {
       };
       accept_request: { Args: { p_creative: string; p_request: string }; Returns: undefined };
       activate_if_verified: { Args: { p_user: string }; Returns: undefined };
+      admin_category_command: {
+        Args: {
+          p_active?: boolean;
+          p_admin: string;
+          p_direction?: string;
+          p_id?: string;
+          p_name?: string;
+          p_type: string;
+        };
+        Returns: string;
+      };
+      admin_set_account_status: {
+        Args: { p_action: string; p_admin: string; p_reason: string; p_user: string };
+        Returns: Database["public"]["Enums"]["account_status"];
+      };
+      admin_set_service_moderation: {
+        Args: { p_action: string; p_admin: string; p_reason: string; p_service: string };
+        Returns: Database["public"]["Enums"]["service_moderation"];
+      };
+      admin_user_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       answer_phone_code: {
         Args: { p_code_hash: string; p_id: string; p_provider_ok: boolean; p_user: string };
         Returns: {
@@ -2646,6 +2666,8 @@ export type Database = {
           type: Database["public"]["Enums"]["payment_method_type"];
         }[];
       };
+      require_admin: { Args: { p_admin: string }; Returns: undefined };
+      require_reason: { Args: { p_reason: string }; Returns: string };
       save_service_working_copy: {
         Args: { p_document: Json; p_name: string; p_service: string; p_slug: string };
         Returns: undefined;

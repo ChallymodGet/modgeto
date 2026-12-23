@@ -533,6 +533,12 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 - **A Client's name and a Creative's free Service are saved on the server.** The free Service must be one of the Creative's own Services that counts toward capacity.
 - **Subscription (D-055).** With real accounts the screen shows the stored plan and billing history. Capacity changes, cancelling and paying are turned off with a note that changing capacity opens soon; there is no server path that changes a subscription until Paystack (Phase 12).
 
+### D-059 Admin with real accounts, and suspended accounts (approved 23 December 2026)
+
+- **Every Admin page and action checks on the server.** Each Admin loader checks the viewer is an Admin itself, as well as the Admin layout. Admin reads go through the Admin's own session, so the database returns everyone's rows only to Admins. Suspend and restore, disable and restore a Service, and category changes are server-only database functions: they check `admin_users` again, apply the same rules as the domain model, and write the audit event in the same transaction. Categories are never deleted. Admins still get no participant actions (docs/05 §29).
+- **Admins are protected (owner's choice).** An Admin can't suspend themselves or another Admin from the screens. Removing Admin access stays a server-side change (D-019), so one Admin can't lock out another.
+- **A suspended account is read-only (owner's choice).** The person can still sign in and see their Requests, Projects and notifications, with a notice that the account is suspended and to contact Modgeto support. The reason stays private to Admins. Request, payment and Project actions are refused by the database; profile, payment method, Service and name changes are refused by the server with the same notice; publishing is also refused by the database. Reading notifications, email switches and changing the password stay available. A suspended Creative's storefront is hidden.
+
 ---
 
 ## 6. Tracked Risks

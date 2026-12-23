@@ -42,6 +42,9 @@ import {
   useMergedUser,
   useModeratedServices,
 } from "./simulated-admin";
+import { type AdminActionResult, setAccountStatusAction } from "./admin-actions";
+import { useRealData } from "@/features/data/data-mode";
+import { useRouter } from "next/navigation";
 
 type Props = {
   adminId: string;
@@ -84,10 +87,32 @@ export function UserDetail(props: Props) {
   const name = props.creative?.displayName ?? user.fullName;
   const first = user.fullName.split(" ")[0];
   const suspended = user.accountStatus === "SUSPENDED";
+  // Admins can't suspend themselves or another Admin (D-059).
   const canSuspend =
-    !suspended && user.accountStatus !== "DELETION_PENDING" && user.id !== props.adminId;
+    !suspended &&
+    user.accountStatus !== "DELETION_PENDING" &&
+    user.id !== props.adminId &&
+    !props.isAdmin;
 
-  const run = (type: "SUSPEND" | "RESTORE", reason: string): boolean => {
+  const real = useRealData();
+  const router = useRouter();
+  const run = async (type: "SUSPEND" | "RESTORE", reason: string): Promise<boolean> => {
+    if (real) {
+      // The server checks the Admin and the rules, and records the audit event.
+      const saved = await setAccountStatusAction({ userId: user.id, type, reason }).catch(
+        (): AdminActionResult => ({ ok: false, message: SAVE_FAILED }),
+      );
+      if (!saved.ok) {
+        toast.error(saved.message);
+        return false;
+      }
+      setDialog(null);
+      toast.success(
+        type === "SUSPEND" ? `${user.fullName} is suspended.` : `${user.fullName} is restored.`,
+      );
+      router.refresh();
+      return true;
+    }
     const result = applyAccountCommand(
       user,
       { type, reason },

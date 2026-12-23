@@ -9,7 +9,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { PASSWORD_CHECKS_PER_ACCOUNT } from "@/features/auth/policy";
-import { sessionUserId } from "@/features/auth/session-viewer";
+import { activeSessionUserId, sessionUserId } from "@/features/auth/session-viewer";
 import { percentToBps } from "@/lib/domain";
 import {
   creativeProfilePatchSchema,
@@ -80,8 +80,10 @@ export async function saveCreativeProfileAction(input: unknown): Promise<SaveRes
   if (!realAuthEnabled()) return { ok: false, message: FAILED };
   const parsed = creativeProfilePatchSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
-  const userId = await sessionUserId();
-  if (!userId) return { ok: false, message: "Sign in again to save." };
+  const session = await activeSessionUserId();
+  if (!session) return { ok: false, message: "Sign in again to save." };
+  if (session.userId === null) return { ok: false, message: session.message };
+  const userId = session.userId;
   const db = await serverClient();
   const patch = parsed.data;
 
@@ -133,7 +135,9 @@ export async function savePaymentMethodsAction(input: unknown): Promise<SaveResu
   if (!realAuthEnabled()) return { ok: false, message: FAILED };
   const parsed = paymentMethodListSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
-  if (!(await sessionUserId())) return { ok: false, message: "Sign in again to save." };
+  const session = await activeSessionUserId();
+  if (!session) return { ok: false, message: "Sign in again to save." };
+  if (session.userId === null) return { ok: false, message: session.message };
   const db = await serverClient();
   const { error } = await db.rpc("set_creative_payment_methods", { p_methods: parsed.data });
   return error ? { ok: false, message: FAILED } : { ok: true };

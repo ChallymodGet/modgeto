@@ -7,7 +7,7 @@
  * that session, so row level security limits every change to their own rows.
  */
 import { z } from "zod";
-import { sessionUserId } from "@/features/auth/session-viewer";
+import { activeSessionUserId, sessionUserId } from "@/features/auth/session-viewer";
 import { repositories } from "@/features/data";
 import { EMAIL_EVENT_IDS } from "@/features/notifications/email-events";
 import { consumesCapacity } from "@/lib/domain";
@@ -32,12 +32,19 @@ async function signedIn(): Promise<string | null> {
   return sessionUserId();
 }
 
+/** For changes others see: a suspended account is refused (D-059). */
+async function activeUser(): Promise<{ userId: string } | { userId: null; message: string }> {
+  if (!realAuthEnabled()) return { userId: null, message: SIGNED_OUT };
+  return (await activeSessionUserId()) ?? { userId: null, message: SIGNED_OUT };
+}
+
 /** The person's full name, shown to Creatives on their Requests and Projects. */
 export async function saveAccountNameAction(input: unknown): Promise<SaveResult> {
   const parsed = accountNameSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Enter your full name." };
-  const userId = await signedIn();
-  if (!userId) return { ok: false, message: SIGNED_OUT };
+  const session = await activeUser();
+  if (session.userId === null) return { ok: false, message: session.message };
+  const userId = session.userId;
   const { error } = await (
     await serverClient()
   )
@@ -82,8 +89,9 @@ export async function markNotificationsReadAction(ids: unknown): Promise<SaveRes
 export async function setFreeServiceAction(serviceId: unknown): Promise<SaveResult> {
   const id = z.guid().safeParse(serviceId);
   if (!id.success) return { ok: false, message: FAILED };
-  const userId = await signedIn();
-  if (!userId) return { ok: false, message: SIGNED_OUT };
+  const session = await activeUser();
+  if (session.userId === null) return { ok: false, message: session.message };
+  const userId = session.userId;
   // Only one of the Creative's own Services that counts toward capacity.
   const services = await repositories.services.listByCreative(userId);
   const service = services.find((s) => s.id === id.data);

@@ -9,7 +9,7 @@
  * checks keep every change to their Services.
  */
 import { z } from "zod";
-import { loadSessionViewer } from "@/features/auth/session-viewer";
+import { SUSPENDED_MESSAGE, loadSessionViewer } from "@/features/auth/session-viewer";
 import { repositories } from "@/features/data";
 import {
   type Row,
@@ -42,10 +42,13 @@ const MAX_DOC_BYTES = 900_000;
 
 const serviceIdSchema = z.guid();
 
-async function owner(): Promise<CreativeProfile | null> {
-  if (!realAuthEnabled()) return null;
+/** The signed-in Creative, or why they can't save. */
+async function owner(): Promise<CreativeProfile | string> {
+  if (!realAuthEnabled()) return SIGNED_OUT;
   const viewer = await loadSessionViewer();
-  return viewer?.creative ?? null;
+  // Suspended accounts can look but not change anything (D-059).
+  if (viewer?.user.accountStatus === "SUSPENDED") return SUSPENDED_MESSAGE;
+  return viewer?.creative ?? SIGNED_OUT;
 }
 
 /** A working copy sent by the Builder, or null when it isn't one. */
@@ -98,7 +101,7 @@ async function createDraft(creative: CreativeProfile, service: Service, displayO
 /** Create Service: a blank Draft (SRV-002; Drafts need no capacity). */
 export async function createServiceAction(): Promise<ServiceActionResult> {
   const creative = await owner();
-  if (!creative) return { ok: false, message: SIGNED_OUT };
+  if (typeof creative === "string") return { ok: false, message: creative };
   const existing = await repositories.services.listByCreative(creative.userId);
   const draft = newServiceDraft({
     id: crypto.randomUUID(),
@@ -114,7 +117,7 @@ export async function createServiceAction(): Promise<ServiceActionResult> {
 /** Duplicate: a new Draft with the same content and new ids; no Clients or history. */
 export async function duplicateServiceAction(serviceId: unknown): Promise<ServiceActionResult> {
   const creative = await owner();
-  if (!creative) return { ok: false, message: SIGNED_OUT };
+  if (typeof creative === "string") return { ok: false, message: creative };
   const id = serviceIdSchema.safeParse(serviceId);
   if (!id.success) return { ok: false, message: NOT_FOUND };
   const [found, existing] = await Promise.all([
@@ -138,7 +141,7 @@ export async function saveWorkingCopyAction(
   input: unknown,
 ): Promise<ServiceActionResult> {
   const creative = await owner();
-  if (!creative) return { ok: false, message: SIGNED_OUT };
+  if (typeof creative === "string") return { ok: false, message: creative };
   const id = serviceIdSchema.safeParse(serviceId);
   const doc = parseDoc(input);
   if (!id.success || !doc) return { ok: false, message: FAILED };
@@ -150,7 +153,7 @@ export async function saveWorkingCopyAction(
 /** Discard changes to a live Service: its working copy goes, the live version stays. */
 export async function discardChangesAction(serviceId: unknown): Promise<ServiceActionResult> {
   const creative = await owner();
-  if (!creative) return { ok: false, message: SIGNED_OUT };
+  if (typeof creative === "string") return { ok: false, message: creative };
   const id = serviceIdSchema.safeParse(serviceId);
   if (!id.success) return { ok: false, message: NOT_FOUND };
   const db = await serverClient();
@@ -177,7 +180,7 @@ async function publishWith(
   input: unknown,
 ): Promise<ServiceActionResult> {
   const creative = await owner();
-  if (!creative) return { ok: false, message: SIGNED_OUT };
+  if (typeof creative === "string") return { ok: false, message: creative };
   const id = serviceIdSchema.safeParse(serviceId);
   const parsed = parseDoc(input);
   if (!id.success || !parsed) return { ok: false, message: FAILED };
@@ -250,7 +253,7 @@ export async function setServiceLifecycleAction(
   action: unknown,
 ): Promise<ServiceActionResult> {
   const creative = await owner();
-  if (!creative) return { ok: false, message: SIGNED_OUT };
+  if (typeof creative === "string") return { ok: false, message: creative };
   const id = serviceIdSchema.safeParse(serviceId);
   const act = lifecycleActionSchema.safeParse(action);
   if (!id.success || !act.success) return { ok: false, message: FAILED };
@@ -280,7 +283,7 @@ export async function setServiceLifecycleAction(
 /** Profile order of Published Services (SRV-014). */
 export async function reorderServicesAction(ids: unknown): Promise<ServiceActionResult> {
   const creative = await owner();
-  if (!creative) return { ok: false, message: SIGNED_OUT };
+  if (typeof creative === "string") return { ok: false, message: creative };
   const parsed = z.array(z.guid()).max(100).safeParse(ids);
   if (!parsed.success) return { ok: false, message: FAILED };
   const { error } = await (await serverClient()).rpc("set_service_order", { p_ids: parsed.data });

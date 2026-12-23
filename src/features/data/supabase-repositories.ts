@@ -14,6 +14,7 @@ import {
   type AgreementRow,
   type RequestRow,
   projectFromRows,
+  requestFromRow,
   requestFromRows,
 } from "@/lib/db/request-rows";
 import type { BriefQuestion, BriefSection } from "@/lib/domain";
@@ -26,6 +27,7 @@ import type {
   RequestDetail,
   Service,
   Subscription,
+  User,
 } from "@/types";
 import type { Database } from "@/types/database";
 import { decodeServiceDoc } from "@/features/services/service-doc";
@@ -502,14 +504,14 @@ async function getRequestDetail(requestId: string): Promise<RequestDetail | null
 /** Projects with their Request snapshots and agreements, newest first. */
 async function loadProjects(
   db: Db,
-  filter: { column: "creative_id" | "client_id" | "id"; value: string },
+  /** Leave out for every Project the session may read (Admins). */
+  filter?: { column: "creative_id" | "client_id" | "id"; value: string },
 ): Promise<Project[]> {
+  const query = db.from("projects").select("*");
   const rows = must(
-    await db
-      .from("projects")
-      .select("*")
-      .eq(filter.column, filter.value)
-      .order("started_at", { ascending: false }),
+    await (filter ? query.eq(filter.column, filter.value) : query).order("started_at", {
+      ascending: false,
+    }),
   );
   if (rows.length === 0) return [];
   const [requests, agreements] = await Promise.all([
@@ -537,6 +539,40 @@ async function loadProjects(
   });
 }
 
+/** Who the Admins are, once per request; empty for anyone who isn't one. */
+const adminIds = cache(async (): Promise<Set<string>> => {
+  const ids = must(await (await serverClient()).rpc("admin_user_ids"));
+  return new Set(ids);
+});
+
+/** An account as Admin screens and the viewer see it. */
+export function userFromRow(p: Row<"profiles">): User {
+  return {
+    id: p.id,
+    fullName: p.full_name,
+    email: p.email,
+    phone: p.phone,
+    emailVerifiedAt: p.email_verified_at && new Date(p.email_verified_at).toISOString(),
+    phoneVerifiedAt: p.phone_verified_at && new Date(p.phone_verified_at).toISOString(),
+    accountStatus: p.account_status,
+    // Images arrive with file storage (Phase 10).
+    avatarUrl: null,
+    createdAt: new Date(p.created_at).toISOString(),
+  };
+}
+
+function billingEventFromRow(e: Row<"subscription_billing_events">) {
+  return {
+    id: e.id,
+    subscriptionId: e.subscription_id,
+    type: e.type,
+    publishedServiceLimit: e.published_service_limit,
+    amountMinor: e.amount_minor === null ? null : BigInt(e.amount_minor),
+    paystackReference: e.paystack_reference,
+    occurredAt: e.occurred_at,
+  };
+}
+
 export function createSupabaseRepositories(): Repositories {
   const db = publicClient;
   return {
@@ -544,6 +580,15 @@ export function createSupabaseRepositories(): Repositories {
 
     creatives: {
       ...fixtures.creatives,
+      async getByUserId(userId) {
+        if (!UUID.test(userId)) return fixtures.creatives.getByUserId(userId);
+        // Their own profile, or anyone's for an Admin (row level security).
+        const own = await serverClient();
+        const row = must(
+          await own.from("creative_profiles").select("*").eq("user_id", userId).maybeSingle(),
+        );
+        return row ? loadCreative(own, row) : null;
+      },
       async getPublicByUsername(username) {
         // Row level security returns only Creatives whose account is active.
         const row = must(
@@ -798,6 +843,110 @@ export function createSupabaseRepositories(): Repositories {
       },
     },
 
+    admin: {
+      // Every read goes through the Admin's own session: row level security
+      // returns all rows only to Admins, and nothing extra to anyone else.
+      async isAdmin(userId) {
+        if (!UUID.test(userId)) return fixtures.admin.isAdmin(userId);
+        return (await adminIds()).has(userId);
+      },
+      async listUsers() {
+        const rows = must(
+          await (
+            await serverClient()
+          )
+            .from("profiles")
+            .select("*")
+            .order("created_at", { ascending: false }),
+        );
+        return rows.map(userFromRow);
+      },
+      async listServices() {
+        const own = await serverClient();
+        const rows = must(await own.from("services").select("*").order("updated_at"));
+        return loadServices(own, rows);
+      },
+      async listCategories() {
+        const rows = must(
+          await (
+            await serverClient()
+          )
+            .from("service_categories")
+            .select("*")
+            .order("display_order"),
+        );
+        return rows.map((c) => ({
+          id: c.id,
+          name: c.name,
+          displayOrder: c.display_order,
+          active: c.active,
+        }));
+      },
+      async listRequests() {
+        const own = await serverClient();
+        const [rows, projects] = await Promise.all([
+          own.from("requests").select("*").order("submitted_at", { ascending: false }).then(must),
+          own.from("projects").select("id, request_id").then(must),
+        ]);
+        const projectOf = new Map(projects.map((p) => [p.request_id, p.id]));
+        return rows.map((r) => requestFromRow(r, projectOf.get(r.id) ?? null));
+      },
+      async listProjects() {
+        return loadProjects(await serverClient());
+      },
+      async listSubscriptions() {
+        const rows = must(await (await serverClient()).from("creative_subscriptions").select("*"));
+        return rows.map(toSubscription);
+      },
+      async listBillingEvents() {
+        const rows = must(
+          await (
+            await serverClient()
+          )
+            .from("subscription_billing_events")
+            .select("*")
+            .order("occurred_at", { ascending: false }),
+        );
+        return rows.map(billingEventFromRow);
+      },
+      async listCapacityPriceRecords() {
+        const rows = must(
+          await (await serverClient()).from("capacity_prices").select("*").order("effective_from"),
+        );
+        return rows.map((r) => ({
+          id: r.id,
+          publishedServiceLimit: r.published_service_limit,
+          market: r.market,
+          amountMinor: BigInt(r.amount_minor),
+          effectiveFrom: r.effective_from,
+          effectiveUntil: r.effective_until,
+        }));
+      },
+      async listAuditEvents() {
+        const rows = must(
+          await (
+            await serverClient()
+          )
+            .from("audit_events")
+            .select("*")
+            .order("occurred_at", { ascending: false })
+            .limit(1000),
+        );
+        return rows.map((e) => ({
+          id: e.id,
+          actorUserId: e.actor_id,
+          actorRole: e.actor_role,
+          action: e.action,
+          entityType: e.entity_type,
+          entityId: e.entity_id,
+          previousState: e.previous_state,
+          newState: e.new_state,
+          reason: e.reason,
+          occurredAt: e.occurred_at,
+        }));
+      },
+    },
+
     subscriptions: {
       ...fixtures.subscriptions,
       async getForCreative(creativeId) {
@@ -827,15 +976,7 @@ export function createSupabaseRepositories(): Repositories {
             .eq("subscription_id", subscriptionId)
             .order("occurred_at", { ascending: false }),
         );
-        return rows.map((e) => ({
-          id: e.id,
-          subscriptionId: e.subscription_id,
-          type: e.type,
-          publishedServiceLimit: e.published_service_limit,
-          amountMinor: e.amount_minor === null ? null : BigInt(e.amount_minor),
-          paystackReference: e.paystack_reference,
-          occurredAt: e.occurred_at,
-        }));
+        return rows.map(billingEventFromRow);
       },
     },
   };

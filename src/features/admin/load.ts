@@ -1,16 +1,27 @@
 /**
- * Server-side loading for Admin screens. The Admin layout has already checked
- * `admin_users` (D-019) before any of this runs. Read-only: Admin views never
- * load participant actions (docs/04 §29).
+ * Server-side loading for Admin screens. Every loader checks the viewer is an
+ * Admin itself (8e-2e), as well as the Admin layout (D-019), and with real
+ * accounts the database returns everyone's rows only to Admins. Read-only:
+ * Admin views never load participant actions (docs/04 §29).
  */
 import "server-only";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { getAdminViewer } from "@/features/auth/viewer";
 import { repositories } from "@/features/data";
 import { usedCapacity } from "@/lib/domain";
 import type { CreativeProfile } from "@/types";
 import type { UserRow } from "./model";
 import type { SubscriptionRow } from "./subscriptions-model";
 
+/** Once per request: anyone who isn't an Admin gets Not Found. */
+const requireAdmin = cache(async () => {
+  const viewer = await getAdminViewer();
+  if (!viewer.isAdmin) notFound();
+});
+
 export async function loadUserRows(): Promise<UserRow[]> {
+  await requireAdmin();
   const users = await repositories.admin.listUsers();
   return Promise.all(
     users.map(async (user) => {
@@ -36,6 +47,7 @@ async function loadNames(): Promise<Record<string, string>> {
 }
 
 export async function loadOverview() {
+  await requireAdmin();
   const [rows, services, requests, projects, subscriptions, audit] = await Promise.all([
     loadUserRows(),
     repositories.admin.listServices(),
@@ -57,6 +69,7 @@ export async function loadOverview() {
 }
 
 export async function loadUserDetail(userId: string) {
+  await requireAdmin();
   const user = (await repositories.admin.listUsers()).find((u) => u.id === userId) ?? null;
   if (!user) return null;
   const [creative, isAdmin, asClient, asCreative, projectsAsClient, projectsAsCreative, audit] =
@@ -89,6 +102,7 @@ export async function loadUserDetail(userId: string) {
 }
 
 export async function loadModeration() {
+  await requireAdmin();
   const [users, services, audit, names] = await Promise.all([
     repositories.admin.listUsers(),
     repositories.admin.listServices(),
@@ -99,6 +113,7 @@ export async function loadModeration() {
 }
 
 export async function loadServices() {
+  await requireAdmin();
   const [services, categories, names] = await Promise.all([
     repositories.admin.listServices(),
     repositories.admin.listCategories(),
@@ -108,6 +123,7 @@ export async function loadServices() {
 }
 
 export async function loadServiceDetail(serviceId: string) {
+  await requireAdmin();
   const service = (await repositories.admin.listServices()).find((s) => s.id === serviceId);
   if (!service) return null;
   const [creative, categories, requests, audit, names] = await Promise.all([
@@ -128,6 +144,7 @@ export async function loadServiceDetail(serviceId: string) {
 }
 
 export async function loadCategories() {
+  await requireAdmin();
   const [categories, services] = await Promise.all([
     repositories.admin.listCategories(),
     repositories.admin.listServices(),
@@ -138,11 +155,13 @@ export async function loadCategories() {
 }
 
 export async function loadRequests() {
+  await requireAdmin();
   const [requests, names] = await Promise.all([repositories.admin.listRequests(), loadNames()]);
   return { requests, names };
 }
 
 export async function loadRequestDetail(requestId: string) {
+  await requireAdmin();
   const detail = await repositories.requests.getDetail(requestId);
   if (!detail) return null;
   const [audit, names] = await Promise.all([repositories.admin.listAuditEvents(), loadNames()]);
@@ -154,6 +173,7 @@ export async function loadRequestDetail(requestId: string) {
 }
 
 export async function loadProjects() {
+  await requireAdmin();
   const [projects, names] = await Promise.all([repositories.admin.listProjects(), loadNames()]);
   return { projects, names };
 }
@@ -163,6 +183,7 @@ export async function loadProjects() {
  * during the fixture phase; the screen resolves it from the simulated store.
  */
 export async function loadProjectDetail(projectId: string) {
+  await requireAdmin();
   const [project, requests, audit, names] = await Promise.all([
     repositories.projects.getById(projectId),
     repositories.admin.listRequests(),
@@ -181,6 +202,7 @@ export async function loadProjectDetail(projectId: string) {
 
 /** One row per Creative subscription with the facts docs/05 §30 asks for. */
 export async function loadSubscriptions(): Promise<{ rows: SubscriptionRow[] }> {
+  await requireAdmin();
   const [subscriptions, users, services] = await Promise.all([
     repositories.admin.listSubscriptions(),
     repositories.admin.listUsers(),
@@ -205,6 +227,7 @@ export async function loadSubscriptions(): Promise<{ rows: SubscriptionRow[] }> 
 }
 
 export async function loadSubscriptionDetail(subscriptionId: string) {
+  await requireAdmin();
   const subscription = (await repositories.admin.listSubscriptions()).find(
     (s) => s.id === subscriptionId,
   );
@@ -227,6 +250,7 @@ export async function loadSubscriptionDetail(subscriptionId: string) {
 }
 
 export async function loadBillingEvents() {
+  await requireAdmin();
   const [events, subscriptions, names] = await Promise.all([
     repositories.admin.listBillingEvents(),
     repositories.admin.listSubscriptions(),
@@ -243,11 +267,13 @@ export async function loadBillingEvents() {
 }
 
 export async function loadCapacityPricing() {
+  await requireAdmin();
   return { records: await repositories.admin.listCapacityPriceRecords() };
 }
 
 /** All audit events, newest first, for the log and for event detail. */
 export async function loadAudit() {
+  await requireAdmin();
   const [audit, names, services, requests, projects, subscriptions] = await Promise.all([
     repositories.admin.listAuditEvents(),
     loadNames(),
