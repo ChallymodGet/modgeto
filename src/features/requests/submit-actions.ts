@@ -21,6 +21,7 @@ import { draftAnswersSchema, draftSelectionSchema } from "@/lib/schemas";
 import { realAuthEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
 import { serviceClient } from "@/lib/supabase/service-client";
+import { sendEmailsAfterResponse } from "@/features/notifications/email/send-due";
 import { filesEnabled } from "@/lib/files/storage";
 import {
   briefFileIds,
@@ -115,6 +116,8 @@ export async function submitRequestAction(input: unknown): Promise<SubmitRequest
   );
   if (!briefFiles) return fail("INCOMPLETE", "Upload your Brief files again, then submit.");
 
+  // Sends the Creative's email once the Client has their answer (D-064).
+  sendEmailsAfterResponse();
   const db = serviceClient();
   const { data: requestId, error } = await db.rpc("submit_request", {
     p_client: clientId,

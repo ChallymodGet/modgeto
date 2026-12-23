@@ -15,5 +15,12 @@
         "failureThreshold": 3
       }
     }
+  },
+  "schedules": {
+    "send-emails": {
+      "schedule": "*/5 * * * *",
+      "path": "/api/jobs/send-emails",
+      "requestMethod": "GET"
+    }
   }
 }

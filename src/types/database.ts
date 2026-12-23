@@ -2493,6 +2493,17 @@ export type Database = {
         Returns: number;
       };
       change_username: { Args: { new_username: string }; Returns: undefined };
+      claim_email_jobs: {
+        Args: { p_limit: number };
+        Returns: {
+          attempts: number;
+          first_name: string;
+          id: string;
+          payload: Json;
+          template: string;
+          to_email: string;
+        }[];
+      };
       claim_scan_batch: {
         Args: { p_lease_seconds?: number; p_limit: number };
         Returns: {
@@ -2593,6 +2604,10 @@ export type Database = {
         Returns: number;
       };
       fail_phone_code: { Args: { p_id: string }; Returns: undefined };
+      finish_email_job: {
+        Args: { p_error?: string; p_id: string; p_permanent?: boolean; p_sent: boolean };
+        Returns: string;
+      };
       finish_upload: {
         Args: { p_asset: string; p_clean: boolean; p_owner: string };
         Returns: Database["public"]["Enums"]["asset_security_status"];
@@ -2735,6 +2750,7 @@ export type Database = {
         Args: { p_client: string; p_note: string; p_proposal: string; p_request: string };
         Returns: undefined;
       };
+      release_email_job: { Args: { p_id: string }; Returns: undefined };
       release_private_upload: { Args: { p_asset: string; p_owner: string }; Returns: undefined };
       reply_to_clarification: {
         Args: { p_attachments?: string[]; p_client: string; p_message: string; p_request: string };

@@ -581,6 +581,18 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 - **Sample data.** The local seed switches events off while it loads, so its history raises nothing Only a direct database login can do this; requests through the API always raise events.
 - **Failures stay separate.** A notification that can't be written is logged and skipped; an email job that can't be queued keeps its in-app notification.
 
+### D-064 Sending email with Brevo (23 December 2026, follows D-043 and D-063)
+
+- **Sent right after the action, and by a schedule (owner's choice).** Each Request, payment and Project action sends the emails it queued once the person has their answer (Next.js `after()`). Every 5 minutes a Vercel Schedule (public beta) calls `/api/jobs/send-emails` to send retries and anything an action didn't get to. The database hands each job to one sender only, held for five minutes (longer than a batch can take), so the two never send the same email twice. A sender that reaches its time limit hands its untried jobs straight back.
+- **The schedule route is public and checks a secret.** The Schedules docs show a private function target only as a standalone `api/` file and don't cover Next.js route handlers, so the route uses the documented path target with `CRON_SECRET`, compared in constant time; it must be at least 16 characters. The route only sends emails already due, so an extra call does no harm. Revisit when Vercel documents private schedule targets for Next.js.
+- **Retries (owner's choice).** Up to 6 tries: after 1 minute, 5 minutes, 30 minutes, 2 hours and 6 hours, then the email is given up. A message Brevo will never take (Brevo answers 400) fails at once; key problems, rate limits and outages are retried. In-app notifications and the action itself are never affected.
+- **Emails no longer wanted are skipped.** If the person turned that email off after it was queued, or the account is gone, it isn't sent. Emails go to the account's current address.
+- **Templates in the code (owner's choice).** Plain HTML with a text version, in the Brand Guidelines §27 voice: the notification's title as the subject, "Hi {first name},", what happened, one action button, and "Modgeto" as the sign-off. Everything people typed is escaped, the subject stays on one line, and links go only to paths inside the app. Payment emails add that Modgeto doesn't collect Client Project payments.
+- **Footer (owner's choice).** One line saying which email switch it came under, with a link to that workspace's Email settings. No one-click unsubscribe in V1.
+- **Delivery settings.** `EMAIL_DELIVERY=brevo` sends through the Brevo API; locally `mailpit` delivers to the inbox `supabase start` runs, and `log` writes the job id only. Unset means `log` locally and nothing in production, so a site without Brevo set up leaves emails waiting rather than losing them.
+- **Known limits (quality review).** Delivery is at least once: if a sender is stopped after Brevo accepts an email but before the result is saved, it goes again after the 5-minute hold. A job's last error keeps Brevo's message, which may name the address; email jobs are readable only by the server. A wrong or missing Brevo key is retried for about 9 hours and then those emails are given up; the in-app notifications are unaffected.
+- **Before launch (manual).** In Vercel, set `EMAIL_DELIVERY=brevo`, `BREVO_API_KEY`, `CRON_SECRET` (random, 16+ characters) and `SITE_URL`. In Brevo, verify the sender address and authenticate the sending domain (SPF, DKIM, DMARC). The 5-minute schedule needs the Pro plan; on Hobby, change it to every 15 minutes. Configure Brevo as Supabase Auth's custom SMTP (already listed).
+
 ---
 
 ## 6. Tracked Risks

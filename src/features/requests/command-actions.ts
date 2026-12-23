@@ -12,6 +12,7 @@
  */
 import { z } from "zod";
 import { sessionUserId } from "@/features/auth/session-viewer";
+import { sendEmailsAfterResponse } from "@/features/notifications/email/send-due";
 import { repositories } from "@/features/data";
 import { toMinorJson } from "@/lib/db/json-money";
 import type { Result } from "@/lib/domain";
@@ -102,6 +103,8 @@ export async function creativeCommandAction(
   const problem = domainCheck(checked);
   if (problem) return { ok: false, message: problem };
 
+  // Sends the other person's email once this answer is on its way (D-064).
+  sendEmailsAfterResponse();
   const db = serviceClient();
   switch (command.type) {
     case "ACCEPT": {
@@ -214,6 +217,8 @@ export async function clientCommandAction(
   const problem = domainCheck(applyClientCommand(detail, command, ctxFor(me)));
   if (problem) return { ok: false, message: problem };
 
+  // Sends the other person's email once this answer is on its way (D-064).
+  sendEmailsAfterResponse();
   const db = serviceClient();
   const open = openProposal(detail);
   switch (command.type) {
@@ -295,6 +300,7 @@ export async function closeProjectAction(projectId: unknown): Promise<CommandAct
   if (!project || project.creativeId !== me) {
     return { ok: false, message: "We can't find this Project." };
   }
+  sendEmailsAfterResponse();
   const { error } = await serviceClient().rpc("close_project", {
     p_creative: me,
     p_project: project.id,
