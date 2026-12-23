@@ -23,7 +23,10 @@ export type Draft = {
   selection: Selection;
   answers: Answers;
   /** Names and sizes of uploaded files by asset id, so they show again on return. */
-  files?: Record<string, { name: string; sizeBytes: number }>;
+  files?: Record<
+    string,
+    { name: string; sizeBytes: number; blocked?: "VIRUS" | "UNSCANNABLE" | "OTHER" }
+  >;
   /** One key per draft, so repeated submits create one Request (CFG-006). */
   idempotencyKey?: string;
   /** Service.updatedAt the Client last reviewed, to detect changes (CFG-007). */

@@ -1,0 +1,13 @@
+{
+  "name": "modgeto-scanner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Modgeto's virus scanner: ClamAV plus a worker, run as a Vercel Daemon (D-062).",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "aws4fetch": "1.0.20"
+  }
+}

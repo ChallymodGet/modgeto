@@ -28,6 +28,15 @@ export function FilesProvider({
 /** The download address for a private file; the server checks who may have it. */
 export const fileDownloadHref = (assetId: string) => `/api/files/${assetId}`;
 
+/** Why a file can't be downloaded. Only its uploader is told the reason (D-062). */
+const UNAVAILABLE: Record<NonNullable<FileSummary["blockedBecause"]> | "UNKNOWN", string> = {
+  VIRUS: "Not available. It didn't pass the virus check.",
+  UNSCANNABLE:
+    "Not available. It couldn't be checked. Remove any password before you share it again.",
+  OTHER: "Not available. It didn't upload correctly.",
+  UNKNOWN: "Not available",
+};
+
 function FileItem({ assetId }: { assetId: string }) {
   const file = useContext(FilesContext)[assetId];
   const name = file?.name ?? "Uploaded file";
@@ -63,7 +72,7 @@ function FileItem({ assetId }: { assetId: string }) {
           file?.status === "PROCESSING"
             ? "Processing. It can be downloaded once it's been checked."
             : file?.status === "UNAVAILABLE"
-              ? "Not available"
+              ? UNAVAILABLE[file.blockedBecause ?? "UNKNOWN"]
               : null,
         )}
       </span>

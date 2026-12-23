@@ -21,7 +21,10 @@ export type RemoteDraft = {
   answers: Answers;
   validatedAgainstServiceAt: string;
   /** Names and sizes of the person's own uploaded Brief files, by file id (D-061). */
-  files: Record<string, { name: string; sizeBytes: number }>;
+  files: Record<
+    string,
+    { name: string; sizeBytes: number; blocked?: "VIRUS" | "UNSCANNABLE" | "OTHER" }
+  >;
 };
 
 const FILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -69,9 +72,8 @@ export async function loadDraftAction(serviceId: string): Promise<DraftLoadResul
     ids.length > 0
       ? await supabase
           .from("assets")
-          .select("id, original_filename, size_bytes")
+          .select("id, original_filename, size_bytes, security_status, block_reason")
           .in("id", ids)
-          .neq("security_status", "BLOCKED")
       : { data: [] };
   return {
     ok: true,
@@ -83,7 +85,19 @@ export async function loadDraftAction(serviceId: string): Promise<DraftLoadResul
       files: Object.fromEntries(
         (rows ?? []).map((r) => [
           r.id,
-          { name: r.original_filename, sizeBytes: Number(r.size_bytes) },
+          {
+            name: r.original_filename,
+            sizeBytes: Number(r.size_bytes),
+            // Blocked by its check (D-062): shown so the person can remove it.
+            ...(r.security_status === "BLOCKED"
+              ? {
+                  blocked:
+                    r.block_reason === "VIRUS" || r.block_reason === "UNSCANNABLE"
+                      ? r.block_reason
+                      : ("OTHER" as const),
+                }
+              : {}),
+          },
         ]),
       ),
     },

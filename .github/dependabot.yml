@@ -12,3 +12,20 @@ updates:
           - "*"
     commit-message:
       prefix: ci
+
+  # The virus scanner (D-062): its base image and its npm lockfile. The base
+  # image stays on its moving tag, so ClamAV and Node fixes also arrive with
+  # each production build. Pull requests only; nothing merges automatically.
+  - package-ecosystem: docker
+    directory: /workers/scanner
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: scanner
+
+  - package-ecosystem: npm
+    directory: /workers/scanner
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: scanner

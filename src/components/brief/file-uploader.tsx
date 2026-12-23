@@ -15,7 +15,13 @@ import { MAX_FILES_PER_QUESTION, MAX_FILE_BYTES, validateFile } from "@/lib/doma
 import { formatFileSize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export type UploadedFile = { assetId: string; name: string; sizeBytes: number };
+export type UploadedFile = {
+  assetId: string;
+  name: string;
+  sizeBytes: number;
+  /** Blocked by its check after upload, and why (D-062): it must be removed. */
+  blocked?: "VIRUS" | "UNSCANNABLE" | "OTHER";
+};
 
 type Item =
   | { key: string; file: File; status: "uploading"; progress: number }
@@ -52,6 +58,13 @@ type FileUploaderProps = {
   /** Told when uploads start and finish, e.g. to hold a Send button. */
   onBusyChange?: (busy: boolean) => void;
 };
+
+/** Follows the file name, for a file blocked by its check after upload (D-062). */
+const BLOCKED_MESSAGES = {
+  VIRUS: "didn't pass the virus check. Remove it.",
+  UNSCANNABLE: "couldn't be checked. Remove it, take off any password, then add it again.",
+  OTHER: "didn't upload correctly. Remove it, then add it again.",
+} as const;
 
 const PROBLEM_MESSAGES = {
   TOO_LARGE: `is larger than ${formatFileSize(MAX_FILE_BYTES)}. Choose a smaller file.`,
@@ -253,12 +266,13 @@ export function FileUploader({
           {items.map((item) => {
             const name = item.status === "done" ? item.uploaded.name : item.file!.name;
             const size = item.status === "done" ? item.uploaded.sizeBytes : item.file!.size;
+            const blocked = item.status === "done" ? item.uploaded.blocked : undefined;
             return (
               <li
                 key={item.key}
                 className={cn(
                   "flex items-center gap-3 rounded-md border p-3",
-                  item.status === "failed"
+                  item.status === "failed" || blocked
                     ? "border-danger-border bg-danger-subtle"
                     : "border-border bg-surface",
                 )}
@@ -269,7 +283,7 @@ export function FileUploader({
                 >
                   {item.status === "uploading" ? (
                     <Spinner className="text-foreground-muted" />
-                  ) : item.status === "failed" ? (
+                  ) : item.status === "failed" || blocked ? (
                     <CircleAlert className="size-4 text-danger" />
                   ) : (
                     <FileText className="size-4 text-foreground-muted" />
@@ -302,7 +316,12 @@ export function FileUploader({
                       {item.whole ? item.message : `${name} ${item.message}`}
                     </span>
                   )}
-                  {item.status === "done" && (
+                  {blocked && (
+                    <span className="text-caption text-danger-text">
+                      {name} {BLOCKED_MESSAGES[blocked]}
+                    </span>
+                  )}
+                  {item.status === "done" && !blocked && (
                     <span className="flex items-center gap-1 text-caption text-foreground-muted">
                       <CircleCheck aria-hidden="true" className="size-3.5 text-success" />
                       Uploaded · {formatFileSize(size)}

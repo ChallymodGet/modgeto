@@ -57,8 +57,8 @@ select throws_ok($$select pg_temp.upload('f006', 'b1', 'CLIENT_BRIEF_UPLOAD', 't
   '23514', null, 'Only allowlisted file types');
 select lives_ok($$select pg_temp.upload('f007', 'b1', 'CLARIFICATION_ATTACHMENT', 'text/plain')$$,
   'A Client uploads a clarification attachment');
-select throws_ok($$select public.finish_upload(pg_temp.uid('b1'), pg_temp.file('f007'), true)$$,
-  'P0001', 'NEEDS_SCAN', 'Private files are cleared only by the virus scan');
+select is(public.finish_upload(pg_temp.uid('b1'), pg_temp.file('f007'), true)::text, 'PENDING_SCAN',
+  'A good private file waits for the virus scan');
 select is(public.finish_upload(pg_temp.uid('b1'), pg_temp.file('f007'), false)::text, 'BLOCKED',
   'A file that isn''t what it claims is blocked');
 

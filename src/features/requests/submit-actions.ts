@@ -138,7 +138,13 @@ export async function submitRequestAction(input: unknown): Promise<SubmitRequest
     // The database re-checks availability and the account (it may have changed since).
     if (error?.message === "SERVICE_UNAVAILABLE") return fail("UNAVAILABLE", UNAVAILABLE);
     if (error?.message === "ASSET_NOT_USABLE") {
-      return fail("INCOMPLETE", "Upload your Brief files again, then submit.");
+      // The scanner may have blocked a file after it was added (D-062).
+      return fail(
+        "INCOMPLETE",
+        error.details?.startsWith("One of your files didn't pass")
+          ? "One of your Brief files didn't pass its check. Remove it from the Brief, then submit."
+          : "Upload your Brief files again, then submit.",
+      );
     }
     if (error?.message === "ACCOUNT_NOT_ACTIVE") {
       return fail("VERIFY", "Verify your email and phone number to submit.");

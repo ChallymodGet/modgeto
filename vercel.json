@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "daemons": {
+    "scanner": {
+      "root": "workers/scanner/",
+      "entrypoint": "Dockerfile",
+      "instances": { "iad1": 1 },
+      "resources": { "requests": { "memory": "2Gi" } },
+      "terminationGracePeriodSeconds": 150,
+      "livenessProbe": {
+        "httpGet": { "port": 8080, "path": "/health" },
+        "initialDelaySeconds": 300,
+        "periodSeconds": 30,
+        "timeoutSeconds": 5,
+        "failureThreshold": 3
+      }
+    }
+  }
+}

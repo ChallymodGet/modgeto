@@ -20,6 +20,8 @@
     "db:seed": "vitest run src/lib/db/seed-from-fixtures.test.ts -u",
     "files:start": "node --env-file-if-exists=.env.local scripts/files-local.mjs start",
     "files:stop": "node --env-file-if-exists=.env.local scripts/files-local.mjs stop",
+    "scanner:start": "node --env-file-if-exists=.env.local scripts/scanner-local.mjs start",
+    "scanner:stop": "node scripts/scanner-local.mjs stop",
     "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts && prettier --write src/types/database.ts"
   },
   "dependencies": {

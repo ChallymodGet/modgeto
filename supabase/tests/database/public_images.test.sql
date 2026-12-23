@@ -103,8 +103,8 @@ insert into public.assets (id, owner_id, bucket, object_key, original_filename, 
                            size_bytes, visibility, category)
 values (pg_temp.file('f007'), pg_temp.uid('b1'), 'modgeto-private', 'k/f007', 'brief.pdf',
         'application/pdf', 1000, 'PRIVATE', 'CLIENT_BRIEF_UPLOAD');
-select throws_ok($$select public.finish_upload(pg_temp.uid('b1'), pg_temp.file('f007'), true)$$,
-  'P0001', 'NEEDS_SCAN', 'Private files wait for the virus scan');
+select is(public.finish_upload(pg_temp.uid('b1'), pg_temp.file('f007'), true)::text, 'PENDING_SCAN',
+  'Private files wait for the virus scan');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';

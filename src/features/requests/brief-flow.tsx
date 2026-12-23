@@ -74,7 +74,10 @@ export function BriefFlow({
 
   const save = (patch: {
     answers?: typeof answers;
-    files?: Record<string, { name: string; sizeBytes: number }>;
+    files?: Record<
+      string,
+      { name: string; sizeBytes: number; blocked?: "VIRUS" | "UNSCANNABLE" | "OTHER" }
+    >;
   }) => {
     patchDraft(service, patch);
     setSaved(true);
@@ -133,7 +136,19 @@ export function BriefFlow({
       assetId: id,
       name: draft?.files?.[id]?.name ?? "Uploaded file",
       sizeBytes: draft?.files?.[id]?.sizeBytes ?? 0,
+      blocked: draft?.files?.[id]?.blocked,
     }));
+
+  // A file question shows its files once the saved Brief has loaded, and again
+  // when a file turns out to be blocked (D-062). Otherwise it keeps its own
+  // state, so uploads in progress carry on.
+  const fileViewKey = (q: { id: string; type: string }) => {
+    if (q.type !== "FILE" && q.type !== "MULTIPLE_FILE") return q.id;
+    const value = answers[q.id];
+    const ids = Array.isArray(value) ? value.map(String) : [];
+    const blocked = ids.filter((id) => draft?.files?.[id]?.blocked).join(",");
+    return `${q.id}|${draft ? "loaded" : "empty"}|${blocked}`;
+  };
 
   const sectionComplete = (id: string) =>
     validateBriefAnswers(service.brief, answers, id).length === 0;
@@ -227,6 +242,7 @@ export function BriefFlow({
               if (!isQuestionVisible(q, answers)) return null;
               const node = (
                 <QuestionRenderer
+                  key={fileViewKey(q)}
                   question={q}
                   value={answers[q.id]}
                   onChange={(v) => setAnswer(q.id, v)}

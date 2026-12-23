@@ -74,6 +74,7 @@ export type Database = {
       };
       assets: {
         Row: {
+          block_reason: Database["public"]["Enums"]["asset_block_reason"] | null;
           bucket: string;
           category: Database["public"]["Enums"]["asset_category"];
           created_at: string;
@@ -82,6 +83,10 @@ export type Database = {
           object_key: string;
           original_filename: string;
           owner_id: string;
+          received_at: string | null;
+          scan_attempts: number;
+          scan_claimed_until: string | null;
+          scanned_at: string | null;
           security_status: Database["public"]["Enums"]["asset_security_status"];
           size_bytes: number;
           storage_provider: string;
@@ -89,6 +94,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          block_reason?: Database["public"]["Enums"]["asset_block_reason"] | null;
           bucket: string;
           category: Database["public"]["Enums"]["asset_category"];
           created_at?: string;
@@ -97,12 +103,17 @@ export type Database = {
           object_key: string;
           original_filename: string;
           owner_id: string;
+          received_at?: string | null;
+          scan_attempts?: number;
+          scan_claimed_until?: string | null;
+          scanned_at?: string | null;
           security_status?: Database["public"]["Enums"]["asset_security_status"];
           size_bytes: number;
           storage_provider?: string;
           visibility: Database["public"]["Enums"]["asset_visibility"];
         };
         Update: {
+          block_reason?: Database["public"]["Enums"]["asset_block_reason"] | null;
           bucket?: string;
           category?: Database["public"]["Enums"]["asset_category"];
           created_at?: string;
@@ -111,6 +122,10 @@ export type Database = {
           object_key?: string;
           original_filename?: string;
           owner_id?: string;
+          received_at?: string | null;
+          scan_attempts?: number;
+          scan_claimed_until?: string | null;
+          scanned_at?: string | null;
           security_status?: Database["public"]["Enums"]["asset_security_status"];
           size_bytes?: number;
           storage_provider?: string;
@@ -2465,6 +2480,18 @@ export type Database = {
         Returns: number;
       };
       change_username: { Args: { new_username: string }; Returns: undefined };
+      claim_scan_batch: {
+        Args: { p_lease_seconds?: number; p_limit: number };
+        Returns: {
+          attempts: number;
+          bucket: string;
+          id: string;
+          mime_type: string;
+          object_key: string;
+          received: boolean;
+          size_bytes: number;
+        }[];
+      };
       close_project: { Args: { p_creative: string; p_project: string }; Returns: undefined };
       close_request: {
         Args: {
@@ -2555,6 +2582,7 @@ export type Database = {
         Args: { p_asset: string; p_clean: boolean; p_owner: string };
         Returns: Database["public"]["Enums"]["asset_security_status"];
       };
+      forget_unused_file: { Args: { p_asset: string }; Returns: boolean };
       in_payment_stage: {
         Args: { status: Database["public"]["Enums"]["request_status"] };
         Returns: boolean;
@@ -2650,6 +2678,7 @@ export type Database = {
       owns_draft_service: { Args: { service: string }; Returns: boolean };
       owns_service: { Args: { service: string }; Returns: boolean };
       percent_of: { Args: { amount: number; bps: number }; Returns: number };
+      private_file_in_use: { Args: { p_asset: string; p_owner: string }; Returns: boolean };
       public_commercial_defaults: {
         Args: { creative: string };
         Returns: {
@@ -2661,14 +2690,20 @@ export type Database = {
         Args: { p_rows: Json; p_service: string; p_user: string };
         Returns: string;
       };
+      receive_private_upload: { Args: { p_asset: string; p_owner: string }; Returns: boolean };
       record_payment_adjustment: {
         Args: { p_amount_minor: number; p_creative: string; p_reason: string; p_request: string };
         Returns: string;
+      };
+      record_scan: {
+        Args: { p_asset: string; p_result: string };
+        Returns: Database["public"]["Enums"]["asset_security_status"];
       };
       reject_proposal: {
         Args: { p_client: string; p_note: string; p_proposal: string; p_request: string };
         Returns: undefined;
       };
+      release_private_upload: { Args: { p_asset: string; p_owner: string }; Returns: undefined };
       reply_to_clarification: {
         Args: { p_attachments?: string[]; p_client: string; p_message: string; p_request: string };
         Returns: string;
@@ -2753,11 +2788,20 @@ export type Database = {
         };
         Returns: string;
       };
+      unused_private_files: {
+        Args: { p_limit: number };
+        Returns: {
+          bucket: string;
+          id: string;
+          object_key: string;
+        }[];
+      };
       username_problem: { Args: { candidate: string; for_creative?: string }; Returns: string };
       write_service_content: { Args: { p_rows: Json; p_service: string }; Returns: undefined };
     };
     Enums: {
       account_status: "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED" | "DELETION_PENDING";
+      asset_block_reason: "NOT_AS_NAMED" | "VIRUS" | "UNSCANNABLE" | "MISSING";
       asset_category:
         | "PROFILE_IMAGE"
         | "SERVICE_COVER"
@@ -2946,6 +2990,7 @@ export const Constants = {
   public: {
     Enums: {
       account_status: ["PENDING_VERIFICATION", "ACTIVE", "SUSPENDED", "DELETION_PENDING"],
+      asset_block_reason: ["NOT_AS_NAMED", "VIRUS", "UNSCANNABLE", "MISSING"],
       asset_category: [
         "PROFILE_IMAGE",
         "SERVICE_COVER",

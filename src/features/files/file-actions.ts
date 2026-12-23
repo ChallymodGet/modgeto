@@ -27,10 +27,12 @@ import {
   SNIFF_BYTES,
   cleanFilename,
   isPrivateFileType,
+  incomingKey,
   privateBytesMatchType,
   privateFileKey,
 } from "@/lib/files/rules";
 import {
+  copyObject,
   deleteObject,
   filesConfig,
   headObject,
@@ -121,12 +123,12 @@ export async function startFileUploadAction(input: unknown): Promise<StartFileUp
   const db = serviceClient();
 
   const assetId = randomUUID();
-  const key = privateFileKey(assetId);
   const { error } = await db.rpc("create_upload", {
     p_id: assetId,
     p_owner: userId,
     p_bucket: config.privateBucket,
-    p_key: key,
+    // Where the file ends up; the browser uploads to incoming/ (D-062).
+    p_key: privateFileKey(assetId),
     p_filename: name,
     p_mime: type,
     p_size: size,
@@ -139,7 +141,13 @@ export async function startFileUploadAction(input: unknown): Promise<StartFileUp
     };
   }
   try {
-    const uploadUrl = await signedUploadUrl(config, config.privateBucket, key, type, size);
+    const uploadUrl = await signedUploadUrl(
+      config,
+      config.privateBucket,
+      incomingKey(assetId),
+      type,
+      size,
+    );
     return { ok: true, assetId, uploadUrl };
   } catch {
     return { ok: false, message: FAILED };
@@ -159,7 +167,7 @@ export async function finishFileUploadAction(input: unknown): Promise<FinishFile
   const { data: asset } = await db
     .from("assets")
     .select(
-      "owner_id, visibility, security_status, mime_type, size_bytes, original_filename, object_key",
+      "owner_id, visibility, security_status, mime_type, size_bytes, original_filename, object_key, received_at",
     )
     .eq("id", assetId)
     .maybeSingle();
@@ -169,11 +177,13 @@ export async function finishFileUploadAction(input: unknown): Promise<FinishFile
   const name = asset.original_filename;
   const file = { assetId, name, sizeBytes: Number(asset.size_bytes) };
   if (asset.security_status === "BLOCKED") return { ok: false, message: `${name} ${NOT_ALLOWED}` };
-  // Already checked (a repeated finish): nothing more to do.
-  if (asset.security_status === "CLEAN") return { ok: true, file };
+  // Already received or checked (a repeated finish): nothing more to do.
+  if (asset.security_status === "CLEAN" || asset.received_at) return { ok: true, file };
 
   const bucket = config.privateBucket;
-  const key = asset.object_key;
+  // Checked where the browser uploaded it, then copied to where only the
+  // server writes, so a reused upload link can't change it (D-062).
+  const key = incomingKey(assetId);
   try {
     const stored = await headObject(config, bucket, key);
     if (!stored) return { ok: false, message: "The upload didn't finish. Try again." };
@@ -191,7 +201,17 @@ export async function finishFileUploadAction(input: unknown): Promise<FinishFile
         message: `${name} isn't the kind of file its name says. Choose another.`,
       };
     }
-    // A good file waits for the virus scan (Phase 10c), as Processing.
+    // A good file is marked received (only the first finish copies it), moved
+    // to its place, and waits for the virus scanner as Processing (D-062).
+    const { data: won, error } = await db.rpc("receive_private_upload", {
+      p_owner: userId,
+      p_asset: assetId,
+    });
+    if (error) return { ok: false, message: FAILED };
+    if (!won) return { ok: true, file };
+    await copyObject(config, { bucket, key }, { bucket, key: asset.object_key });
+    await deleteObject(config, bucket, key).catch(() => undefined); // storage clears incoming/ daily too
+    await db.rpc("release_private_upload", { p_owner: userId, p_asset: assetId });
     return { ok: true, file };
   } catch {
     return { ok: false, message: FAILED };

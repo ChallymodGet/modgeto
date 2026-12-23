@@ -12,7 +12,7 @@ export default defineConfig({
   test: {
     // Domain logic is framework-free (CLAUDE.md §15), so tests run in plain Node.
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "workers/**/*.test.ts"],
     passWithNoTests: true,
   },
 });

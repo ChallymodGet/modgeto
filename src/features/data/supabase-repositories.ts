@@ -23,6 +23,7 @@ import { serverClient } from "@/lib/supabase/server-client";
 import { publicImage } from "@/lib/files/storage";
 import type {
   CreativeProfile,
+  FileSummary,
   Project,
   Request,
   RequestDetail,
@@ -589,28 +590,36 @@ export function createSupabaseRepositories(): Repositories {
       async describe(ids) {
         const wanted = [...new Set(ids)].filter((id) => UUID.test(id)).slice(0, 500);
         if (wanted.length === 0) return {};
+        const db = await serverClient();
+        const viewer = (await db.auth.getClaims()).data?.claims?.sub ?? null;
         const rows = must(
-          await (
-            await serverClient()
-          )
+          await db
             .from("assets")
-            .select("id, original_filename, size_bytes, security_status")
+            .select("id, owner_id, original_filename, size_bytes, security_status, block_reason")
             .in("id", wanted),
         );
         return Object.fromEntries(
-          rows.map((f) => [
-            f.id,
-            {
-              name: f.original_filename,
-              sizeBytes: Number(f.size_bytes),
-              status:
-                f.security_status === "CLEAN"
-                  ? ("READY" as const)
-                  : f.security_status === "BLOCKED"
-                    ? ("UNAVAILABLE" as const)
-                    : ("PROCESSING" as const),
-            },
-          ]),
+          rows.map((f): [string, FileSummary] => {
+            const blocked = f.security_status === "BLOCKED";
+            return [
+              f.id,
+              {
+                name: f.original_filename,
+                sizeBytes: Number(f.size_bytes),
+                status:
+                  f.security_status === "CLEAN" ? "READY" : blocked ? "UNAVAILABLE" : "PROCESSING",
+                // Only the uploader learns why (D-062).
+                ...(blocked && viewer !== null && f.owner_id === viewer
+                  ? {
+                      blockedBecause:
+                        f.block_reason === "VIRUS" || f.block_reason === "UNSCANNABLE"
+                          ? f.block_reason
+                          : "OTHER",
+                    }
+                  : {}),
+              },
+            ];
+          }),
         );
       },
     },

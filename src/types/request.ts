@@ -217,6 +217,11 @@ export type FileSummary = {
   name: string;
   sizeBytes: number;
   status: "READY" | "PROCESSING" | "UNAVAILABLE";
+  /**
+   * Why an unavailable file was blocked (D-062). Only the person who uploaded
+   * it is told; everyone else sees that it isn't available.
+   */
+  blockedBecause?: "VIRUS" | "UNSCANNABLE" | "OTHER";
 };
 
 export type RequestDetail = {
