@@ -81,7 +81,7 @@ values (pg_temp.uid('b1'), '+2348012345678', 3, now() - interval '31 days', now(
        (pg_temp.uid('b1'), '+2348012345678', 3, now() + interval '10 minutes', now());
 insert into public.action_rate_hits (bucket, key, created_at)
 values ('username_check', '203.0.113.9', now() - interval '2 days'), ('username_check', '203.0.113.9', now());
-select is(public.delete_expired_records(), '{"phoneCodes": 1, "rateHits": 1}'::jsonb,
+select is(public.delete_expired_records(), '{"phoneCodes": 1, "rateHits": 1, "guestStarts": 0}'::jsonb,
   'Phone codes over 30 days old and rate hits over a day old are deleted');
 select is((select count(*)::int from public.phone_verifications) + (select count(*)::int from public.action_rate_hits), 2,
   'Recent ones stay');

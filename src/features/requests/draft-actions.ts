@@ -10,6 +10,7 @@
  */
 import { z } from "zod";
 import { clientIp } from "@/features/auth/request-ip";
+import { turnstileMode, verifyTurnstile } from "@/features/auth/turnstile";
 import type { Answers, Selection } from "@/lib/domain";
 import { draftSaveSchema } from "@/lib/schemas";
 import { realAuthEnabled } from "@/lib/supabase/env";
@@ -43,7 +44,15 @@ export type DraftLoadResult =
   | { ok: true; session: true; draft: RemoteDraft | null }
   | { ok: false };
 
-export type DraftSaveResult = { ok: true } | { ok: false; reason: "LIMIT" | "FAILED" };
+/**
+ * CHALLENGE: run Turnstile with this site key, then save again with the token
+ * (D-068). NO_GUESTS: Guests can't start now; the choices stay in this browser
+ * and are saved once the visitor signs up or signs in.
+ */
+export type DraftSaveResult =
+  | { ok: true }
+  | { ok: false; reason: "LIMIT" | "FAILED" | "NO_GUESTS" }
+  | { ok: false; reason: "CHALLENGE"; siteKey: string };
 
 const serviceIdSchema = z.guid();
 
@@ -104,8 +113,14 @@ export async function loadDraftAction(serviceId: string): Promise<DraftLoadResul
   };
 }
 
-/** Saves the whole draft. Starts a Guest session first when the visitor has none. */
-export async function saveDraftAction(input: unknown): Promise<DraftSaveResult> {
+/**
+ * Saves the whole draft. Starts a Guest session first when the visitor has
+ * none, after a Turnstile check when it is set up (D-068).
+ */
+export async function saveDraftAction(
+  input: unknown,
+  turnstileToken?: unknown,
+): Promise<DraftSaveResult> {
   if (!realAuthEnabled()) return { ok: false, reason: "FAILED" };
   const parsed = draftSaveSchema.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "FAILED" };
@@ -114,6 +129,14 @@ export async function saveDraftAction(input: unknown): Promise<DraftSaveResult> 
   const supabase = await serverClient();
   let userId = await sessionId(supabase);
   if (!userId) {
+    const turnstile = turnstileMode();
+    if (turnstile.kind === "refuse") return { ok: false, reason: "NO_GUESTS" };
+    if (
+      turnstile.kind === "on" &&
+      !(await verifyTurnstile(turnstile.secret, turnstileToken, await clientIp()))
+    ) {
+      return { ok: false, reason: "CHALLENGE", siteKey: turnstile.siteKey };
+    }
     // The per-network limit is ours: Supabase sees the server's address (D-054).
     const { data: allowed, error } = await serviceClient().rpc("note_guest_start", {
       p_ip: (await clientIp()) as string,

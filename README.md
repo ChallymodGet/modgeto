@@ -40,7 +40,8 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 12b (renewals and scheduled changes):** done 23 Dec 2026 (D-066), commit `65a4493`. Paid capacity renews monthly with the saved card; a declined card gets 7 days and three retries before expiry; lowering capacity and cancelling take effect at the month's end. An hourly schedule runs `/api/jobs/billing`; see the ROADMAP row.
 - **Phase 13 (Admin wiring):** complete. Capacity pricing stays read-only in V1 (D-046, confirmed 23 Dec 2026).
 - **Phase 14a (limits and cleanup):** done 23 Dec 2026 (D-067), commit `c50046a`. Limits on Requests (10 an hour), messages (20 per Request an hour) and new Services (20 a day); a daily schedule runs `/api/jobs/cleanup` to delete old phone codes and rate-limit records; `/admin` is a real 404 for non-Admins. See the ROADMAP row.
-- **Next:** Phase 14b (Turnstile on Guest starts and Guest clean-up; needs Cloudflare Turnstile keys).
+- **Phase 14b (Turnstile and Guest clean-up):** done 24 Dec 2026 (D-068). A Cloudflare Turnstile check runs before a Guest session starts; Guests unused for 30 days are deleted with their drafts and files by the hourly `/api/jobs/cleanup`. Set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (Cloudflare's test keys work locally); see the ROADMAP row.
+- **Next:** Phase 14c (account deletion: the retention and anonymisation policy, Q10).
 
 ## Waiting on the owner
 

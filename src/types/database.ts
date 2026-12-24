@@ -2718,6 +2718,7 @@ export type Database = {
         };
         Returns: string;
       };
+      delete_expired_guest: { Args: { p_guest: string }; Returns: boolean };
       delete_expired_records: { Args: Record<PropertyKey, never>; Returns: Json };
       derive_agreed_status: {
         Args: {
@@ -2752,6 +2753,13 @@ export type Database = {
         };
         Returns: undefined;
       };
+      expired_guests: {
+        Args: { p_limit: number };
+        Returns: {
+          files: Json;
+          guest_id: string;
+        }[];
+      };
       fail_checkout: { Args: { p_problem: string; p_reference: string }; Returns: undefined };
       fail_phone_code: { Args: { p_id: string }; Returns: undefined };
       finish_email_job: {
@@ -2769,6 +2777,7 @@ export type Database = {
       };
       forget_unused_file: { Args: { p_asset: string }; Returns: boolean };
       format_amount: { Args: { p_currency: string; p_minor: number }; Returns: string };
+      guest_last_used: { Args: { p_guest: string }; Returns: string };
       in_payment_stage: {
         Args: { status: Database["public"]["Enums"]["request_status"] };
         Returns: boolean;

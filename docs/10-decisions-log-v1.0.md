@@ -629,6 +629,15 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 
 **Known limit (quality review).** A Client who has sent 20 messages on a Request in the last hour can still decline a proposal, but not with a note, until the hour passes.
 
+### D-068 Turnstile on Guest starts and Guest clean-up (24 December 2026, completes D-054)
+
+- **Turnstile before a Guest starts.** When a visitor without a session makes their first choice, the server asks for a Cloudflare Turnstile check, confirms the token with Cloudflare (with the visitor's address), and only then applies the 30-an-hour network limit and starts the Guest. Cloudflare's script loads only at that moment, never while browsing. The check is usually invisible; when Cloudflare wants a click, a small panel under the header shows its box, announced to screen readers, with Not now. If the check fails or is closed, no Guest starts and nothing is lost: the choices stay in the browser and are saved once the visitor signs up or signs in.
+- **Without the keys (owner's choice).** Local runs and Preview start Guests unchecked. Production starts no Guests until `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set; visitors keep their choices in the browser until they sign in.
+- **Guest clean-up.** A Guest not used for 30 days is deleted with its drafts, sessions and uploaded Brief files. Used means: started, signed in, session refreshed, draft saved or file uploaded. The schedule deletes the Guest's stored files first, then the Guest, after the database checks again that it is a Guest and still unused; a Guest whose files can't be deleted waits for the next run. Accounts are never touched.
+- **Guest start records** (network addresses) go after a day, like rate-limit records: the limit looks back an hour.
+- **The cleanup schedule runs hourly** (amends D-067's daily run), 100 Guests a run, so a busy day can't leave a backlog.
+- **Before launch:** the Turnstile keys in Vercel, and Cloudflare named in the privacy notice.
+
 ---
 
 ## 6. Tracked Risks

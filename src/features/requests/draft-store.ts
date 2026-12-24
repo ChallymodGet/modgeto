@@ -18,6 +18,7 @@ import type { Answers, Selection } from "@/lib/domain";
 import type { Service } from "@/types";
 import { initialSelection } from "./configuration-steps";
 import { deleteDraftAction, loadDraftAction, saveDraftAction } from "./draft-actions";
+import { turnstileToken } from "./turnstile-client";
 
 export type Draft = {
   selection: Selection;
@@ -168,12 +169,21 @@ function flush(serviceId: string) {
   const draft = read(serviceId);
   if (!draft) return;
   inFlight.add(serviceId);
-  saveDraftAction({
+  const input = {
     serviceId,
     selection: draft.selection,
     answers: draft.answers,
     validatedAgainstServiceAt: draft.validatedAgainstServiceAt,
-  })
+  };
+  saveDraftAction(input)
+    // Starting a Guest may need a Turnstile check first (D-068): run it, then
+    // save once more. If it can't finish, the copy here stays unsaved and is
+    // sent again later, or after sign-in.
+    .then(async (first) => {
+      if (first.ok || first.reason !== "CHALLENGE") return first;
+      const token = await turnstileToken(first.siteKey);
+      return token ? saveDraftAction(input, token) : first;
+    })
     .then((result) => {
       // Saved, and nothing changed meanwhile: this copy now matches the server.
       if (result.ok && !dirty.has(serviceId) && !timers.has(serviceId)) {

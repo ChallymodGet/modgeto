@@ -28,7 +28,7 @@
       "requestMethod": "GET"
     },
     "cleanup": {
-      "schedule": "30 3 * * *",
+      "schedule": "30 * * * *",
       "path": "/api/jobs/cleanup",
       "requestMethod": "GET"
     }
