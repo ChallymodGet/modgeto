@@ -86,7 +86,12 @@ async function saveCopy(serviceId: string, doc: Service) {
   return !error;
 }
 
-async function createDraft(creative: CreativeProfile, service: Service, displayOrder: number) {
+/** Creates the Draft; on failure, what to tell the Creative. */
+async function createDraft(
+  creative: CreativeProfile,
+  service: Service,
+  displayOrder: number,
+): Promise<string | null> {
   const db = await serverClient();
   const { error } = await db.rpc("create_service_draft", {
     p_id: service.id,
@@ -94,9 +99,10 @@ async function createDraft(creative: CreativeProfile, service: Service, displayO
     p_display_order: displayOrder,
     p_document: encodeServiceDoc(service) as never,
   });
-  if (error) return false;
+  // At most 20 new Services a day (D-067).
+  if (error) return error.message === "TOO_MANY_DRAFTS" && error.details ? error.details : FAILED;
   // The record takes the copy's name and link address when they are valid.
-  return saveCopy(service.id, service);
+  return (await saveCopy(service.id, service)) ? null : FAILED;
 }
 
 /** Create Service: a blank Draft (SRV-002; Drafts need no capacity). */
@@ -110,9 +116,8 @@ export async function createServiceAction(): Promise<ServiceActionResult> {
     now: new Date().toISOString(),
     displayOrder: existing.length,
   });
-  return (await createDraft(creative, draft, existing.length))
-    ? { ok: true, id: draft.id }
-    : { ok: false, message: FAILED };
+  const problem = await createDraft(creative, draft, existing.length);
+  return problem ? { ok: false, message: problem } : { ok: true, id: draft.id };
 }
 
 /** Duplicate: a new Draft with the same content and new ids; no Clients or history. */
@@ -131,9 +136,8 @@ export async function duplicateServiceAction(serviceId: unknown): Promise<Servic
     now: new Date().toISOString(),
     takenSlugs: existing.map((s) => s.slug),
   });
-  return (await createDraft(creative, copy, existing.length))
-    ? { ok: true, id: copy.id }
-    : { ok: false, message: FAILED };
+  const problem = await createDraft(creative, copy, existing.length);
+  return problem ? { ok: false, message: problem } : { ok: true, id: copy.id };
 }
 
 /** Builder autosave (SRV-002): the working copy, in any state. */

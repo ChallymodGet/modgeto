@@ -22,6 +22,18 @@ export function isProtectedPath(pathname: string): boolean {
  */
 export const REQUEST_PATH_HEADER = "x-mg-path";
 
+/**
+ * Where a signed-in person who isn't an Admin is sent for /admin: a path no
+ * route matches, so Next.js renders the not-found page with a real 404. The
+ * Admin layout checks again on the server; this only gets the status right,
+ * because a check inside the streamed layout can no longer change it (8e-2e).
+ */
+export const NOT_FOUND_PATH = "/_/not-found/_/_/_";
+
+export function isAdminPath(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
 export async function refreshSession(request: NextRequest): Promise<NextResponse> {
   const { url, anonKey } = supabaseEnv();
   request.headers.delete(REQUEST_PATH_HEADER);
@@ -60,6 +72,15 @@ export async function refreshSession(request: NextRequest): Promise<NextResponse
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     for (const [key, value] of Object.entries(cacheHeaders)) redirect.headers.set(key, value);
     return redirect;
+  }
+  if (signedIn && isAdminPath(pathname)) {
+    const { data: admin } = await supabase.rpc("is_admin");
+    if (admin !== true) {
+      const rewrite = NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url));
+      for (const cookie of response.cookies.getAll()) rewrite.cookies.set(cookie);
+      for (const [key, value] of Object.entries(cacheHeaders)) rewrite.headers.set(key, value);
+      return rewrite;
+    }
   }
   return response;
 }

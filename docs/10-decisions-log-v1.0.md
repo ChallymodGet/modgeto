@@ -615,6 +615,20 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 - **The D-065 phase gate is lifted.** Paid capacity now ends when it should, so `PAYSTACK_SECRET_KEY` may be set in production (with the webhook URL in Paystack and `CRON_SECRET` in Vercel). The billing schedule runs hourly, which the Hobby plan allows.
 - **Known limits (quality review).** Renewals use the price in force on the renewal date (SUB-008 keeps past billing records as they were). If a Creative pays a past-due month themselves and an older automatic charge for it is later confirmed by Paystack, both count and the paid period runs a month longer.
 
+### D-067 Limits, scheduled deletion and a real Admin 404 (23 December 2026, follows D-046, D-053 and D-054)
+
+**Context.** Phase 14 lists hardening left by earlier quality reviews: no limit on how fast Requests, messages or Service Drafts can be created; phone-code and rate-limit records (which hold network addresses) kept forever; `/admin` showing the not-found page with HTTP 200; notification links loose enough to allow `/\`. Phase 13 had one item left, capacity pricing changes.
+
+**Rulings (owner-approved).**
+
+- **Phase 13 closes without a pricing editor.** Capacity pricing stays read-only in V1 (D-046 stands): a price change is a ruling in this log, shipped as new effective-dated records by a migration.
+- **Limits: 10 / 20 / 20.** A Client submits at most 10 Requests an hour. Each person sends at most 20 messages or proposals per Request an hour (questions, replies, proposals, proposal notes and decline notes together). A Creative creates at most 20 Services a day (Create Service and Duplicate). The database counts real rows, so the limits can't be dodged; submitting the same Request again (same idempotency key) returns the first one and isn't counted. Each refusal says what happened and when the person can go on; nothing is saved. Limits always apply to the app's requests; only the local seed skips them.
+- **Scheduled deletion.** Phone-code records go 30 days after they are made (D-053); rate-limit records go after a day (no limit looks back further than a day). A daily Vercel Schedule at 03:30 UTC calls `/api/jobs/cleanup`, which needs `CRON_SECRET`.
+- **Admin is a real 404.** For a signed-in person who isn't an Admin, the proxy answers `/admin` and everything under it with HTTP 404 before the page starts streaming. The Admin layout still checks on the server. Signed-out people are still sent to sign in.
+- **Notification links** must start with a single `/` (not `//` or `/\`) and be at most 500 characters.
+
+**Known limit (quality review).** A Client who has sent 20 messages on a Request in the last hour can still decline a proposal, but not with a note, until the hour passes.
+
 ---
 
 ## 6. Tracked Risks

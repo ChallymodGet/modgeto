@@ -2718,6 +2718,7 @@ export type Database = {
         };
         Returns: string;
       };
+      delete_expired_records: { Args: Record<PropertyKey, never>; Returns: Json };
       derive_agreed_status: {
         Args: {
           confirmed: number;
@@ -2793,6 +2794,7 @@ export type Database = {
         }[];
       };
       keep_current_capacity: { Args: { p_creative: string }; Returns: undefined };
+      limits_apply: { Args: Record<PropertyKey, never>; Returns: boolean };
       lock_request_for: {
         Args: {
           p_actor: string;
@@ -2916,6 +2918,7 @@ export type Database = {
       };
       raising_events: { Args: Record<PropertyKey, never>; Returns: boolean };
       receive_private_upload: { Args: { p_asset: string; p_owner: string }; Returns: boolean };
+      recent_request_messages: { Args: { p_author: string; p_request: string }; Returns: number };
       record_payment_adjustment: {
         Args: { p_amount_minor: number; p_creative: string; p_reason: string; p_request: string };
         Returns: string;

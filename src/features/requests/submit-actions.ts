@@ -149,6 +149,9 @@ export async function submitRequestAction(input: unknown): Promise<SubmitRequest
           : "Upload your Brief files again, then submit.",
       );
     }
+    // At most 10 Requests an hour (D-067); the same submission again isn't counted.
+    if (error?.message === "TOO_MANY_REQUESTS" && error.details)
+      return fail("FAILED", error.details);
     if (error?.message === "ACCOUNT_NOT_ACTIVE") {
       return fail("VERIFY", "Verify your email and phone number to submit.");
     }
