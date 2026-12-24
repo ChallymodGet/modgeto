@@ -10,6 +10,7 @@ async function Brief({ username, slug }: { username: string; slug: string }) {
   const { creative, service, commitmentBps, hrefs, fileUploads } = await loadCommissionableService(
     username,
     slug,
+    "brief",
   );
   return (
     <BriefFlow

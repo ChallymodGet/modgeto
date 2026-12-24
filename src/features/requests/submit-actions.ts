@@ -29,13 +29,14 @@ import {
   withFileQuestionsDeferred,
   withoutFileAnswers,
 } from "./file-questions";
+import { REVIEW_CHANGED_MESSAGE, reviewedFrom, reviewedSchema, sameAsReviewed } from "./reviewed";
 import { buildRequestSnapshot } from "./snapshot";
 
 export type SubmitRequestResult =
   | { ok: true; reference: string }
   | {
       ok: false;
-      reason: "SIGNED_OUT" | "VERIFY" | "UNAVAILABLE" | "INCOMPLETE" | "FAILED";
+      reason: "SIGNED_OUT" | "VERIFY" | "UNAVAILABLE" | "INCOMPLETE" | "CHANGED" | "FAILED";
       message: string;
     };
 
@@ -45,6 +46,8 @@ const inputSchema = z.object({
   idempotencyKey: z.guid(),
   selection: draftSelectionSchema,
   answers: draftAnswersSchema,
+  /** The price, commitment and terms version the Client saw on Review. */
+  reviewed: reviewedSchema,
 });
 
 const FAILED = "We couldn't submit your Request. Check your connection and try again.";
@@ -109,6 +112,10 @@ export async function submitRequestAction(input: unknown): Promise<SubmitRequest
     );
   }
   const snapshot = built.value;
+  // The Creative may have changed the Service since Review loaded (PRD §29, D-070).
+  if (!sameAsReviewed(parsed.data.reviewed, reviewedFrom(snapshot.price, snapshot.terms.version))) {
+    return fail("CHANGED", REVIEW_CHANGED_MESSAGE);
+  }
   const briefFiles = briefFileIds(
     snapshot.brief.brief,
     snapshot.brief.answers,

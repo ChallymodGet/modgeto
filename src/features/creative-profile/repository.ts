@@ -13,6 +13,14 @@ export interface CreativeProfileRepository {
   /** For public pages. Case-insensitive; null when the profile must not be shown. */
   getPublicByUsername(username: string): Promise<PublicCreative | null>;
   getByUserId(userId: string): Promise<CreativeProfile | null>;
+  /**
+   * Where an old public link now lives after a username (D-047) or Service
+   * link (D-070) change, or null when nothing moved.
+   */
+  findMoved(
+    username: string,
+    slug?: string,
+  ): Promise<{ username: string; slug: string | null } | null>;
   /** Private: only for the owner, or a Client at the payment stage (PAY-003). */
   listPaymentMethods(creativeId: string): Promise<PaymentMethod[]>;
 }

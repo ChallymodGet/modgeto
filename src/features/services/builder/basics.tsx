@@ -48,7 +48,7 @@ export function BasicsSection({ service, update, blockers, ctx }: SectionProps) 
         label="Link"
         description={
           live
-            ? "Changing the link of a live Service breaks links you've already shared."
+            ? "If you change it, the old link keeps working for 12 months."
             : "Fills in from the name. You can change it until you publish."
         }
         error={slugProblem}

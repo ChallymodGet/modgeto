@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton, ResolveParams } from "@/components/layout/route-helpers";
-import { loadPublicCreative, requestBlockFor } from "@/features/creative-profile/queries";
+import {
+  followMovedLink,
+  loadPublicCreative,
+  requestBlockFor,
+} from "@/features/creative-profile/queries";
 import { repositories } from "@/features/data";
 import { isPubliclyVisible, serviceCommitmentBps } from "@/features/services/model";
 import { ServiceDetail, ServiceUnavailable } from "@/features/services/service-detail";
@@ -33,6 +37,8 @@ export async function generateMetadata({
 
 async function Detail({ username, slug }: { username: string; slug: string }) {
   const data = await load(username, slug);
+  // Old usernames (D-047) and Service links (D-070) keep working for 12 months.
+  if (!data?.service) await followMovedLink(username, slug);
   if (!data) notFound();
   const { creative, service } = data;
 

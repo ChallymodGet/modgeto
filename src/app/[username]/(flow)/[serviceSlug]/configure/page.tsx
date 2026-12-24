@@ -10,6 +10,7 @@ async function Configure({ username, slug }: { username: string; slug: string })
   const { creative, service, commitmentBps, hrefs } = await loadCommissionableService(
     username,
     slug,
+    "configure",
   );
   return (
     <ConfigurationFlow

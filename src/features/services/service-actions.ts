@@ -224,7 +224,8 @@ async function publishWith(
     case "SLUG_TAKEN":
       return {
         ok: false,
-        message: "Another of your Services uses this link. Change it in Basics.",
+        message:
+          "Another of your Services uses this link, or used it recently. Change it in Basics.",
       };
     case "NOT_DRAFT":
     case "NOT_LIVE":

@@ -650,6 +650,16 @@ export function createSupabaseRepositories(): Repositories {
         if (!row) return null;
         return { creative: await loadCreative(db(), row), accountStatus: "ACTIVE" };
       },
+      async findMoved(username, slug) {
+        const rows = must(
+          await db().rpc("moved_public_path", {
+            p_username: username.slice(0, 64),
+            ...(slug ? { p_slug: slug.slice(0, 100) } : {}),
+          }),
+        );
+        const row = rows?.[0];
+        return row ? { username: row.username, slug: row.slug } : null;
+      },
       async listPaymentMethods(creativeId) {
         // Sample Creatives still come from fixtures until 8e-2 is done.
         if (!UUID.test(creativeId)) return fixtures.creatives.listPaymentMethods(creativeId);

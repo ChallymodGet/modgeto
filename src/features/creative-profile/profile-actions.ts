@@ -163,6 +163,14 @@ export async function savePaymentMethodsAction(input: unknown): Promise<SaveResu
   if (session.userId === null) return { ok: false, message: session.message };
   const db = await serverClient();
   const { error } = await db.rpc("set_creative_payment_methods", { p_methods: parsed.data });
+  if (error?.message === "PAYMENT_METHOD_NEEDED") {
+    // PRD §29 (D-070): Clients of this Service still need a way to pay.
+    const service = (error.details || "One of your Services").slice(0, 120);
+    return {
+      ok: false,
+      message: `${service} needs a payment method Clients can use. Keep one active, or add your new method to ${service} first.`,
+    };
+  }
   return error ? { ok: false, message: FAILED } : { ok: true };
 }
 

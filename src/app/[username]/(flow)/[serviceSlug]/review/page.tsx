@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 async function Review({ username, slug }: { username: string; slug: string }) {
   const { creative, service, commitmentBps, hrefs, submittedHref } =
-    await loadCommissionableService(username, slug);
+    await loadCommissionableService(username, slug, "review");
   // With Supabase, the real account decides whether they may submit (Phase 9c).
   const identity = realAuthEnabled() ? await loadSessionIdentity() : undefined;
   return (

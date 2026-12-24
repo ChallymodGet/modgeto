@@ -2142,6 +2142,46 @@ export type Database = {
           },
         ];
       };
+      service_slug_redirects: {
+        Row: {
+          created_at: string;
+          creative_id: string;
+          expires_at: string;
+          old_slug: string;
+          service_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          creative_id: string;
+          expires_at: string;
+          old_slug: string;
+          service_id: string;
+        };
+        Update: {
+          created_at?: string;
+          creative_id?: string;
+          expires_at?: string;
+          old_slug?: string;
+          service_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "service_slug_redirects_creative_id_fkey";
+            columns: ["creative_id"];
+            isOneToOne: false;
+            referencedRelation: "creative_profiles";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "service_slug_redirects_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       service_work_samples: {
         Row: {
           description: string | null;
@@ -2885,6 +2925,13 @@ export type Database = {
         Args: { p_guest: string; p_new_account?: boolean; p_user: string };
         Returns: number;
       };
+      moved_public_path: {
+        Args: { p_slug?: string; p_username: string };
+        Returns: {
+          slug: string;
+          username: string;
+        }[];
+      };
       name_list: { Args: { p_names: string[] }; Returns: string };
       new_renewal_checkout: {
         Args: {
@@ -3015,6 +3062,13 @@ export type Database = {
       service_write_outcome: {
         Args: { p_constraint: string; p_message: string; p_state: string };
         Returns: string;
+      };
+      services_needing_payment_method: {
+        Args: { p_creative: string };
+        Returns: {
+          id: string;
+          name: string;
+        }[];
       };
       set_creative_disciplines: {
         Args: { p_disciplines: Database["public"]["Enums"]["discipline"][] };

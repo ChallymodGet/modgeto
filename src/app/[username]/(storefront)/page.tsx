@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton, ResolveParams } from "@/components/layout/route-helpers";
 import { CreativePublicProfile } from "@/features/creative-profile/public-profile";
-import { loadPublicProfile } from "@/features/creative-profile/queries";
+import { followMovedLink, loadPublicProfile } from "@/features/creative-profile/queries";
 
 export async function generateMetadata({ params }: PageProps<"/[username]">): Promise<Metadata> {
   const { username } = await params;
@@ -23,7 +23,11 @@ export async function generateMetadata({ params }: PageProps<"/[username]">): Pr
 
 async function Profile({ username }: { username: string }) {
   const data = await loadPublicProfile(username);
-  if (!data) notFound();
+  if (!data) {
+    // An old username keeps working for 12 months (D-047).
+    await followMovedLink(username);
+    notFound();
+  }
   return <CreativePublicProfile creative={data.creative} services={data.services} />;
 }
 

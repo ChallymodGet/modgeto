@@ -58,6 +58,10 @@ export const fixtureRepositories: Repositories = {
     async getByUserId(userId) {
       return copy(data.creatives.find((c) => c.userId === userId) ?? null);
     },
+    // The sample data has no changed links.
+    async findMoved() {
+      return null;
+    },
     async listPaymentMethods(creativeId) {
       return copy(data.paymentMethods.filter((m) => m.creativeId === creativeId));
     },

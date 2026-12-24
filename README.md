@@ -8,7 +8,7 @@ A link-first platform for independent Creatives: package Services, share one lin
 |---|---|
 | `CLAUDE.md` | Locked stack, product rules, V1 boundary, voice, UI and accessibility rules. Binding. |
 | `docs/01`–`docs/10` | Source of truth. `docs/10-decisions-log-v1.0.md` overrides 01–09 (D-001 to D-050). |
-| `ROADMAP.md` | Phase-by-phase plan and status. Open questions Q6–Q12 at the end. |
+| `ROADMAP.md` | Phase-by-phase plan and status. Open questions at the end. |
 | `AGENTS.md` | Next.js 16 note: read `node_modules/next/dist/docs/` before writing Next.js code. |
 
 Rules that matter most: don't invent features; don't change product rules to simplify code; record new rulings in the decisions log; money is integer minor units; Client Project payments never touch Paystack; ask the owner before consequential changes (schema, auth, dependencies, accepted risks).
@@ -42,11 +42,13 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 14a (limits and cleanup):** done 23 Dec 2026 (D-067), commit `c50046a`. Limits on Requests (10 an hour), messages (20 per Request an hour) and new Services (20 a day); a daily schedule runs `/api/jobs/cleanup` to delete old phone codes and rate-limit records; `/admin` is a real 404 for non-Admins. See the ROADMAP row.
 - **Phase 14b (Turnstile and Guest clean-up):** done 24 Dec 2026 (D-068), commit `e6ec4dd`. A Cloudflare Turnstile check runs before a Guest session starts; Guests unused for 30 days are deleted with their drafts and files by the hourly `/api/jobs/cleanup`. Set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (Cloudflare's test keys work locally); see the ROADMAP row.
 - **Phase 14c (account deletion):** done 24 Dec 2026 (D-069), commit `1127841`. People can delete their account once their Requests are closed and Projects completed; it is locked at once and anonymised 30 days later, keeping shared history for the other person. See the ROADMAP row.
-- **Next:** Phase 14d (audits: release criteria, historical integrity, PRD §29 edge cases, copy, WCAG and security).
+- **Phase 14d-1 (release journeys):** done 24 Dec 2026 (D-070). `pnpm e2e` runs the core Creative and Client journeys on phone and desktop against local Supabase; historical integrity and PRD §29 edge cases are tested, and three gaps are closed (price or terms changing on Review, Service link redirects, keeping a payment method). See the ROADMAP row.
+- **Next:** Phase 14d-2 (accessibility and copy audit), then 14d-3 (security review).
 
 ## Waiting on the owner
 
-- Open questions Q6, Q7, Q8, Q12 (ROADMAP), Q10 before launch (D-052), and account deletion with Request history.
+- Open questions Q6 and Q7 (ROADMAP).
+- Before launch, on real phones: the core Creative and Client journeys (RC-010), as in `e2e/README.md`.
 - Before launch, on the hosted Supabase project: Brevo as the custom SMTP, the email templates from `supabase/templates/`, the site URL and redirect URLs, email confirmation on, anonymous sign-ins on (Guests), and higher anonymous and sign-in/sign-up rate limits, because the server calls Supabase Auth for everyone (D-054).
 - Phone codes: before launch, the Termii and `SUPABASE_SERVICE_ROLE_KEY` values in Vercel. For texts instead of calls: CAC registration, a website with a Nigerian address, and the saved "Modgeto" Sender ID request finished in Termii (2–4 weeks).
 - Numbers outside Nigeria: Termii coverage must be checked and added to `PHONE_CODE_COUNTRIES` before international Creatives and Clients can verify (tracked risk, §6 of the decisions log).
@@ -69,6 +71,7 @@ pnpm db:reset            # apply migrations + seed
 pnpm db:test             # pgTAP tests (never run against a linked/remote project)
 pnpm exec supabase db lint --level warning
 pnpm db:types            # regenerate src/types/database.ts after a migration
+pnpm e2e                 # release journeys in Chrome (resets the local database; see e2e/README.md)
 pnpm db:seed             # regenerate supabase/seed.sql after changing fixtures
 ```
 

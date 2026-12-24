@@ -33,6 +33,7 @@ import { clearDraft, patchDraft, useDraft } from "./draft-store";
 import { FlowHeader, FlowSummaryCard, ServiceChangedNotice } from "./flow-parts";
 import { MobilePriceBar, PriceSummary } from "./price-summary";
 import { submitRequest } from "./simulated-submit";
+import { reviewedFrom } from "./reviewed";
 import { submitRequestAction } from "./submit-actions";
 import { buildScope } from "./snapshot";
 
@@ -183,10 +184,17 @@ export function ReviewFlow(props: Props) {
         idempotencyKey,
         selection,
         answers,
+        // Problems above stop an unpriceable selection, so price is ok here.
+        reviewed: price.ok ? reviewedFrom(price.value, service.terms.version) : null,
       }).catch(() => null);
       if (!result?.ok) {
         inFlight.current = false;
         setSubmitting(false);
+        if (result?.reason === "CHANGED") {
+          // Show the current price and terms, and ask for the terms to be read again.
+          setAcknowledged(false);
+          router.refresh();
+        }
         setSubmitError(
           !result
             ? { message: "We couldn't submit your Request. Check your connection and try again." }

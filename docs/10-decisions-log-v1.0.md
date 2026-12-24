@@ -651,6 +651,18 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 
 **Known limits (quality review).** A sign-in token issued before deletion stays valid until it expires (up to an hour). The browser that deleted the account has its cookies cleared, every page treats the account as signed out, the token can't be refreshed, and most changes need an Active account; a token copied elsewhere beforehand could still read or edit the person's own data until it expires. Snapshots made while the person used Modgeto (for example a Service snapshot with a Creative's name) are part of the shared record and stay as they were.
 
+### D-070 Release journeys, and three PRD §29 gaps closed (24 December 2026, resolves Q12)
+
+**Rulings (owner-approved).**
+
+- **Playwright for end-to-end tests, run locally (Q12).** `pnpm e2e` runs the release journeys against local Supabase, on a phone-sized and a desktop browser, after a fresh database reset each time. It is a dev dependency only; GitHub CI is unchanged because the journeys need the local Supabase stack. `@axe-core/playwright` is installed for the accessibility pass (14d-2).
+- **Phase 14d in three parts:** 14d-1 release journeys (RC-001 to RC-009) and PRD §29 edge cases; 14d-2 accessibility (axe and keyboard, WCAG 2.2 AA) and a copy audit against doc 09; 14d-3 an OWASP-aligned security review. RC-010 on real phones stays a manual check for the owner before launch.
+- **The price or terms changing while a Client is on Review.** Review sends the price state, total, commitment and terms version it showed. If the server's fresh pricing of the live Service differs, nothing is submitted: "The price or terms changed since you opened this page. Check them again, then submit." The page reloads with the current price, and the terms box is cleared so the terms are read again. The submission acknowledgement (D-002) therefore always covers the terms the Client saw.
+- **Changed Service links redirect for 12 months** (PRD line 524), as usernames do (D-047). When a live Service (Published, Unavailable or inactive for capacity) changes its link, the old link leads to the Service for 12 months and stays reserved for it: the Creative's other Services can't take it ("Another of your Services uses this link, or used it recently"), and the same Service can take it back, which ends the redirect. A Draft's link was never public and leaves nothing behind. The public pages now follow both kinds of moved link (D-047 stored old usernames but nothing followed them), keeping the rest of the path (`/configure`, `/brief`, `/review`). A suspended or deleted Creative's old links go nowhere.
+- **A Creative keeps a payment method while Clients need one.** Saving payment methods is refused if it would leave, with no active method it offers, a live Service that asks for a commitment, or any Service with a Request at the payment stage: "<Service> needs a payment method Clients can use. Keep one active, or add your new method to <Service> first." Only a save that creates a new gap is refused, so an older gap never blocks fixing a label or adding a method.
+
+**Known limits.** Moved links redirect inside the streamed page, so the browser follows a client-side redirect rather than a 307 status; storefront pages that aren't found also answer with status 200 and the "Page not found" page (both predate this change; noted for 14d-3). Session expiry during editing (PRD §29) is covered by autosave and the sign-in return path, not by an automated test.
+
 ---
 
 ## 6. Tracked Risks

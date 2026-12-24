@@ -13,6 +13,20 @@ export async function loadPublicCreative(username: string) {
   return repositories.creatives.getPublicByUsername(username);
 }
 
+/**
+ * Follows an old link after a username (D-047) or Service link (D-070) change,
+ * keeping the rest of the path. Redirects are temporary (307): the old name or
+ * link can be reused once released. Returns when nothing moved.
+ */
+export async function followMovedLink(username: string, slug?: string, rest = "") {
+  const moved = await repositories.creatives.findMoved(username, slug);
+  if (!moved) return;
+  // The username comes from the database; the link may be the visitor's own
+  // text when only the username moved, so it is encoded as one path segment.
+  const service = moved.slug ? `/${encodeURIComponent(moved.slug)}` : "";
+  redirect(`/${encodeURIComponent(moved.username)}${service}${rest}`);
+}
+
 type PublicCreative = NonNullable<Awaited<ReturnType<typeof loadPublicCreative>>>;
 
 export async function loadPublicProfile(username: string) {
@@ -43,12 +57,20 @@ export function requestBlockFor({ creative, accountStatus }: PublicCreative, ser
  * Called on every step, so the Service is revalidated before submission
  * (docs/05 §19).
  */
-export async function loadCommissionableService(username: string, slug: string) {
+export async function loadCommissionableService(
+  username: string,
+  slug: string,
+  step: "configure" | "brief" | "review",
+) {
   const found = await loadPublicCreative(username);
-  if (!found) notFound();
+  if (!found) {
+    await followMovedLink(username, slug, `/${step}`);
+    notFound();
+  }
   const { creative } = found;
   const base = `/${creative.username}/${slug}`;
   const service = await repositories.services.getBySlug(creative.userId, slug);
+  if (!service) await followMovedLink(username, slug, `/${step}`);
   if (!service || !isPubliclyVisible(service)) redirect(base);
   if (requestBlockFor(found, service)) redirect(base);
 
