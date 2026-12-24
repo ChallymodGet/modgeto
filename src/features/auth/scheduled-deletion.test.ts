@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { FilesConfig } from "@/lib/files/storage";
-import { deleteExpiredGuests } from "./guest-cleanup";
+import { anonymiseDeletedAccounts, deleteExpiredGuests } from "./scheduled-deletion";
 
 const config = { endpoint: "https://r2.example" } as FilesConfig;
 const file = (key: string) => ({ bucket: "modgeto-private", key });
@@ -26,7 +26,7 @@ describe("deleteExpiredGuests", () => {
       order.push(key);
     });
     expect(await deleteExpiredGuests(client, config, remove)).toEqual({
-      guests: 2,
+      done: 2,
       files: 2,
       kept: 0,
     });
@@ -43,7 +43,7 @@ describe("deleteExpiredGuests", () => {
       throw new Error("storage down");
     });
     expect(await deleteExpiredGuests(client, config, remove)).toEqual({
-      guests: 1,
+      done: 1,
       files: 0,
       kept: 1,
     });
@@ -53,7 +53,7 @@ describe("deleteExpiredGuests", () => {
   it("keeps Guests with files when storage isn't set up", async () => {
     const { client, calls } = db([{ guest_id: "g1", files: [file("files/a")] }]);
     expect(await deleteExpiredGuests(client, null, vi.fn())).toEqual({
-      guests: 0,
+      done: 0,
       files: 0,
       kept: 1,
     });
@@ -63,9 +63,37 @@ describe("deleteExpiredGuests", () => {
   it("counts a Guest the database declined to delete as kept", async () => {
     const { client } = db([{ guest_id: "g1", files: [] }], ["g1"]);
     expect(await deleteExpiredGuests(client, config, vi.fn())).toEqual({
-      guests: 0,
+      done: 0,
       files: 0,
       kept: 1,
     });
+  });
+});
+
+describe("anonymiseDeletedAccounts", () => {
+  it("deletes profile photos, then anonymises; keeps anyone whose photo can't go", async () => {
+    const finished: string[] = [];
+    const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
+      if (name === "accounts_due_for_anonymising") {
+        return {
+          data: [
+            { user_id: "u1", files: [{ bucket: "modgeto-public", key: "avatars/u1.png" }] },
+            { user_id: "u2", files: [{ bucket: "modgeto-public", key: "avatars/u2.png" }] },
+          ],
+          error: null,
+        };
+      }
+      finished.push(String(args.p_user));
+      return { data: true, error: null };
+    });
+    const remove = vi.fn(async (_c: FilesConfig, _b: string, key: string) => {
+      if (key.includes("u2")) throw new Error("storage down");
+    });
+    expect(await anonymiseDeletedAccounts({ rpc } as never, config, remove)).toEqual({
+      done: 1,
+      files: 1,
+      kept: 1,
+    });
+    expect(finished).toEqual(["u1"]);
   });
 });

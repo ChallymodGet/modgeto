@@ -133,6 +133,13 @@ export async function signInAction(input: unknown): Promise<AuthActionResult> {
       message: "That email and password don't match. Try again or reset your password.",
     };
   }
+  // Locked while it is being deleted (D-069).
+  if (error.code === "user_banned") {
+    return {
+      ok: false,
+      message: "This account is being deleted. Contact Modgeto support if that's a mistake.",
+    };
+  }
   return { ok: false, message: UNAVAILABLE };
 }
 

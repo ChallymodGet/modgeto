@@ -87,6 +87,8 @@ export function UserDetail(props: Props) {
   const name = props.creative?.displayName ?? user.fullName;
   const first = user.fullName.split(" ")[0];
   const suspended = user.accountStatus === "SUSPENDED";
+  // Until it is anonymised, a requested deletion can be cancelled (D-069).
+  const deleting = user.accountStatus === "DELETION_PENDING";
   // Admins can't suspend themselves or another Admin (D-059).
   const canSuspend =
     !suspended &&
@@ -108,7 +110,11 @@ export function UserDetail(props: Props) {
       }
       setDialog(null);
       toast.success(
-        type === "SUSPEND" ? `${user.fullName} is suspended.` : `${user.fullName} is restored.`,
+        type === "SUSPEND"
+          ? `${user.fullName} is suspended.`
+          : deleting
+            ? `${user.fullName}'s deletion is cancelled.`
+            : `${user.fullName} is restored.`,
       );
       router.refresh();
       return true;
@@ -145,10 +151,10 @@ export function UserDetail(props: Props) {
         back={{ href: "/admin/users", label: "Users" }}
         status={<StatusBadge status={accountStatusLabel(user.accountStatus)} />}
         actions={
-          suspended ? (
+          suspended || deleting ? (
             <Button variant="secondary" onClick={() => setDialog("RESTORE")}>
               <RotateCcw aria-hidden="true" />
-              Restore account
+              {deleting ? "Cancel deletion" : "Restore account"}
             </Button>
           ) : canSuspend ? (
             <Button variant="destructive" onClick={() => setDialog("SUSPEND")}>
@@ -351,9 +357,13 @@ export function UserDetail(props: Props) {
       />
       <ReasonDialog
         open={dialog === "RESTORE"}
-        title={`Restore ${user.fullName}?`}
-        description="The account becomes Active. Services and the subscription are checked again by their own rules; nothing is republished automatically."
-        confirm="Restore account"
+        title={deleting ? `Cancel ${user.fullName}'s deletion?` : `Restore ${user.fullName}?`}
+        description={
+          deleting
+            ? "The account becomes Active again (or goes back to verifying) and they can sign in. Paid capacity, the saved card and drafts were already removed and don't come back."
+            : "The account becomes Active. Services and the subscription are checked again by their own rules; nothing is republished automatically."
+        }
+        confirm={deleting ? "Cancel deletion" : "Restore account"}
         destructive={false}
         onClose={() => setDialog(null)}
         onConfirm={(reason) => run("RESTORE", reason)}

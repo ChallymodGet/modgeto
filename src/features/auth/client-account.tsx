@@ -21,7 +21,12 @@ import { useMounted } from "@/lib/use-mounted";
 import type { User } from "@/types";
 import { useServerEmailPreferences } from "@/features/notifications/use-email-preferences";
 import { saveAccountNameAction } from "./account-actions";
-import { ChangePasswordPanel, ContactDetailsPanel, EmailPreferencesPanel } from "./account-panels";
+import {
+  ChangePasswordPanel,
+  ContactDetailsPanel,
+  DeleteAccountPanel,
+  EmailPreferencesPanel,
+} from "./account-panels";
 import { useAccount } from "./simulated-account";
 
 const RETURN_TO = "/app/client/account";
@@ -91,7 +96,12 @@ function NameForm({
 }
 
 export function ClientSecurity() {
-  return <ChangePasswordPanel />;
+  return (
+    <div className="flex flex-col gap-6">
+      <ChangePasswordPanel />
+      <DeleteAccountPanel />
+    </div>
+  );
 }
 
 export function ClientNotificationSettings({

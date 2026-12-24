@@ -1064,8 +1064,10 @@ export type Database = {
       profiles: {
         Row: {
           account_status: Database["public"]["Enums"]["account_status"];
+          anonymised_at: string | null;
           avatar_asset_id: string | null;
           created_at: string;
+          deletion_requested_at: string | null;
           email: string;
           email_verified_at: string | null;
           full_name: string;
@@ -1077,8 +1079,10 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           account_status?: Database["public"]["Enums"]["account_status"];
+          anonymised_at?: string | null;
           avatar_asset_id?: string | null;
           created_at?: string;
+          deletion_requested_at?: string | null;
           email: string;
           email_verified_at?: string | null;
           full_name: string;
@@ -1089,8 +1093,10 @@ export type Database = {
         };
         Update: {
           account_status?: Database["public"]["Enums"]["account_status"];
+          anonymised_at?: string | null;
           avatar_asset_id?: string | null;
           created_at?: string;
+          deletion_requested_at?: string | null;
           email?: string;
           email_verified_at?: string | null;
           full_name?: string;
@@ -2521,6 +2527,13 @@ export type Database = {
         Returns: undefined;
       };
       accept_request: { Args: { p_creative: string; p_request: string }; Returns: undefined };
+      accounts_due_for_anonymising: {
+        Args: { p_limit: number };
+        Returns: {
+          files: Json;
+          user_id: string;
+        }[];
+      };
       activate_if_verified: { Args: { p_user: string }; Returns: undefined };
       admin_category_command: {
         Args: {
@@ -2542,6 +2555,7 @@ export type Database = {
         Returns: Database["public"]["Enums"]["service_moderation"];
       };
       admin_user_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
+      anonymise_account: { Args: { p_user: string }; Returns: boolean };
       answer_phone_code: {
         Args: { p_code_hash: string; p_id: string; p_provider_ok: boolean; p_user: string };
         Returns: {
@@ -2910,6 +2924,7 @@ export type Database = {
           verification_id: string;
         }[];
       };
+      open_work: { Args: { p_user: string }; Returns: Json };
       owns_draft_service: { Args: { service: string }; Returns: boolean };
       owns_service: { Args: { service: string }; Returns: boolean };
       percent_of: { Args: { amount: number; bps: number }; Returns: number };
@@ -2947,6 +2962,7 @@ export type Database = {
         Args: { p_attachments?: string[]; p_client: string; p_message: string; p_request: string };
         Returns: string;
       };
+      request_account_deletion: { Args: { p_user: string }; Returns: string };
       request_href: { Args: { p_request: string; p_role: string }; Returns: string };
       request_payment_methods: {
         Args: { p_request: string };

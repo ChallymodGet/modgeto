@@ -6,7 +6,7 @@
  * People return to what they were doing via `next` (docs/05 §36).
  */
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, FileCheck2, Mail, MessageSquareText, PhoneCall } from "lucide-react";
+import { CircleAlert, FileCheck2, Mail, MessageSquareText, PhoneCall, UserX } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
@@ -766,6 +766,24 @@ export function ForgotPasswordScreen() {
       <p className="text-center text-body-sm text-foreground-secondary">
         Remembered it? <TextLink href={withNext("/auth/sign-in", next)}>Sign in</TextLink>
       </p>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Account deleted
+
+/** Shown after someone deletes their account; they are already signed out (D-069). */
+export function AccountDeletedScreen() {
+  return (
+    <div className="flex flex-col gap-6">
+      <Header
+        icon={<UserX />}
+        title="Your account is being deleted"
+        description="You've been signed out and can't sign in again. In 30 days we remove your name, email, phone and profile. Requests and Projects you shared stay with the other person, without your details. If this was a mistake, contact Modgeto support before then."
+      />
+      <ButtonLink href="/" variant="secondary" fullWidth>
+        Go to Modgeto
+      </ButtonLink>
     </div>
   );
 }

@@ -41,6 +41,8 @@ export async function activeSessionUserId(): Promise<
     .eq("id", userId)
     .maybeSingle();
   if (data?.account_status === "SUSPENDED") return { userId: null, message: SUSPENDED_MESSAGE };
+  // Being deleted: treated as signed out, even while an old sign-in token lasts (D-069).
+  if (data?.account_status === "DELETION_PENDING") return null;
   return { userId };
 }
 
@@ -66,6 +68,8 @@ export async function loadSessionViewer(): Promise<Viewer | null> {
   }
   // The profile is created with the account; a missing row means no usable account.
   if (!profile.data) return null;
+  // An account being deleted can't be used, even while an old sign-in token lasts (D-069).
+  if (profile.data.account_status === "DELETION_PENDING") return null;
   const p = profile.data;
   const user: User = {
     id: p.id,

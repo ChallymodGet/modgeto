@@ -178,9 +178,16 @@ describe("Account (docs/03 §71)", () => {
     );
   });
 
-  it("the owner can request deletion", () => {
+  it("the owner can request deletion; an Admin can cancel it with a reason (D-069)", () => {
     expect(unwrap(transitionAccount("ACTIVE", "REQUEST_DELETION", "OWNER"))).toBe(
       "DELETION_PENDING",
+    );
+    expect(code(transitionAccount("DELETION_PENDING", "REQUEST_DELETION", "OWNER"))).toBeTruthy();
+    expect(
+      unwrap(transitionAccount("DELETION_PENDING", "RESTORE", "ADMIN", { reason: "Mistake" })),
+    ).toBe("ACTIVE");
+    expect(code(transitionAccount("DELETION_PENDING", "RESTORE", "OWNER", { reason: "x" }))).toBe(
+      "WRONG_ACTOR",
     );
   });
 });

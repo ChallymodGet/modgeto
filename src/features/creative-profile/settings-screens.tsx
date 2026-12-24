@@ -48,6 +48,7 @@ import { useCreativeProfile } from "./simulated-profile";
 import {
   ChangePasswordPanel,
   ContactDetailsPanel,
+  DeleteAccountPanel,
   EmailPreferencesPanel,
 } from "@/features/auth/account-panels";
 
@@ -62,6 +63,7 @@ export function AccountSecurity({ user }: { user: User }) {
         description="Private. Clients and other Creatives never see your email or phone."
       />
       <ChangePasswordPanel />
+      <DeleteAccountPanel />
     </div>
   );
 }

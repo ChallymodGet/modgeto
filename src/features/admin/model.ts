@@ -88,7 +88,12 @@ export function applyAccountCommand(
       id: ctx.newId(),
       actorUserId: ctx.adminId,
       actorRole: "ADMIN",
-      action: command.type === "SUSPEND" ? "USER_SUSPENDED" : "USER_RESTORED",
+      action:
+        command.type === "SUSPEND"
+          ? "USER_SUSPENDED"
+          : user.accountStatus === "DELETION_PENDING"
+            ? "USER_DELETION_CANCELLED"
+            : "USER_RESTORED",
       entityType: "USER",
       entityId: user.id,
       previousState: user.accountStatus,
@@ -196,6 +201,9 @@ const ACTION_WORDS: Record<string, string> = {
   SUBSCRIPTION_CHANGED: "Subscription changed",
   USER_SUSPENDED: "Account suspended",
   USER_RESTORED: "Account restored",
+  USER_DELETION_CANCELLED: "Deletion cancelled",
+  ACCOUNT_DELETION_REQUESTED: "Deletion requested",
+  ACCOUNT_ANONYMISED: "Account deleted",
 };
 
 /** "PLATFORM_DISABLED" → "Platform disabled". Raw enums never reach the UI. */
@@ -209,7 +217,12 @@ export function auditActionLabel(action: string): string {
   return ACTION_WORDS[action] ?? sentenceCase(action);
 }
 
-const MODERATION_ACTIONS = ["USER_SUSPENDED", "USER_RESTORED", "SERVICE_MODERATED"];
+const MODERATION_ACTIONS = [
+  "USER_SUSPENDED",
+  "USER_RESTORED",
+  "USER_DELETION_CANCELLED",
+  "SERVICE_MODERATED",
+];
 
 export function isModerationEvent(e: Pick<AuditEvent, "action">): boolean {
   return MODERATION_ACTIONS.includes(e.action);

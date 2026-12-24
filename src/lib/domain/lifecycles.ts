@@ -215,7 +215,8 @@ const ACCOUNT_RULES: readonly Rule<AccountStatus, AccountAction, AccountActor>[]
     to: "SUSPENDED",
     actors: ["ADMIN"],
   },
-  { action: "RESTORE", from: ["SUSPENDED"], to: "ACTIVE", actors: ["ADMIN"] },
+  // Restore also cancels a requested deletion until it is anonymised (D-069).
+  { action: "RESTORE", from: ["SUSPENDED", "DELETION_PENDING"], to: "ACTIVE", actors: ["ADMIN"] },
   {
     action: "REQUEST_DELETION",
     from: ["PENDING_VERIFICATION", "ACTIVE", "SUSPENDED"],

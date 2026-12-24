@@ -7,9 +7,8 @@
  * limits every change to their own records. Becoming a Creative creates
  * several rows at once and runs as one server-only database function.
  */
-import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { PASSWORD_CHECKS_PER_ACCOUNT } from "@/features/auth/policy";
+import { PASSWORD_LIMIT_MESSAGE, checkCurrentPassword } from "@/features/auth/password-check";
 import { activeSessionUserId, sessionUserId } from "@/features/auth/session-viewer";
 import { percentToBps } from "@/lib/domain";
 import {
@@ -18,10 +17,9 @@ import {
   paymentMethodListSchema,
   resetPasswordSchema,
 } from "@/lib/schemas";
-import { realAuthEnabled, supabaseEnv } from "@/lib/supabase/env";
+import { realAuthEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
 import { serviceClient } from "@/lib/supabase/service-client";
-import type { Database } from "@/types/database";
 
 export type SaveResult = { ok: true } | { ok: false; message: string };
 export type OnboardingResult =
@@ -187,34 +185,16 @@ export async function changePasswordAction(
   const email = user?.email;
   if (!user || !email || user.is_anonymous) return { ok: false, message: "Sign in again to save." };
 
-  // Each check is a sign-in from this server, so guesses are limited per account.
-  const { data: allowed, error: limitError } = await serviceClient().rpc("note_action_rate", {
-    p_bucket: "password_check",
-    p_key: user.id,
-    p_limit: PASSWORD_CHECKS_PER_ACCOUNT.limit,
-    p_window_seconds: PASSWORD_CHECKS_PER_ACCOUNT.windowMinutes * 60,
-  });
-  if (limitError) return { ok: false, message: FAILED };
-  if (!allowed) {
+  const check = await checkCurrentPassword(user.id, email, current);
+  if (check === "LIMIT") return { ok: false, message: PASSWORD_LIMIT_MESSAGE, field: "current" };
+  if (check === "WRONG") {
     return {
       ok: false,
-      message: `Too many tries. Wait ${PASSWORD_CHECKS_PER_ACCOUNT.windowMinutes} minutes, then try again.`,
+      message: "Your current password isn't right. Try again.",
       field: "current",
     };
   }
-
-  // Checked with a separate client, so this session and its cookies stay as they are.
-  const { url, anonKey } = supabaseEnv();
-  const checker = createClient<Database>(url, anonKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { error: wrong } = await checker.auth.signInWithPassword({ email, password: current });
-  await checker.auth.signOut({ scope: "local" });
-  if (wrong) {
-    return wrong.code === "invalid_credentials"
-      ? { ok: false, message: "Your current password isn't right. Try again.", field: "current" }
-      : { ok: false, message: FAILED };
-  }
+  if (check !== "OK") return { ok: false, message: FAILED };
 
   const { error } = await db.auth.updateUser({ password: parsed.data.password });
   if (error) {

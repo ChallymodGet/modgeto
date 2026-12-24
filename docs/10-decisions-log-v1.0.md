@@ -638,6 +638,19 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 - **The cleanup schedule runs hourly** (amends D-067's daily run), 100 Guests a run, so a busy day can't leave a backlog.
 - **Before launch:** the Turnstile keys in Vercel, and Cloudflare named in the privacy notice.
 
+### D-069 Account deletion (24 December 2026, resolves Q10 and AUTH-008)
+
+**Rulings (owner-approved).**
+
+- **Anonymise, keep shared history.** A deleted account becomes "Deleted account". Its email, phone, password, sign-in identities, profile photo, links, disciplines, payment methods, drafts, notifications, email settings and saved card are removed, and it can never sign in again. Shared Requests, Projects, payments, billing, terms acceptances and audit records stay with their snapshots (RC-009), including the person's messages and uploaded Brief files, so the other person keeps the record they agreed on. A Creative's username stays reserved; their Services stay offline.
+- **Locked now, anonymised after 30 days.** Confirming sets Deletion requested at once: signed out everywhere, sign-in refused ("This account is being deleted. Contact Modgeto support if that's a mistake."), public profile and Services offline, paid capacity ended without a refund, saved card and drafts deleted, no more notifications or email. The hourly cleanup anonymises it 30 days later, deleting the profile photo from storage first.
+- **Not while work is open.** Deletion is refused while the person has an open Request (not converted, declined, withdrawn or expired) or an Active Project, as Client or Creative; the screen lists them as links. This keeps the rule that only the Creative closes a Project. It also waits while a subscription payment is being confirmed (an automatic charge, or a checkout started in the last hour), so a late payment can't bring paid capacity back.
+- **Confirmed with the password,** with the same limit as Change password (5 checks per account per 15 minutes).
+- **Admins can cancel it** until it is anonymised: Restore on a Deletion requested account, with a reason and an audit event ("Deletion cancelled"). The account returns to Active, or to verifying if its email or phone wasn't verified. Paid capacity, the saved card and drafts don't come back.
+- **Admin accounts** can't delete themselves here; another Admin removes their Admin access first.
+
+**Known limits (quality review).** A sign-in token issued before deletion stays valid until it expires (up to an hour). The browser that deleted the account has its cookies cleared, every page treats the account as signed out, the token can't be refreshed, and most changes need an Active account; a token copied elsewhere beforehand could still read or edit the person's own data until it expires. Snapshots made while the person used Modgeto (for example a Service snapshot with a Creative's name) are part of the shared record and stay as they were.
+
 ---
 
 ## 6. Tracked Risks
