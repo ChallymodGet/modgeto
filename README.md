@@ -41,7 +41,7 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 13 (Admin wiring):** complete. Capacity pricing stays read-only in V1 (D-046, confirmed 23 Dec 2026).
 - **Phase 14a (limits and cleanup):** done 23 Dec 2026 (D-067), commit `c50046a`. Limits on Requests (10 an hour), messages (20 per Request an hour) and new Services (20 a day); a daily schedule runs `/api/jobs/cleanup` to delete old phone codes and rate-limit records; `/admin` is a real 404 for non-Admins. See the ROADMAP row.
 - **Phase 14b (Turnstile and Guest clean-up):** done 24 Dec 2026 (D-068), commit `e6ec4dd`. A Cloudflare Turnstile check runs before a Guest session starts; Guests unused for 30 days are deleted with their drafts and files by the hourly `/api/jobs/cleanup`. Set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (Cloudflare's test keys work locally); see the ROADMAP row.
-- **Phase 14c (account deletion):** done 24 Dec 2026 (D-069). People can delete their account once their Requests are closed and Projects completed; it is locked at once and anonymised 30 days later, keeping shared history for the other person. See the ROADMAP row.
+- **Phase 14c (account deletion):** done 24 Dec 2026 (D-069), commit `1127841`. People can delete their account once their Requests are closed and Projects completed; it is locked at once and anonymised 30 days later, keeping shared history for the other person. See the ROADMAP row.
 - **Next:** Phase 14d (audits: release criteria, historical integrity, PRD §29 edge cases, copy, WCAG and security).
 
 ## Waiting on the owner
