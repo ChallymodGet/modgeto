@@ -2990,6 +2990,7 @@ export type Database = {
       raising_events: { Args: Record<PropertyKey, never>; Returns: boolean };
       receive_private_upload: { Args: { p_asset: string; p_owner: string }; Returns: boolean };
       recent_request_messages: { Args: { p_author: string; p_request: string }; Returns: number };
+      record_admin_file_read: { Args: { p_admin: string; p_asset: string }; Returns: undefined };
       record_payment_adjustment: {
         Args: { p_amount_minor: number; p_creative: string; p_reason: string; p_request: string };
         Returns: string;

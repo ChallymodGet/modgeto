@@ -677,6 +677,23 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 
 **Known limits.** Automated checks find failures, not conformance. Screen-reader announcements, 200% zoom and reflow, and the real-phone pass (RC-010) stay manual checks before launch.
 
+### D-072 Security review fixes (27 December 2026)
+
+**Review.** Phase 14d-3 reviewed the app against the OWASP Top 10 in three parts: access control and input checks in every Server Action and route, the database (row level security, grants, functions with definer rights), and the integrations (Paystack, phone codes, email, files, Turnstile, scheduled jobs, secrets). No Critical or High findings. Confirmed strong: the Paystack webhook (signature over the raw body, constant-time compare, one-time application, amounts checked against the server's price), the payment callback, scheduled-job secrets, Request commands and payments (actor checked under a row lock), admin actions (audited in the same transaction), file uploads and downloads, email escaping and links, phone code storage, `safeNext`, and error messages.
+
+**Rulings (owner-approved).**
+
+- **Sign-in, sign-up and emailed links are limited and checked.** Supabase only sees the server's address, so the limits are ours: sign-in 10 tries per email and 60 per network in 15 minutes; sign-up 5 per email and 20 per network an hour; password reset and "send a new link" 5 per email and 30 per network an hour. Network limits stay loose because many phones share one address on mobile networks. Emails are counted by a hash. Sign-up, sign-in and reset requests also pass the Turnstile check, each with its own action name.
+- **"Set a new password" only works from a reset link.** The session must come from an emailed link (sign-in method `otp`) within the last hour; a password session is sent to request a link, and changing a password while signed in needs the current one.
+- **A production build never logs codes or emails, and never skips Turnstile** (this replaces the Preview allowances in D-053, D-064 and D-068). `ENABLE_DEV_ROUTES` now only opens the unfinished areas. Without Termii, Brevo or the Turnstile keys, a production build sends no codes, holds emails, starts no Guests and refuses sign-up, sign-in and reset, so all three must be set before opening the site.
+- **Real 404s and redirects on shared pages.** The Creative profile and Service pages find their data before answering (`instant = false`), so an unknown Creative is a real 404 and an old username or Service link a real 307. They no longer show a loading skeleton during in-app navigation. An unknown Service of a real Creative still shows the friendly "isn't available" page, now marked `noindex`. The configure, Brief and Review steps keep streaming.
+- **Database permissions tightened.** `change_username` and `username_problem` are server-only (direct calls skipped the rate limit and the account's status). Visitors lose TRUNCATE, TRIGGER and REFERENCES on every table and all rights on `admin_users`, `email_delivery_jobs`, `analytics_events` and the Request reference sequence; new tables start the same way. Old usernames and Service links are followed only for public Creatives and Services. A test fails if any function with definer rights other than the eleven reviewed helpers becomes callable by visitors (Postgres gives new functions to everyone by default, which a schema rule can't change).
+- **Emailed links move Guest drafts only for this browser's own sign-up.** When sign-up can't move a Guest's drafts yet, a short-lived cookie holds a hash of the email used; the link moves drafts only into that account. Someone else's link can no longer take a Guest's Brief.
+- **Phone code limits per number count only the account's own sends**, so other accounts can't block a person's verification. Calls to one number stay bounded by the per-account, per-network and sign-up limits.
+- **Smaller fixes.** Emailed links always use `SITE_URL` (or its fixed default) in a production build, never the request's Origin header. Private uploads need an Active or verifying account (not one being deleted). An Admin downloading someone else's private file is recorded in the audit log first; if it can't be recorded, the file isn't given out.
+
+**Known limits.** Signed-out sessions stay valid until their access token expires (up to an hour), as with any token-based sign-in; account status checks cover the risky actions. The Turnstile reply's hostname isn't checked. CSP with script nonces (deferred by the owner) and the Supabase dashboard settings (captcha, secure password change, redirect allowlist) are launch checks, not code.
+
 ---
 
 ## 6. Tracked Risks

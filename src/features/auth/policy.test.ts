@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  fromRecentEmailLink,
   authContext,
   countryNotSupportedMessage,
   describeWait,
@@ -112,5 +113,26 @@ describe("describeWait", () => {
     expect(describeWait(30)).toBe("about a minute");
     expect(describeWait(45 * 60)).toBe("about 45 minutes");
     expect(describeWait(5 * 3600)).toBe("about 5 hours");
+  });
+});
+
+describe("fromRecentEmailLink (D-072)", () => {
+  const now = 1_800_000_000;
+  const at = (method: string, secondsAgo: number) => ({
+    amr: [{ method, timestamp: now - secondsAgo }],
+  });
+
+  it("accepts a reset link opened within the hour", () => {
+    expect(fromRecentEmailLink(at("otp", 60), now)).toBe(true);
+    expect(fromRecentEmailLink(at("recovery", 59 * 60), now)).toBe(true);
+  });
+
+  it("refuses a password sign-in, an old link, and odd claims", () => {
+    expect(fromRecentEmailLink(at("password", 60), now)).toBe(false);
+    expect(fromRecentEmailLink(at("otp", 61 * 60), now)).toBe(false);
+    expect(fromRecentEmailLink(at("otp", -600), now)).toBe(false);
+    expect(fromRecentEmailLink({}, now)).toBe(false);
+    expect(fromRecentEmailLink({ amr: "otp" }, now)).toBe(false);
+    expect(fromRecentEmailLink({ amr: [null, { method: "otp" }] }, now)).toBe(false);
   });
 });

@@ -70,8 +70,9 @@ select is((select count(*)::int from public.service_slug_redirects s join public
   where v.lifecycle = 'DRAFT'), 0, 'A Draft''s link change leaves no redirect');
 
 -- Old usernames (D-047) ------------------------------------------------------------------
-set local role authenticated;
+-- Renames run on the server only (D-072), as the signed-in Creative.
 select set_config('request.jwt.claims', json_build_object('sub', pg_temp.ada(), 'role', 'authenticated')::text, true);
+set local role service_role;
 select public.change_username('ada-studio');
 reset role;
 set local role anon;

@@ -4,6 +4,8 @@
  * service role may move drafts.
  */
 import "server-only";
+import { createHash } from "node:crypto";
+import { cookies } from "next/headers";
 import type { serverClient } from "@/lib/supabase/server-client";
 import { serviceClient } from "@/lib/supabase/service-client";
 
@@ -40,4 +42,33 @@ export async function moveGuestDrafts(
   const { error: deleteError } = await admin.auth.admin.deleteUser(guest);
   if (deleteError) console.error("[guest drafts] guest not removed", deleteError.code);
   return true;
+}
+
+/**
+ * Emailed links move drafts only into the account this browser signed up with
+ * (D-072). Otherwise someone could send a Guest their own account's link and
+ * receive the Guest's Brief. The cookie holds a hash of the sign-up email.
+ */
+const PENDING_SIGN_UP = "mg-pending-sign-up";
+const pendingValue = (email: string) =>
+  createHash("sha256").update(`sign-up:${email.trim().toLowerCase()}`).digest("hex");
+
+/** Called when sign-up couldn't move the drafts yet; they move when this browser opens the link. */
+export async function rememberPendingSignUp(email: string): Promise<void> {
+  (await cookies()).set(PENDING_SIGN_UP, pendingValue(email), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/auth",
+    maxAge: 24 * 60 * 60,
+  });
+}
+
+/** True, once, when this browser signed up with `email`. */
+export async function takePendingSignUp(email: string | undefined): Promise<boolean> {
+  const jar = await cookies();
+  const saved = jar.get(PENDING_SIGN_UP)?.value;
+  if (!saved) return false;
+  jar.delete({ name: PENDING_SIGN_UP, path: "/auth" });
+  return Boolean(email) && saved === pendingValue(email as string);
 }

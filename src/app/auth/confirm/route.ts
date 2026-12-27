@@ -3,13 +3,14 @@
  * the link works in any browser, once, within 24 hours (D-041). New accounts
  * continue to phone verification; password resets continue to the new-password
  * screen. Expired or used links show the matching "expired" state.
- * Opening the link as a Guest moves the Guest's drafts to the account: the
- * link proves the account is theirs, as a password does (D-054).
+ * Opening the link as a Guest moves the Guest's drafts only when this browser
+ * signed up with that address (D-072): a link proves the account, but not that
+ * the Guest is the one who made it, so someone else's link can't take a Brief.
  */
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { guestId, moveGuestDrafts } from "@/features/auth/guest-drafts";
+import { guestId, moveGuestDrafts, takePendingSignUp } from "@/features/auth/guest-drafts";
 import { safeNext, withNext } from "@/features/auth/policy";
 import { realAuthEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
@@ -36,7 +37,13 @@ export async function GET(request: NextRequest) {
   const guest = await guestId(supabase);
   const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
   if (error) return to(expired);
-  if (guest && data.user && data.user.id !== guest) {
+  if (
+    guest &&
+    data.user &&
+    data.user.id !== guest &&
+    !recovery &&
+    (await takePendingSignUp(data.user.email))
+  ) {
     await moveGuestDrafts(guest, data.user.id, false);
   }
   return to(

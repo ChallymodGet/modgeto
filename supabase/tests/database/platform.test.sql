@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 -- Start empty: the local seed (supabase/seed.sql) comes back on rollback.
 truncate auth.users, public.service_categories cascade;
-select plan(40);
+select plan(42);
 -- These tests check the tables' own rules, so the domain events (Phase 11a)
 -- are switched off, as for the local seed.
 select set_config('modgeto.seeding', 'on', true);
@@ -258,11 +258,11 @@ values ('request_submitted', '00000000-0000-0000-0000-0000000000b1', '{"pricing_
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
-select is(
-  (select count(*)::int from public.email_delivery_jobs) + (select count(*)::int from public.analytics_events)
-    + (select count(*)::int from public.audit_events),
-  0, 'People read no email jobs, analytics or audit events'
-);
+select throws_ok($$select count(*) from public.email_delivery_jobs$$, '42501', null,
+  'People have no rights on email jobs (D-072)');
+select throws_ok($$select count(*) from public.analytics_events$$, '42501', null,
+  'or on analytics events');
+select is((select count(*)::int from public.audit_events), 0, 'People read no audit events');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
 select is((select count(*)::int from public.audit_events), 1, 'Admins read the audit log');
 select is((select count(*)::int from public.assets), 10, 'Admins read every file record');

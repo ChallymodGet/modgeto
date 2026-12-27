@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { PageSkeleton, ResolveParams } from "@/components/layout/route-helpers";
 import { CreativePublicProfile } from "@/features/creative-profile/public-profile";
 import { followMovedLink, loadPublicProfile } from "@/features/creative-profile/queries";
 
@@ -21,7 +19,15 @@ export async function generateMetadata({ params }: PageProps<"/[username]">): Pr
   };
 }
 
-async function Profile({ username }: { username: string }) {
+/**
+ * Blocking on purpose (D-072): the server finds the Creative before it answers,
+ * so an unknown username is a real 404 and an old one a real redirect, which
+ * link previews and search engines need.
+ */
+export const instant = false;
+
+export default async function CreativeProfilePage({ params }: PageProps<"/[username]">) {
+  const { username } = await params;
   const data = await loadPublicProfile(username);
   if (!data) {
     // An old username keeps working for 12 months (D-047).
@@ -29,12 +35,4 @@ async function Profile({ username }: { username: string }) {
     notFound();
   }
   return <CreativePublicProfile creative={data.creative} services={data.services} />;
-}
-
-export default function CreativeProfilePage({ params }: PageProps<"/[username]">) {
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <ResolveParams params={params}>{(p) => <Profile username={p.username} />}</ResolveParams>
-    </Suspense>
-  );
 }

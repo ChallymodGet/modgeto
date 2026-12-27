@@ -19,6 +19,26 @@ import {
 import { sendPhoneCodeAction, verifyPhoneCodeAction } from "./phone-actions";
 import type { PhoneSendResult, PhoneVerifyResult } from "./policy";
 import * as simulated from "./simulated-auth";
+import { turnstileToken, type TurnstileAction } from "./turnstile-client";
+
+/**
+ * Sends a form; if the server asks for a Turnstile check (D-072), runs it and
+ * sends the form once more with the token.
+ */
+async function withCheck(
+  action: TurnstileAction,
+  send: (token?: string) => Promise<AuthActionResult>,
+): Promise<AuthActionResult> {
+  const first = await send();
+  if (first.ok || first.code !== "CHALLENGE") return first;
+  const token = await turnstileToken(first.siteKey, action);
+  if (!token) return { ok: false, message: first.message };
+  const second = await send(token);
+  // Never ask twice in a row: a second challenge reads as a plain error.
+  return !second.ok && second.code === "CHALLENGE"
+    ? { ok: false, message: second.message }
+    : second;
+}
 
 export type AuthMode = "simulated" | "real";
 
@@ -74,11 +94,11 @@ function writePending(account: { email: string; phone: string }) {
 const real: AuthBackend = {
   mode: "real",
   async signUp(input, next) {
-    const result = await signUpAction(input, next);
+    const result = await withCheck("sign_up", (token) => signUpAction(input, next, token));
     if (result.ok) writePending({ email: input.email.trim().toLowerCase(), phone: input.phone });
     return result;
   },
-  signIn: (input) => signInAction(input),
+  signIn: (input) => withCheck("sign_in", (token) => signInAction(input, token)),
   pendingAccount: readPending,
   rememberPending: writePending,
   async resendVerificationEmail(next) {
@@ -86,7 +106,8 @@ const real: AuthBackend = {
     if (!email) return { ok: false, message: "Sign in again to get a new link." };
     return resendVerificationAction(email, next);
   },
-  requestPasswordReset: (email, next) => requestPasswordResetAction({ email }, next),
+  requestPasswordReset: (email, next) =>
+    withCheck("password_reset", (token) => requestPasswordResetAction({ email }, next, token)),
   resetPassword: (input) => resetPasswordAction(input),
   sendPhoneCode: (newPhone) => sendPhoneCodeAction(newPhone),
   verifyPhoneCode: (code) => verifyPhoneCodeAction(code),

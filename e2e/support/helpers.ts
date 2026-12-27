@@ -48,6 +48,9 @@ export function prepareAccount(email: string): string {
 }
 
 export async function signIn(page: Page, email: string, next?: string) {
+  // The suite signs in more often than a person could (D-072 limits): start each
+  // sign-in with clear counters. Local database only.
+  sql("delete from public.action_rate_hits where bucket like 'auth\\_%'");
   await page.context().clearCookies();
   await page.goto(next ? `/auth/sign-in?next=${encodeURIComponent(next)}` : "/auth/sign-in");
   await page.getByLabel("Email address").fill(email);

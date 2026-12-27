@@ -17,17 +17,21 @@ import {
 import { SITE_URL } from "@/lib/site";
 import { realAuthEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
-import { guestId, moveGuestDrafts } from "./guest-drafts";
+import { authGate, type AuthGate } from "./auth-gate";
+import { guestId, moveGuestDrafts, rememberPendingSignUp } from "./guest-drafts";
 import {
   countryNotSupportedMessage,
   parseCountryCodes,
+  fromRecentEmailLink,
   phoneCountryAllowed,
   safeNext,
 } from "./policy";
 
 export type AuthActionResult =
   | { ok: true; /** Signed in, but the phone still needs its code (D-053). */ needsPhone?: boolean }
-  | { ok: false; message: string; code?: "EMAIL_NOT_CONFIRMED" | "LINK_EXPIRED" };
+  | { ok: false; message: string; code?: "EMAIL_NOT_CONFIRMED" | "LINK_EXPIRED" }
+  /** Run Turnstile with this site key, then send the form again with the token (D-072). */
+  | { ok: false; message: string; code: "CHALLENGE"; siteKey: string };
 
 const INVALID = "Check the highlighted details and try again.";
 const UNAVAILABLE = "We couldn't reach Modgeto just now. Try again in a moment.";
@@ -37,9 +41,27 @@ function notEnabled(): AuthActionResult {
   return { ok: false, message: UNAVAILABLE };
 }
 
-/** Where emailed links point. Production uses SITE_URL; local runs use the page's own address. */
+const CHECK_NEEDED = "Complete the security check, then try again.";
+
+/** The reply when the checks in front of a form say no (D-072). */
+function gateRefusal(gate: Exclude<AuthGate, { ok: true }>): AuthActionResult {
+  switch (gate.reason) {
+    case "CHALLENGE":
+      return { ok: false, code: "CHALLENGE", siteKey: gate.siteKey, message: CHECK_NEEDED };
+    case "LIMIT":
+      return { ok: false, message: RATE_LIMITED };
+    default:
+      return { ok: false, message: UNAVAILABLE };
+  }
+}
+
+/**
+ * Where emailed links point. Any production build uses SITE_URL (or its fixed
+ * default), never the request's own Origin header (D-072); only local runs
+ * follow the page's address.
+ */
 async function appOrigin(): Promise<string> {
-  if (process.env.NODE_ENV === "production" && process.env.SITE_URL) return SITE_URL;
+  if (process.env.NODE_ENV === "production") return SITE_URL;
   return (await headers()).get("origin") ?? SITE_URL;
 }
 
@@ -54,7 +76,11 @@ function isRateLimited(code: string | undefined): boolean {
   return code === "over_request_rate_limit" || code === "over_email_send_rate_limit";
 }
 
-export async function signUpAction(input: unknown, next: string | null): Promise<AuthActionResult> {
+export async function signUpAction(
+  input: unknown,
+  next: string | null,
+  turnstileToken?: unknown,
+): Promise<AuthActionResult> {
   if (!realAuthEnabled()) return notEnabled();
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
@@ -64,6 +90,8 @@ export async function signUpAction(input: unknown, next: string | null): Promise
   if (!phoneCountryAllowed(phone, countries)) {
     return { ok: false, message: countryNotSupportedMessage(countries) };
   }
+  const gate = await authGate("signUp", email, { action: "sign_up", token: turnstileToken });
+  if (!gate.ok) return gateRefusal(gate);
 
   const supabase = await serverClient();
   const guest = await guestId(supabase);
@@ -83,9 +111,10 @@ export async function signUpAction(input: unknown, next: string | null): Promise
   // The Guest session then ends here.
   if (!error && guest && data.user && (data.user.identities?.length ?? 0) > 0) {
     const moved = await moveGuestDrafts(guest, data.user.id, true);
-    // Otherwise the Guest keeps its session and drafts, which move when the
-    // email link is opened here or they sign in.
+    // Otherwise the Guest keeps its session and drafts, which move when this
+    // browser opens the email link for this address (D-072) or they sign in.
     if (moved && !data.session) await supabase.auth.signOut({ scope: "local" });
+    if (!moved) await rememberPendingSignUp(email);
   }
   if (error) {
     if (isRateLimited(error.code)) return { ok: false, message: RATE_LIMITED };
@@ -100,10 +129,18 @@ export async function signUpAction(input: unknown, next: string | null): Promise
   return { ok: true };
 }
 
-export async function signInAction(input: unknown): Promise<AuthActionResult> {
+export async function signInAction(
+  input: unknown,
+  turnstileToken?: unknown,
+): Promise<AuthActionResult> {
   if (!realAuthEnabled()) return notEnabled();
   const parsed = signInSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
+  const gate = await authGate("signIn", parsed.data.email, {
+    action: "sign_in",
+    token: turnstileToken,
+  });
+  if (!gate.ok) return gateRefusal(gate);
 
   const supabase = await serverClient();
   const guest = await guestId(supabase);
@@ -151,6 +188,9 @@ export async function resendVerificationAction(
   const parsed = forgotPasswordSchema.safeParse({ email });
   // Same reply either way, so this can't be used to discover accounts.
   if (!parsed.success) return { ok: true };
+  // Limits only: this follows a sign-up or sign-in that already passed the check.
+  const gate = await authGate("emailLink", parsed.data.email, null);
+  if (!gate.ok) return gateRefusal(gate);
   const supabase = await serverClient();
   const { error } = await supabase.auth.resend({
     type: "signup",
@@ -165,10 +205,16 @@ export async function resendVerificationAction(
 export async function requestPasswordResetAction(
   input: unknown,
   next: string | null,
+  turnstileToken?: unknown,
 ): Promise<AuthActionResult> {
   if (!realAuthEnabled()) return notEnabled();
   const parsed = forgotPasswordSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
+  const gate = await authGate("emailLink", parsed.data.email, {
+    action: "password_reset",
+    token: turnstileToken,
+  });
+  if (!gate.ok) return gateRefusal(gate);
   const supabase = await serverClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: await confirmUrl(next),
@@ -179,7 +225,8 @@ export async function requestPasswordResetAction(
 
 /**
  * Saves a new password for the person who opened a reset link, then signs
- * them out everywhere so they sign in again with it.
+ * them out everywhere so they sign in again with it. A session that signed in
+ * with a password can't use this: changing a password needs the current one.
  */
 export async function resetPasswordAction(input: unknown): Promise<AuthActionResult> {
   if (!realAuthEnabled()) return notEnabled();
@@ -187,7 +234,11 @@ export async function resetPasswordAction(input: unknown): Promise<AuthActionRes
   if (!parsed.success) return { ok: false, message: INVALID };
   const supabase = await serverClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) {
+  if (
+    !data?.claims?.sub ||
+    data.claims.is_anonymous === true ||
+    !fromRecentEmailLink(data.claims as Record<string, unknown>)
+  ) {
     return { ok: false, code: "LINK_EXPIRED", message: "That link has expired." };
   }
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });

@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { PageSkeleton, ResolveParams } from "@/components/layout/route-helpers";
 import {
   followMovedLink,
   loadPublicCreative,
@@ -23,7 +21,10 @@ export async function generateMetadata({
 }: PageProps<"/[username]/[serviceSlug]">): Promise<Metadata> {
   const { username, serviceSlug } = await params;
   const data = await load(username, serviceSlug);
-  if (!data?.service || !isPubliclyVisible(data.service)) return { title: "Service not available" };
+  // The friendly "isn't available" page answers 200, so keep it out of search results.
+  if (!data?.service || !isPubliclyVisible(data.service)) {
+    return { title: "Service not available", robots: { index: false } };
+  }
   const { service, creative } = data;
   return {
     title: `${service.name} by ${creative.displayName}`,
@@ -35,7 +36,17 @@ export async function generateMetadata({
   };
 }
 
-async function Detail({ username, slug }: { username: string; slug: string }) {
+/**
+ * Blocking on purpose (D-072): the server finds the Creative and Service before
+ * it answers, so an unknown Creative is a real 404 and an old link a real
+ * redirect, which link previews and search engines need.
+ */
+export const instant = false;
+
+export default async function ServiceDetailPage({
+  params,
+}: PageProps<"/[username]/[serviceSlug]">) {
+  const { username, serviceSlug: slug } = await params;
   const data = await load(username, slug);
   // Old usernames (D-047) and Service links (D-070) keep working for 12 months.
   if (!data?.service) await followMovedLink(username, slug);
@@ -62,15 +73,5 @@ async function Detail({ username, slug }: { username: string; slug: string }) {
       configureHref={blocked ? null : `/${creative.username}/${service.slug}/configure`}
       commitmentBps={serviceCommitmentBps(service, creative)}
     />
-  );
-}
-
-export default function ServiceDetailPage({ params }: PageProps<"/[username]/[serviceSlug]">) {
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <ResolveParams params={params}>
-        {(p) => <Detail username={p.username} slug={p.serviceSlug} />}
-      </ResolveParams>
-    </Suspense>
   );
 }

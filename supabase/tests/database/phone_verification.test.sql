@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 truncate auth.users cascade;
-select plan(53);
+select plan(55);
 
 -- a1: email confirmed. b1: email not yet confirmed. c1 and d1: limits.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at, is_anonymous)
@@ -141,6 +141,15 @@ select pg_temp.age('c1', 61);
 select is(pg_temp.issue('c1', '+2348030000004', '100005'), 'LIMIT', 'Sixth code for one number in an hour is refused');
 select is(pg_temp.issue('c1', '+2348030000005', '100006', '10.0.0.2'), 'ISSUED',
   'A different number is still allowed');
+-- The per-phone limits count only the account's own sends (D-072): sends from
+-- other accounts can't block a person's verification.
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at, is_anonymous)
+values ('00000000-0000-0000-0000-0000000000f1', 'yemi@example.com', '{"full_name":"Yemi"}', now(), false);
+select is(pg_temp.issue('f1', '+2348030000004', '300000', '10.0.0.3'), 'ISSUED',
+  'Another account can still get a code for a number Tunde used up');
+select pg_temp.age('c1', 61);
+select is(pg_temp.issue('c1', '+2348030000004', '100007', '10.0.0.4'), 'LIMIT',
+  'while Tunde''s own limit for it still holds');
 
 -- 20 codes from one network in the last hour (any accounts): the next is refused.
 insert into public.phone_verifications (user_id, phone, code_hash, ip, attempts_left, state, created_at, expires_at)

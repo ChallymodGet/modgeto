@@ -4,7 +4,7 @@
  *
  * Settings:
  * - EMAIL_DELIVERY: "brevo", "mailpit" or "log". Unset means "log" outside
- *   production builds (and on protected previews, D-040) and nothing in
+ *   production builds (never on previews either, D-072) and nothing in
  *   production, so a misconfigured site leaves emails waiting instead of
  *   pretending to send them.
  * - BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME: Brevo.
@@ -12,7 +12,6 @@
  *   `supabase start` runs).
  */
 import "server-only";
-import { previewRoutesEnabled } from "@/lib/preview";
 import type { RenderedEmail } from "./templates";
 
 export type EmailDelivery =
@@ -27,7 +26,7 @@ export type SendOutcome =
 
 const TIMEOUT_MS = 10_000;
 
-export function emailDelivery(env = process.env, preview = previewRoutesEnabled()): EmailDelivery {
+export function emailDelivery(env = process.env): EmailDelivery {
   const sender = {
     email: env.BREVO_SENDER_EMAIL || "modgetdesigns@gmail.com",
     name: env.BREVO_SENDER_NAME || "Modgeto",
@@ -37,7 +36,8 @@ export function emailDelivery(env = process.env, preview = previewRoutesEnabled(
     if (!env.BREVO_API_KEY) return { kind: "off", reason: "BREVO_API_KEY is not set" };
     return { kind: "brevo", apiKey: env.BREVO_API_KEY, sender };
   }
-  const local = env.NODE_ENV !== "production" || preview;
+  // Log and Mailpit are for a developer's machine only, never a production build (D-072).
+  const local = env.NODE_ENV !== "production";
   if (setting === "mailpit" && local) {
     return { kind: "mailpit", url: env.MAILPIT_URL || "http://127.0.0.1:54324", sender };
   }

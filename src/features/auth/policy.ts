@@ -30,6 +30,56 @@ export const USERNAME_CHECKS_PER_NETWORK = { limit: 60, windowMinutes: 10 } as c
 /** Current-password checks when changing a password, per account (owner-approved, 8e-2a). */
 export const PASSWORD_CHECKS_PER_ACCOUNT = { limit: 5, windowMinutes: 15 } as const;
 
+/**
+ * Sign-in, sign-up and emailed-link limits (D-072). Supabase only sees the
+ * server's address, so these are ours. Network limits stay loose because many
+ * phones share one address on mobile networks; email limits are tight. Windows
+ * stay under a day, when old counts are cleared.
+ */
+export const AUTH_LIMITS = {
+  signIn: {
+    perEmail: { limit: 10, windowMinutes: 15 },
+    perNetwork: { limit: 60, windowMinutes: 15 },
+  },
+  signUp: {
+    perEmail: { limit: 5, windowMinutes: 60 },
+    perNetwork: { limit: 20, windowMinutes: 60 },
+  },
+  /** Password reset and "send a new link" emails. */
+  emailLink: {
+    perEmail: { limit: 5, windowMinutes: 60 },
+    perNetwork: { limit: 30, windowMinutes: 60 },
+  },
+} as const;
+
+export type AuthLimitKind = keyof typeof AUTH_LIMITS;
+
+/** How recent a reset-link session must be to set a new password (D-072). */
+export const RESET_SESSION_MINUTES = 60;
+
+/**
+ * True when a session came from an emailed link (a reset link signs in with a
+ * one-time code) within RESET_SESSION_MINUTES, not from a password sign-in
+ * (D-072). Supabase keeps the original method and time when it refreshes a
+ * session, so a refreshed old session doesn't count as recent.
+ */
+export function fromRecentEmailLink(
+  claims: Record<string, unknown>,
+  nowSeconds = Date.now() / 1000,
+): boolean {
+  const amr = Array.isArray(claims.amr) ? claims.amr : [];
+  return amr.some((entry) => {
+    if (typeof entry !== "object" || entry === null) return false;
+    const { method, timestamp } = entry as { method?: unknown; timestamp?: unknown };
+    return (
+      (method === "otp" || method === "recovery") &&
+      typeof timestamp === "number" &&
+      nowSeconds - timestamp >= 0 &&
+      nowSeconds - timestamp <= RESET_SESSION_MINUTES * 60
+    );
+  });
+}
+
 /** Guest sessions one network address may start in an hour (D-054). */
 export const GUEST_STARTS_PER_NETWORK_HOUR = 30;
 

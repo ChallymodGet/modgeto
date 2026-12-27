@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 -- Start empty: the local seed (supabase/seed.sql) comes back on rollback.
 truncate auth.users, public.service_categories cascade;
-select plan(25);
+select plan(27);
 
 -- People -------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at, is_anonymous)
@@ -80,7 +80,14 @@ select throws_ok(
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 
+-- Renames and username checks run on the server only (D-072).
+select throws_ok($$select public.change_username('ada-studio')$$, '42501', null,
+  'A signed-in person can''t rename directly, skipping the server''s checks');
+select throws_ok($$select public.username_problem('ada-studio', null)$$, '42501', null,
+  'or check usernames directly, skipping the rate limit');
+set local role service_role;
 select lives_ok($$select public.change_username('ada-studio')$$, 'Ada changes her username');
+set local role authenticated;
 select is(
   (select username from public.creative_profiles where user_id = '00000000-0000-0000-0000-0000000000a1'),
   'ada-studio', 'The new username is saved'
@@ -97,17 +104,17 @@ select is(
   (select count(*)::int from public.profiles), 1,
   'People read only their own profile'
 );
-select is(
-  (select count(*)::int from public.admin_users), 0,
-  'Nobody reads admin_users through the API'
-);
+select throws_ok($$select count(*) from public.admin_users$$, '42501', null,
+  'Nobody reads admin_users through the API (no rights at all, D-072)');
 
 -- Act as Tunde.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+set local role service_role;
 select throws_ok(
   $$select public.change_username('ada')$$,
   '23514', null, 'A held old username cannot be claimed by someone else'
 );
+set local role authenticated;
 select is(
   (select count(*)::int from public.creative_payment_methods), 0,
   'Payment methods are private to their Creative (PAY-003)'
@@ -115,7 +122,9 @@ select is(
 
 -- Act as Ada again: taking back a held name ends its redirect.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+set local role service_role;
 select lives_ok($$select public.change_username('ada')$$, 'Ada can take back her old username');
+set local role authenticated;
 select ok(
   not exists (select 1 from public.username_redirects where old_username = 'ada')
   and exists (select 1 from public.username_redirects where old_username = 'ada-studio'),

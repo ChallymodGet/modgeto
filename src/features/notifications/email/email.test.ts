@@ -95,33 +95,36 @@ describe("email templates (D-064, Brand Guidelines §27)", () => {
 
 describe("email delivery settings", () => {
   it("never pretends to send in production without Brevo", () => {
-    expect(emailDelivery({ NODE_ENV: "production" } as NodeJS.ProcessEnv, false).kind).toBe("off");
+    expect(emailDelivery({ NODE_ENV: "production" } as NodeJS.ProcessEnv).kind).toBe("off");
     expect(
-      emailDelivery({ NODE_ENV: "production", EMAIL_DELIVERY: "log" } as NodeJS.ProcessEnv, false)
-        .kind,
+      emailDelivery({ NODE_ENV: "production", EMAIL_DELIVERY: "log" } as NodeJS.ProcessEnv).kind,
     ).toBe("off");
     expect(
-      emailDelivery({ NODE_ENV: "production", EMAIL_DELIVERY: "brevo" } as NodeJS.ProcessEnv, false)
-        .kind,
+      emailDelivery({ NODE_ENV: "production", EMAIL_DELIVERY: "brevo" } as NodeJS.ProcessEnv).kind,
     ).toBe("off");
     expect(
-      emailDelivery(
-        {
-          NODE_ENV: "production",
-          EMAIL_DELIVERY: "brevo",
-          BREVO_API_KEY: "k",
-        } as NodeJS.ProcessEnv,
-        false,
-      ).kind,
+      emailDelivery({
+        NODE_ENV: "production",
+        EMAIL_DELIVERY: "brevo",
+        BREVO_API_KEY: "k",
+      } as NodeJS.ProcessEnv).kind,
     ).toBe("brevo");
   });
 
+  it("never logs or uses the local inbox in a production build, even a preview (D-072)", () => {
+    const preview = { NODE_ENV: "production", ENABLE_DEV_ROUTES: "true" };
+    expect(emailDelivery(preview as unknown as NodeJS.ProcessEnv).kind).toBe("off");
+    expect(
+      emailDelivery({ ...preview, EMAIL_DELIVERY: "mailpit" } as unknown as NodeJS.ProcessEnv).kind,
+    ).toBe("off");
+  });
+
   it("logs locally by default and can use the local inbox", () => {
-    expect(emailDelivery({ NODE_ENV: "development" } as NodeJS.ProcessEnv, true).kind).toBe("log");
-    const m = emailDelivery(
-      { NODE_ENV: "development", EMAIL_DELIVERY: "mailpit" } as NodeJS.ProcessEnv,
-      true,
-    );
+    expect(emailDelivery({ NODE_ENV: "development" } as NodeJS.ProcessEnv).kind).toBe("log");
+    const m = emailDelivery({
+      NODE_ENV: "development",
+      EMAIL_DELIVERY: "mailpit",
+    } as NodeJS.ProcessEnv);
     expect(m).toMatchObject({ kind: "mailpit", url: "http://127.0.0.1:54324" });
   });
 

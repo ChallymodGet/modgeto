@@ -8,7 +8,7 @@
  *
  * Settings:
  * - PHONE_CODE_DELIVERY: "termii" or "log". Unset means "log" outside
- *   production builds (and on protected previews, D-040) and nothing in
+ *   production builds (never on previews either, D-072) and nothing in
  *   production, so a misconfigured site fails closed instead of guessing.
  * - PHONE_CODE_CHANNEL: "voice" (default; no Sender ID or CAC needed) or "sms".
  * - TERMII_BASE_URL, TERMII_API_KEY: from the Termii dashboard.
@@ -17,7 +17,6 @@
  * A failed delivery never verifies anything: the caller marks the code unusable.
  */
 import "server-only";
-import { previewRoutesEnabled } from "@/lib/preview";
 import { OTP_EXPIRY_MINUTES, OTP_LENGTH, OTP_MAX_ATTEMPTS, type PhoneCodeChannel } from "./policy";
 
 export type Delivery =
@@ -34,11 +33,16 @@ export function providerMakesCode(delivery: Delivery): boolean {
   return delivery.kind === "termii" && delivery.channel === "voice";
 }
 
-export function phoneCodeDelivery(env = process.env, preview = previewRoutesEnabled()): Delivery {
+/**
+ * Codes are written to the log only on a developer's machine. A production
+ * build never logs them, even with ENABLE_DEV_ROUTES (D-072): without Termii it
+ * sends nothing.
+ */
+export function phoneCodeDelivery(env = process.env): Delivery {
   const channel = phoneCodeChannel(env);
   const setting = env.PHONE_CODE_DELIVERY;
   if (setting === "termii") return { kind: "termii", channel };
-  const logAllowed = env.NODE_ENV !== "production" || preview;
+  const logAllowed = env.NODE_ENV !== "production";
   if ((setting === "log" || !setting) && logAllowed) return { kind: "log", channel };
   return { kind: "off", channel };
 }

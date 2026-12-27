@@ -4,12 +4,15 @@
  * have it: its owner, the Creative and Client of the Request it belongs to,
  * and Admins. Only a file that passed the virus scan is given out, as a link
  * that works for five minutes and always downloads rather than opening here.
+ * An Admin reading someone else's private file is recorded in the audit log
+ * first (D-072); if that can't be recorded, the file isn't given out.
  */
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { filesConfig, publicImage, signedDownloadUrl } from "@/lib/files/storage";
 import { realAuthEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
+import { serviceClient } from "@/lib/supabase/service-client";
 
 const HEADERS = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 
@@ -46,6 +49,20 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/files/[asse
     return say(409, "This file is still being checked. Try again in a few minutes.");
   }
   if (file.bucket !== config.privateBucket) return say(404, "File not found.");
+  // Readable without the Admin rule: the owner, or someone on the Request.
+  const { data: ownAccess, error: accessError } = await db.rpc("can_read_asset", {
+    asset: id.data,
+  });
+  if (accessError) return say(503, "We couldn't get this file just now. Try again in a moment.");
+  if (!ownAccess) {
+    const { error: auditError } = await serviceClient().rpc("record_admin_file_read", {
+      p_admin: claims.claims.sub,
+      p_asset: id.data,
+    });
+    if (auditError) {
+      return say(503, "We couldn't get this file just now. Try again in a moment.");
+    }
+  }
   const url = await signedDownloadUrl(
     config,
     config.privateBucket,

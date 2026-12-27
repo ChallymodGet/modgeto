@@ -6,21 +6,25 @@ const keys = { TURNSTILE_SITE_KEY: "site-1", TURNSTILE_SECRET_KEY: "secret-1" };
 
 describe("turnstileMode", () => {
   it("is on with both keys, anywhere", () => {
-    expect(turnstileMode(env({ NODE_ENV: "production", ...keys }), false)).toEqual({
+    expect(turnstileMode(env({ NODE_ENV: "production", ...keys }))).toEqual({
       kind: "on",
       siteKey: "site-1",
       secret: "secret-1",
     });
   });
-  it("is off without keys locally and on Preview", () => {
-    expect(turnstileMode(env({ NODE_ENV: "development" }), false).kind).toBe("off");
-    expect(turnstileMode(env({ NODE_ENV: "production" }), true).kind).toBe("off");
+  it("is off without keys only on a developer's machine", () => {
+    expect(turnstileMode(env({ NODE_ENV: "development" })).kind).toBe("off");
+  });
+  it("refuses in a production build without keys, even a preview (D-072)", () => {
+    expect(turnstileMode(env({ NODE_ENV: "production", ENABLE_DEV_ROUTES: "true" })).kind).toBe(
+      "refuse",
+    );
   });
   it("refuses Guests in production without both keys", () => {
-    expect(turnstileMode(env({ NODE_ENV: "production" }), false).kind).toBe("refuse");
-    expect(
-      turnstileMode(env({ NODE_ENV: "production", TURNSTILE_SITE_KEY: "site-1" }), false).kind,
-    ).toBe("refuse");
+    expect(turnstileMode(env({ NODE_ENV: "production" })).kind).toBe("refuse");
+    expect(turnstileMode(env({ NODE_ENV: "production", TURNSTILE_SITE_KEY: "site-1" })).kind).toBe(
+      "refuse",
+    );
   });
 });
 

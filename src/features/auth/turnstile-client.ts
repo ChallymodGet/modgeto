@@ -1,12 +1,23 @@
 /**
- * Runs Cloudflare Turnstile in this browser when the server asks for it
- * before starting a Guest session (D-068). Cloudflare's script loads only
- * then, never on plain browsing. The check is usually invisible; when
+ * Runs Cloudflare Turnstile in this browser when the server asks for it:
+ * before starting a Guest session (D-068), and on the sign-up, sign-in and
+ * password reset forms (D-072). Cloudflare's script loads only then, never on
+ * plain browsing. The check is usually invisible; when
  * Cloudflare wants the visitor to confirm, a small panel under the header
  * shows its box, clear of the page's own actions. Not now closes it; the
  * choices stay in this browser either way.
  */
 import { buttonVariants } from "@/components/ui/button";
+
+/** Matches the server's TurnstileAction (features/auth/turnstile.ts). */
+export type TurnstileAction = "guest_start" | "sign_up" | "sign_in" | "password_reset";
+
+const REASONS: Record<TurnstileAction, string> = {
+  guest_start: "Confirm you're a person so we can keep your choices.",
+  sign_up: "Confirm you're a person to create your account.",
+  sign_in: "Confirm you're a person to sign in.",
+  password_reset: "Confirm you're a person to get a reset link.",
+};
 
 type TurnstileApi = {
   render: (
@@ -57,7 +68,7 @@ function loadScript(): Promise<TurnstileApi | null> {
 }
 
 /** The panel that holds the widget; hidden until Cloudflare wants a click. */
-function panel(onClose: () => void): { root: HTMLElement; box: HTMLElement } {
+function panel(reason: string, onClose: () => void): { root: HTMLElement; box: HTMLElement } {
   const root = document.createElement("div");
   root.setAttribute("role", "region");
   root.setAttribute("aria-label", "Security check");
@@ -68,7 +79,7 @@ function panel(onClose: () => void): { root: HTMLElement; box: HTMLElement } {
     "fixed inset-x-4 top-[calc(4.5rem+env(safe-area-inset-top))] z-50 mx-auto max-w-sm rounded-lg border border-border bg-surface-elevated p-4 text-foreground shadow-md";
   const text = document.createElement("p");
   text.className = "mb-3 text-sm text-foreground-secondary";
-  text.textContent = "Confirm you're a person so we can keep your choices.";
+  text.textContent = reason;
   const box = document.createElement("div");
   const close = document.createElement("button");
   close.type = "button";
@@ -80,11 +91,11 @@ function panel(onClose: () => void): { root: HTMLElement; box: HTMLElement } {
   return { root, box };
 }
 
-async function run(siteKey: string): Promise<string | null> {
+async function run(siteKey: string, action: TurnstileAction): Promise<string | null> {
   const api = await loadScript();
   if (!api) return null;
   let finish: (value: string | null) => void = () => undefined;
-  const { root, box } = panel(() => finish(null));
+  const { root, box } = panel(REASONS[action], () => finish(null));
   let id: string | undefined;
   const token = await new Promise<string | null>((resolve) => {
     const timer = window.setTimeout(() => resolve(null), WAIT_MS);
@@ -96,7 +107,7 @@ async function run(siteKey: string): Promise<string | null> {
     try {
       id = api.render(box, {
         sitekey: siteKey,
-        action: "guest_start",
+        action,
         appearance: "interaction-only",
         size: "flexible",
         callback: (t) => done(t),
@@ -126,8 +137,11 @@ async function run(siteKey: string): Promise<string | null> {
 }
 
 /** A one-use Turnstile token, or null if the check couldn't finish. One check at a time. */
-export function turnstileToken(siteKey: string): Promise<string | null> {
-  running ??= run(siteKey).finally(() => {
+export function turnstileToken(
+  siteKey: string,
+  action: TurnstileAction = "guest_start",
+): Promise<string | null> {
+  running ??= run(siteKey, action).finally(() => {
     running = null;
   });
   return running;

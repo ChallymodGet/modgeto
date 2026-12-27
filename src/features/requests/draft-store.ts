@@ -18,7 +18,7 @@ import type { Answers, Selection } from "@/lib/domain";
 import type { Service } from "@/types";
 import { initialSelection } from "./configuration-steps";
 import { deleteDraftAction, loadDraftAction, saveDraftAction } from "./draft-actions";
-import { turnstileToken } from "./turnstile-client";
+import { turnstileToken } from "@/features/auth/turnstile-client";
 
 export type Draft = {
   selection: Selection;

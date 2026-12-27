@@ -29,26 +29,28 @@ describe("phoneCodeDelivery (D-053)", () => {
   const env = (e: Record<string, string>) => e as unknown as NodeJS.ProcessEnv;
 
   it("logs codes on local runs when nothing is set", () => {
-    expect(phoneCodeDelivery(env({ NODE_ENV: "development" }), false)).toEqual({
+    expect(phoneCodeDelivery(env({ NODE_ENV: "development" }))).toEqual({
       kind: "log",
       channel: "voice",
     });
   });
 
   it("is off in production unless Termii is chosen, so it never guesses", () => {
-    expect(phoneCodeDelivery(env({ NODE_ENV: "production" }), false).kind).toBe("off");
+    expect(phoneCodeDelivery(env({ NODE_ENV: "production" })).kind).toBe("off");
     expect(
-      phoneCodeDelivery(env({ NODE_ENV: "production", PHONE_CODE_DELIVERY: "log" }), false).kind,
+      phoneCodeDelivery(env({ NODE_ENV: "production", PHONE_CODE_DELIVERY: "log" })).kind,
     ).toBe("off");
   });
 
-  it("allows the log on protected previews only (D-040)", () => {
-    expect(phoneCodeDelivery(env({ NODE_ENV: "production" }), true).kind).toBe("log");
+  it("never logs codes in a production build, even a preview (D-072)", () => {
+    expect(phoneCodeDelivery(env({ NODE_ENV: "production", ENABLE_DEV_ROUTES: "true" })).kind).toBe(
+      "off",
+    );
   });
 
   it("uses Termii when chosen, by voice unless SMS is set", () => {
-    expect(phoneCodeDelivery(termii, false)).toEqual({ kind: "termii", channel: "voice" });
-    expect(phoneCodeDelivery({ ...termii, PHONE_CODE_CHANNEL: "sms" }, false).channel).toBe("sms");
+    expect(phoneCodeDelivery(termii)).toEqual({ kind: "termii", channel: "voice" });
+    expect(phoneCodeDelivery({ ...termii, PHONE_CODE_CHANNEL: "sms" }).channel).toBe("sms");
   });
 });
 
