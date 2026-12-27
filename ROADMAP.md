@@ -340,7 +340,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 
 | Part | Scope | Status |
 |---|---|---|
-| 15a | Launch categories (Q6), payment details ruling (Q7), separate launch switch, landing page sign-up and sign-in | ✅ Done 27 Dec 2026 (D-073). |
+| 15a | Launch categories (Q6), payment details ruling (Q7), separate launch switch, landing page sign-up and sign-in | ✅ Done 27 Dec 2026 (D-073), commit `c8648aa`. |
 | 15b | Privacy notice, terms and refund pages (drafts for review), footer links | Planned. |
 | 15c | Error monitoring with Sentry | Planned. |
 
