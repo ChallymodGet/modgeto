@@ -694,6 +694,17 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 
 **Known limits.** Signed-out sessions stay valid until their access token expires (up to an hour), as with any token-based sign-in; account status checks cover the risky actions. The Turnstile reply's hostname isn't checked. CSP with script nonces (deferred by the owner) and the Supabase dashboard settings (captcha, secure password change, redirect allowlist) are launch checks, not code.
 
+### D-073 Launch preparation: categories, payment details and the launch switch (27 December 2026, resolves Q6 and Q7)
+
+**Rulings (owner-approved).**
+
+- **Launch categories (Q6):** Design, Development, Writing, Motion and Media, Photography and Video, Marketing, Audio and Music, in that order. A migration adds them to every database (they were only in local test data, and a category is needed to publish); a name an Admin already created is kept. Admins can rename, reorder and hide them later. The fixtures carry the same list, and a test keeps the two in step.
+- **Payment details stay free text in V1 (Q7):** each payment method is a type, a name Clients see and free-text payment details (up to 500 characters). It works for any bank, mobile money provider or PayPal address; structured fields per type can come later.
+- **A separate launch switch** (amends D-040). `PRODUCT_LAUNCHED=true` opens the app, sign-in, Admin and storefronts in a production build. `/dev` opens only with `ENABLE_DEV_ROUTES=true`, which still opens everything for protected previews and stays unset in Production. Development servers serve everything.
+- **The landing page follows the launch switch.** Once launched it shows "Sign in" in the header, a "Create Your Link" button to sign-up and onboarding, and a closing call to action ("Your first Service is free") in place of the launch status panel. Before launch it is unchanged, including locally and on previews. The page is built ahead, so changing the switch needs a new deployment.
+
+Still to come in Phase 15: privacy, terms and refund pages with footer links (15b), and error monitoring with Sentry (15c), all owner-approved.
+
 ---
 
 ## 6. Tracked Risks

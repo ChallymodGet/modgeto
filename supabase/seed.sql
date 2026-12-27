@@ -31,13 +31,6 @@ update public.profiles set phone = '+2348010000000', email_verified_at = '2026-0
 insert into public.admin_users (user_id, granted_at) values
   ('5df9f001-4c53-5715-af69-fa4ffb6b15d0', '2026-01-14T09:00:00.000Z');
 
--- Categories (launch list is roadmap Q6).
-insert into public.service_categories (id, name, display_order, active) values
-  ('6f9f928c-6231-517a-9e5a-4a7e6b1560bc', 'Design', 1, true),
-  ('fa9d9790-1b21-5ba7-8160-1a10bea3f428', 'Development', 2, true),
-  ('72d2ff66-96e5-55ae-af89-d70dda832ebe', 'Writing', 3, true),
-  ('6029d0b8-cfc2-50ad-8394-884c665cf1d6', 'Motion and Media', 4, true);
-
 -- Creatives. Each gets a free subscription from a trigger, updated below.
 insert into public.creative_profiles (user_id, username, display_name, professional_title, introduction, about, location, availability, availability_note, created_at) values
   ('50e94055-90c1-5e55-9d75-1fefdfc9dfb9', 'ada', 'Ada Okafor', 'Brand and UI Designer', 'I help early-stage brands look as good as the work behind them.', 'Eight years designing identities and product interfaces for founders across Lagos, Accra and London. I work in focused sprints, share progress early, and hand over files your team can actually use.', 'Lagos, Nigeria', 'AVAILABLE', null, '2026-07-15T09:00:00.000Z'),

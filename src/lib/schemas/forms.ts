@@ -95,8 +95,9 @@ export const businessPreferencesSchema = availabilitySchema
   .superRefine(refineCommitment);
 
 /**
- * PAY-002 external payment method. Field structure per type is roadmap Q7;
- * until then each method is a label plus free-text instructions.
+ * PAY-002 external payment method: a label plus free-text payment details for
+ * every type (D-073, resolves roadmap Q7), so any bank, mobile money provider
+ * or PayPal address works.
  */
 export const paymentMethodSchema = z.object({
   type: z.enum(["BANK_TRANSFER", "PAYPAL", "MOBILE_MONEY", "CUSTOM"]),

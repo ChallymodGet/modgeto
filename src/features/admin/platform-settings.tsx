@@ -19,7 +19,7 @@ import {
 import { MAX_CAPACITY, MIN_CAPACITY, PAST_DUE_GRACE_DAYS } from "@/lib/domain";
 import { MARKET_WORDS } from "./subscriptions-model";
 
-export function AdminPlatformSettings({ previewRoutes }: { previewRoutes: boolean }) {
+export function AdminPlatformSettings({ showcase }: { showcase: boolean }) {
   return (
     <PageContainer>
       <PageHeader
@@ -100,14 +100,17 @@ export function AdminPlatformSettings({ previewRoutes }: { previewRoutes: boolea
         <Panel
           id="preview"
           headingLevel="h2"
-          title="Preview areas"
-          description="Unfinished product areas and the component showcase (D-040)."
+          title="Launch switch"
+          description="What this environment serves besides the prelaunch page (D-040, D-073)."
         >
           <FactList
             rows={[
+              ["The product", "Open (PRODUCT_LAUNCHED, or a preview with ENABLE_DEV_ROUTES)"],
               [
-                "In this environment",
-                previewRoutes ? "Served" : "Not served. Only the prelaunch page is public.",
+                "Component showcase",
+                showcase
+                  ? "Served (ENABLE_DEV_ROUTES). Leave this off in Production."
+                  : "Not served",
               ],
             ]}
           />

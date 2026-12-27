@@ -338,12 +338,19 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 
 ## Phase 15: Launch
 
+| Part | Scope | Status |
+|---|---|---|
+| 15a | Launch categories (Q6), payment details ruling (Q7), separate launch switch, landing page sign-up and sign-in | ✅ Done 27 Dec 2026 (D-073). |
+| 15b | Privacy notice, terms and refund pages (drafts for review), footer links | Planned. |
+| 15c | Error monitoring with Sentry | Planned. |
+
 - [ ] Vercel production and preview environments, secrets, domains, HTTPS.
 - [ ] Hosted Supabase: allow anonymous sign-ins, and raise the anonymous and sign-in/sign-up rate limits, which see the server's address because the server calls Supabase Auth (D-054).
 - [ ] Cloudflare Turnstile keys in Vercel (`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, D-068, D-072): without them any production build, Preview included, starts no Guest sessions and refuses sign-up, sign-in and password reset. Name Cloudflare (Turnstile) in the privacy notice.
 - [ ] `PHONE_CODE_DELIVERY=termii` and `EMAIL_DELIVERY=brevo` in every Vercel environment people use, Preview included: production builds never log codes or emails (D-072).
 - [ ] Supabase Auth dashboard (D-072): redirect allowlist limited to `SITE_URL` paths (no wildcard), "Secure password change" on, and consider its captcha as a second check.
-- [ ] `/dev` locked down in production.
+- [x] `/dev` locked down in production: only `ENABLE_DEV_ROUTES` opens it, never the launch switch (D-073). Done in 15a.
+- [ ] At launch: set `PRODUCT_LAUNCHED=true` in Vercel Production, leave `ENABLE_DEV_ROUTES` unset there, and redeploy (D-073).
 - [ ] Error monitoring, and backups and restore checks.
 
 ---
@@ -357,8 +364,8 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 | ~~Q3~~ | Resolved: D-029 (charges apply after discount). | — |
 | ~~Q4~~ | Resolved: D-030 (changes affecting Ready to Start). | — |
 | ~~Q5~~ | ~~Please confirm where the ➕ screens go in the Phase 7 order.~~ Resolved: approved as listed, recorded as D-026. | — |
-| Q6 | What is the launch list of Service categories? | Phase 3 seed |
-| Q7 | What fields does each payment-method type have (Bank, PayPal, Mobile Money, Custom)? | Phase 6 |
+| ~~Q6~~ | Resolved: D-073 (seven launch categories, added by a migration). | — |
+| ~~Q7~~ | Resolved: D-073 (a name plus free-text details for every type in V1). | — |
 | ~~Q8~~ | Resolved: D-060 (our own ClamAV scanner, Phase 10c). | — |
 | ~~Q9~~ | Resolved: D-047 (old usernames redirect for 12 months and can't be claimed meanwhile). | — |
 | ~~Q10~~ | Resolved: D-069 (anonymise after 30 days, keep shared history; deletion waits for open work). | — |

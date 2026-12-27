@@ -119,18 +119,7 @@ export function buildSeedSql(): string {
     ),
   );
 
-  out.push("\n-- Categories (launch list is roadmap Q6).\n");
-  out.push(
-    insert(
-      "service_categories",
-      data.categories.map((c) => ({
-        id: fixtureUuid(c.id),
-        name: c.name,
-        display_order: c.displayOrder,
-        active: c.active,
-      })),
-    ),
-  );
+  // Categories come from the launch_categories migration (D-073), not the seed.
 
   out.push("\n-- Creatives. Each gets a free subscription from a trigger, updated below.\n");
   out.push(

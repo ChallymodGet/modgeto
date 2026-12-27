@@ -52,12 +52,19 @@ export const users: User[] = [
 
 export const adminUsers: AdminUser[] = [{ userId: "u-admin", createdAt: daysAgo(300) }];
 
-/** Launch category list is roadmap Q6; these follow the docs/01 §5 audience groups. */
+/**
+ * The launch category list (D-073). The migration
+ * 20261227000002_launch_categories.sql adds the same rows to every database;
+ * a test keeps the two in step.
+ */
 export const categories: ServiceCategory[] = [
   { id: "cat-design", name: "Design", displayOrder: 1, active: true },
   { id: "cat-development", name: "Development", displayOrder: 2, active: true },
   { id: "cat-writing", name: "Writing", displayOrder: 3, active: true },
   { id: "cat-motion", name: "Motion and Media", displayOrder: 4, active: true },
+  { id: "cat-photo-video", name: "Photography and Video", displayOrder: 5, active: true },
+  { id: "cat-marketing", name: "Marketing", displayOrder: 6, active: true },
+  { id: "cat-audio", name: "Audio and Music", displayOrder: 7, active: true },
 ];
 
 /** One Creative per availability state: Ada AVAILABLE, Tunde LIMITED, Mira UNAVAILABLE. */

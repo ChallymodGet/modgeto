@@ -6,7 +6,7 @@ import { PageSkeleton } from "@/components/layout/route-helpers";
 import { getAdminViewer } from "@/features/auth/viewer";
 import { DataModeProvider } from "@/features/data/data-mode";
 import { realAuthEnabled } from "@/lib/supabase/env";
-import { previewRoutesEnabled } from "@/lib/preview";
+import { productRoutesEnabled } from "@/lib/preview";
 
 export const metadata: Metadata = {
   title: { template: "%s | Modgeto Admin", default: "Overview" },
@@ -26,7 +26,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
 }
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
-  if (!previewRoutesEnabled()) notFound();
+  if (!productRoutesEnabled()) notFound();
   return (
     <Suspense fallback={<PageSkeleton />}>
       <Shell>{children}</Shell>

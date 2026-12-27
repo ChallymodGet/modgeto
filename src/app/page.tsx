@@ -1,5 +1,6 @@
 import {
   ArrowDown,
+  ArrowRight,
   Check,
   ClipboardList,
   Copy,
@@ -14,6 +15,12 @@ import { HeroPreview } from "@/components/marketing/hero-preview";
 import { SpotlightCard } from "@/components/marketing/spotlight-card";
 import { ThemeScript, ThemeToggle } from "@/components/marketing/theme";
 import { Wordmark } from "@/components/layout/wordmark";
+import { productLaunched } from "@/lib/preview";
+
+/** Sign-up for a new Creative, continuing to onboarding (D-073). */
+const CREATE_HREF = "/auth/sign-up?next=%2Fapp%2Fonboarding";
+const primaryCta =
+  "inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 text-label text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-pressed";
 
 const disciplines = [
   "Brand Identity Designers",
@@ -34,6 +41,7 @@ const disciplines = [
 ];
 
 export default function Home() {
+  const launched = productLaunched();
   return (
     <div className="marketing relative min-h-dvh overflow-x-clip bg-background text-foreground">
       <ThemeScript />
@@ -60,10 +68,19 @@ export default function Home() {
           <Wordmark />
         </Link>
         <div className="flex items-center gap-3">
-          <span className="hidden items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1.5 text-caption font-medium text-foreground-secondary backdrop-blur sm:inline-flex">
-            <span className="mg-pulse size-1.5 rounded-full bg-success" />
-            Preparing for launch
-          </span>
+          {launched ? (
+            <Link
+              href="/auth/sign-in"
+              className="inline-flex min-h-11 items-center rounded-full px-3 text-label text-foreground-secondary transition-colors hover:bg-surface-subtle hover:text-foreground"
+            >
+              Sign in
+            </Link>
+          ) : (
+            <span className="hidden items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1.5 text-caption font-medium text-foreground-secondary backdrop-blur sm:inline-flex">
+              <span className="mg-pulse size-1.5 rounded-full bg-success" />
+              Preparing for launch
+            </span>
+          )}
           <ThemeToggle />
         </div>
       </header>
@@ -71,10 +88,12 @@ export default function Home() {
       <main id="main" className="relative z-10">
         {/* Hero */}
         <section className="mx-auto max-w-[1200px] px-5 pt-10 pb-24 text-center sm:px-8 sm:pt-16 lg:pb-36">
-          <p className="mg-rise mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3.5 py-1.5 text-caption font-medium text-foreground-secondary backdrop-blur sm:hidden">
-            <span className="mg-pulse size-1.5 rounded-full bg-success" />
-            Preparing for launch
-          </p>
+          {!launched && (
+            <p className="mg-rise mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3.5 py-1.5 text-caption font-medium text-foreground-secondary backdrop-blur sm:hidden">
+              <span className="mg-pulse size-1.5 rounded-full bg-success" />
+              Preparing for launch
+            </p>
+          )}
           <h1
             className="mg-rise mx-auto mt-6 max-w-[14ch] text-display text-balance sm:mt-0"
             style={{ animationDelay: "80ms" }}
@@ -89,14 +108,30 @@ export default function Home() {
             requirements and working terms into one personalized link that Clients can use to start
             a Project.
           </p>
-          <div className="mg-rise mt-8 flex justify-center" style={{ animationDelay: "260ms" }}>
-            <a
-              href="#creatives"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 text-label text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-pressed"
-            >
-              See what&apos;s coming
-              <ArrowDown aria-hidden className="size-4" />
-            </a>
+          <div
+            className="mg-rise mt-8 flex flex-wrap justify-center gap-3"
+            style={{ animationDelay: "260ms" }}
+          >
+            {launched ? (
+              <>
+                <Link href={CREATE_HREF} className={primaryCta}>
+                  Create Your Link
+                  <ArrowRight aria-hidden className="size-4" />
+                </Link>
+                <a
+                  href="#creatives"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-strong bg-surface px-5 text-label text-foreground transition-colors hover:bg-surface-subtle"
+                >
+                  See how it works
+                  <ArrowDown aria-hidden className="size-4" />
+                </a>
+              </>
+            ) : (
+              <a href="#creatives" className={primaryCta}>
+                See what&apos;s coming
+                <ArrowDown aria-hidden className="size-4" />
+              </a>
+            )}
           </div>
 
           <div className="mg-rise mt-16 sm:mt-20" style={{ animationDelay: "380ms" }}>
@@ -175,16 +210,36 @@ export default function Home() {
               aria-hidden
               className="pointer-events-none absolute -bottom-40 left-1/2 h-80 w-[640px] -translate-x-1/2 rounded-full bg-[var(--glow-a)] blur-[90px]"
             />
-            <p className="relative inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-caption font-medium text-foreground-secondary">
-              <span className="mg-pulse size-1.5 rounded-full bg-success" />
-              Launch status
-            </p>
-            <p className="relative mx-auto mt-6 max-w-[20ch] text-h1 text-balance">
-              Modgeto is currently preparing for launch.
-            </p>
-            <p className="relative mx-auto mt-4 max-w-[48ch] text-body text-foreground-secondary">
-              Services, Briefs and Project starts for independent Creatives.
-            </p>
+            {launched ? (
+              <>
+                <p className="relative mx-auto max-w-[20ch] text-h1 text-balance">
+                  Create your link. Share it everywhere.
+                </p>
+                <p className="relative mx-auto mt-4 max-w-[48ch] text-body text-foreground-secondary">
+                  Your first Service is free. Set up how you work, then let Clients start from one
+                  link.
+                </p>
+                <div className="relative mt-8 flex justify-center">
+                  <Link href={CREATE_HREF} className={primaryCta}>
+                    Create Your Link
+                    <ArrowRight aria-hidden className="size-4" />
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="relative inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-caption font-medium text-foreground-secondary">
+                  <span className="mg-pulse size-1.5 rounded-full bg-success" />
+                  Launch status
+                </p>
+                <p className="relative mx-auto mt-6 max-w-[20ch] text-h1 text-balance">
+                  Modgeto is currently preparing for launch.
+                </p>
+                <p className="relative mx-auto mt-4 max-w-[48ch] text-body text-foreground-secondary">
+                  Services, Briefs and Project starts for independent Creatives.
+                </p>
+              </>
+            )}
           </div>
         </section>
       </main>

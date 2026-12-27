@@ -45,11 +45,12 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 14d-1 (release journeys):** done 24 Dec 2026 (D-070), commit `ef3f19a`. `pnpm e2e` runs the core Creative and Client journeys on phone and desktop against local Supabase; historical integrity and PRD §29 edge cases are tested, and three gaps are closed (price or terms changing on Review, Service link redirects, keeping a payment method). See the ROADMAP row.
 - **Phase 14d-2 (accessibility and copy):** done 24 Dec 2026 (D-071), commit `624f182`. `pnpm e2e` also runs axe (WCAG 2.2 A/AA) on 47 core screens at phone and desktop size, plus keyboard and dialog-focus checks; the copy matches doc 09.
 - **Phase 14d-3 (security review):** done 27 Dec 2026 (D-072), commit `fe21038`. No Critical or High findings; sign-in, sign-up and reset are limited and checked, production builds never log codes or emails, shared pages give real 404s and redirects, and database permissions are tightened with a test that keeps them so.
-- **Next:** Phase 15 (launch): environment settings, the real-phone pass (RC-010) and a screen-reader check.
+- **Phase 15a (launch preparation):** done 27 Dec 2026 (D-073). Seven launch categories in every database, payment details stay free text, and a separate launch switch (`PRODUCT_LAUNCHED`) that also gives the landing page its sign-up and sign-in links.
+- **Next:** Phase 15b (privacy, terms and refund pages), then 15c (Sentry), then the launch settings, the real-phone pass (RC-010) and a screen-reader check.
 
 ## Waiting on the owner
 
-- Open questions Q6 and Q7 (ROADMAP).
+- At launch: `PRODUCT_LAUNCHED=true` in Vercel Production (with `ENABLE_DEV_ROUTES` unset there), then redeploy (D-073).
 - Before launch, on real phones: the core Creative and Client journeys (RC-010), as in `e2e/README.md`.
 - Before launch, on the hosted Supabase project: Brevo as the custom SMTP, the email templates from `supabase/templates/`, the site URL and redirect URLs, email confirmation on, anonymous sign-ins on (Guests), and higher anonymous and sign-in/sign-up rate limits, because the server calls Supabase Auth for everyone (D-054).
 - Phone codes: before launch, the Termii and `SUPABASE_SERVICE_ROLE_KEY` values in Vercel. For texts instead of calls: CAC registration, a website with a Nigerian address, and the saved "Modgeto" Sender ID request finished in Termii (2–4 weeks).

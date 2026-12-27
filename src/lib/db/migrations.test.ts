@@ -24,6 +24,8 @@ import {
   GUEST_STARTS_PER_NETWORK_HOUR,
   PHONE_SEND_LIMITS,
 } from "@/features/auth/policy";
+import { categories } from "@/lib/fixtures";
+import { fixtureUuid } from "./seed-from-fixtures";
 
 const dir = join(process.cwd(), "supabase", "migrations");
 const sql = readdirSync(dir)
@@ -33,6 +35,16 @@ const sql = readdirSync(dir)
   .join("\n");
 
 describe("database mirrors the domain", () => {
+  it("adds the same launch categories as the fixtures (D-073)", () => {
+    const block = sql.slice(sql.indexOf("insert into public.service_categories (id, name"));
+    const rows = [
+      ...block.slice(0, block.indexOf(";")).matchAll(/\('([^']+)', '([^']+)', (\d+), true\)/g),
+    ];
+    expect(rows.map((m) => [m[1], m[2], Number(m[3])])).toEqual(
+      categories.map((c) => [fixtureUuid(c.id), c.name, c.displayOrder]),
+    );
+  });
+
   it("reserves exactly the usernames the domain reserves (D-021)", () => {
     const block = sql.slice(sql.indexOf("insert into public.reserved_usernames"));
     const values = block.slice(0, block.indexOf(";"));

@@ -64,13 +64,13 @@ describe("applyCategoryCommand (docs/05 §28)", () => {
   it("creates at the end with a clean, unique name", () => {
     const r = applyCategoryCommand(
       categories,
-      { type: "CREATE", name: "  Audio   and Music " },
+      { type: "CREATE", name: "  Illustration   and Comics " },
       newId,
     );
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const last = r.value.at(-1)!;
-    expect(last).toMatchObject({ name: "Audio and Music", active: true });
+    expect(last).toMatchObject({ name: "Illustration and Comics", active: true });
     expect(last.displayOrder).toBe(categories.length + 1);
     const dup = applyCategoryCommand(r.value, { type: "CREATE", name: "design" }, newId);
     expect(!dup.ok && dup.error.code).toBe("NAME_TAKEN");
@@ -125,7 +125,7 @@ describe("applyCategoryCommand (docs/05 §28)", () => {
         .map((c) => c.id)
         .slice(0, 3),
     ).toEqual(["cat-design", "cat-writing", "cat-development"]);
-    expect(r.value.map((c) => c.displayOrder)).toEqual([1, 2, 3, 4]);
+    expect(r.value.map((c) => c.displayOrder)).toEqual(categories.map((_, i) => i + 1));
     const top = applyCategoryCommand(
       categories,
       { type: "MOVE", id: "cat-design", direction: "UP" },
