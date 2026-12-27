@@ -1,4 +1,4 @@
-# Release journeys (Phase 14d-1, D-070)
+# Release journeys and accessibility (Phases 14d-1 and 14d-2, D-070, D-071)
 
 Playwright runs the V1 release journeys against the **local** Supabase stack in the Chrome installed on this machine, once at phone size (390 × 844, touch) and once at desktop size (1366 × 900). Each size starts from a fresh `supabase db reset`, so never point it at a hosted project.
 
@@ -46,3 +46,13 @@ pnpm e2e        # starts its own dev server on http://127.0.0.1:3100
 | Session expiry during editing | Not automated: drafts and the Builder's working copy save as you go, and sign-in returns to the page |
 | Capacity downgrade without prior selection | `subscription_renewals.test.sql`, `capacity.test.ts` |
 | Published Service invalid after removed dependencies | `keep_payment_method.test.sql`, `pricing.test.ts`, `services.test.sql` |
+
+## Accessibility (Phase 14d-2, D-071)
+
+`accessibility.spec.ts` runs at both sizes:
+
+- **axe (WCAG 2.0, 2.1 and 2.2, levels A and AA)** on 47 screens: the landing page, storefront, Service page and the configure, Brief and Review steps as a Guest; sign-in, sign-up, password reset, the account-deleted page and "Page not found"; the Client's Home, Requests (one awaiting payment, one with a change proposal), Projects, notifications and account settings; the Creative's Dashboard, Requests, Projects, Services, a Service in the builder, profile, subscription, notifications and settings; and the Admin workspace. Each screen is checked after its entrance animations settle.
+- **Keyboard.** On public, Client-flow and Creative screens the first Tab reaches "Skip to content", which moves focus into the main content, and each of the first 12 Tab stops shows a visible focus indicator (the area around it must look different focused and unfocused; cards with a stretched link or a selection control are compared as a whole, because the ring is drawn on the card).
+- **Dialogs.** A dialog takes focus, keeps it inside while tabbing, closes on Escape and returns focus to the button that opened it, without changing anything.
+
+What it can't prove: axe finds failures but not conformance. Screen-reader announcements (VoiceOver, TalkBack, NVDA), 200% zoom and reflow, and the real-phone pass (RC-010) stay manual checks.

@@ -139,7 +139,7 @@ const CLIENT_LIST: ListConfig<ClientRequestGroup> = {
     READY_TO_START: {
       title: "Nothing ready to start",
       description:
-        "Requests with everything agreed and paid appear here until the Creative starts the Project.",
+        "Requests with the terms agreed and any commitment confirmed appear here until the Creative starts the Project.",
     },
     CLOSED: {
       title: "No closed Requests",

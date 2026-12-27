@@ -663,6 +663,20 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 
 **Known limits.** Moved links redirect inside the streamed page, so the browser follows a client-side redirect rather than a 307 status; storefront pages that aren't found also answer with status 200 and the "Page not found" page (both predate this change; noted for 14d-3). Session expiry during editing (PRD §29) is covered by autosave and the sign-in return path, not by an automated test.
 
+### D-071 Accessibility and copy audit (24 December 2026)
+
+**What was checked.** Phase 14d-2 added `e2e/accessibility.spec.ts`: axe's WCAG 2.2 A and AA rules on 47 core screens for Guests, Clients, Creatives and Admins at phone and desktop size; a keyboard check that "Skip to content" is the first stop and works, and that focus is visible on each Tab stop; and a dialog check (focus held inside, Escape closes, focus returns). The product copy was searched against doc 09: the avoid-list terms (§13, §14), exclamation marks and repeated punctuation, emoji, the external payment note wherever payment instructions or details appear, and private reasons on public unavailable states.
+
+**Fixed.**
+
+- The builder's Link field had no programmatic label (axe critical): it now uses the field's control, so "Link" and its description reach screen readers. Its link prefix moved to secondary text for contrast (4.34:1 to above 4.5:1 on the grey).
+- The landing page's product preview: "Available for new Projects" used the raw Success green as text (3.14:1); it now uses the Success text token. The selected package's note moved from muted to secondary text on the Indigo tint (4.29:1).
+- Copy: the Ready to Start empty state said Requests there were "paid" (doc 09 §13: Ready to Start, not Paid); it now says "the terms agreed and any commitment confirmed". The builder's Add-ons section said "Extras" (doc 09 §13: Add-on, not Extra); it now says "Add-ons".
+
+**Already right.** Every shell has a working skip link, dialogs manage focus, the payment note appears on the Service page, the payment instructions, the builder, settings, onboarding, emails and the Project and admin screens, and public unavailable states give no reason.
+
+**Known limits.** Automated checks find failures, not conformance. Screen-reader announcements, 200% zoom and reflow, and the real-phone pass (RC-010) stay manual checks before launch.
+
 ---
 
 ## 6. Tracked Risks

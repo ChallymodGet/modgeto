@@ -1,6 +1,7 @@
 "use client";
 
 /** Basics (SRV-016): name, link, descriptions, category and cover. */
+import { Input as InputPrimitive } from "@base-ui/react/input";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { OptionSelect } from "@/components/ui/select";
@@ -54,10 +55,12 @@ export function BasicsSection({ service, update, blockers, ctx }: SectionProps) 
         error={slugProblem}
       >
         <div className="flex min-w-0 items-stretch overflow-hidden rounded-md border border-border-control bg-surface has-[input:focus-visible]:border-primary has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-primary/20">
-          <span className="flex shrink-0 items-center border-r border-border bg-surface-subtle px-3 text-body-sm text-foreground-muted">
+          <span className="flex shrink-0 items-center border-r border-border bg-surface-subtle px-3 text-body-sm text-foreground-secondary">
             <span className="hidden sm:inline">{ctx.siteHost}</span>/{ctx.creative.username}/
           </span>
-          <input
+          {/* Base UI's Input registers with the field, so the "Link" label and
+              description reach the control. */}
+          <InputPrimitive
             value={service.slug}
             maxLength={60}
             autoCapitalize="none"

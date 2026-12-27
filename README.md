@@ -43,7 +43,8 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 14b (Turnstile and Guest clean-up):** done 24 Dec 2026 (D-068), commit `e6ec4dd`. A Cloudflare Turnstile check runs before a Guest session starts; Guests unused for 30 days are deleted with their drafts and files by the hourly `/api/jobs/cleanup`. Set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (Cloudflare's test keys work locally); see the ROADMAP row.
 - **Phase 14c (account deletion):** done 24 Dec 2026 (D-069), commit `1127841`. People can delete their account once their Requests are closed and Projects completed; it is locked at once and anonymised 30 days later, keeping shared history for the other person. See the ROADMAP row.
 - **Phase 14d-1 (release journeys):** done 24 Dec 2026 (D-070), commit `ef3f19a`. `pnpm e2e` runs the core Creative and Client journeys on phone and desktop against local Supabase; historical integrity and PRD §29 edge cases are tested, and three gaps are closed (price or terms changing on Review, Service link redirects, keeping a payment method). See the ROADMAP row.
-- **Next:** Phase 14d-2 (accessibility and copy audit), then 14d-3 (security review).
+- **Phase 14d-2 (accessibility and copy):** done 24 Dec 2026 (D-071). `pnpm e2e` also runs axe (WCAG 2.2 A/AA) on 47 core screens at phone and desktop size, plus keyboard and dialog-focus checks; the copy matches doc 09.
+- **Next:** Phase 14d-3 (security review).
 
 ## Waiting on the owner
 

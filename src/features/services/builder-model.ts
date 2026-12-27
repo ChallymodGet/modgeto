@@ -27,7 +27,7 @@ export const SECTION_META: Record<BuilderSection, { label: string; description: 
   },
   "addons-options": {
     label: "Add-ons and Options",
-    description: "Extras the Client can add, and choices they make while configuring.",
+    description: "Add-ons the Client can choose, and choices they make while configuring.",
   },
   "delivery-revisions": {
     label: "Delivery and Revisions",

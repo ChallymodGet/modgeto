@@ -99,7 +99,7 @@ export function HeroPreview() {
                   </p>
                 </div>
               </div>
-              <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-success-border bg-success-subtle px-3 py-1 text-caption font-medium text-success">
+              <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-success-border bg-success-subtle px-3 py-1 text-caption font-medium text-success-text">
                 <span className="mg-pulse size-1.5 rounded-full bg-success" />
                 Available for new Projects
               </p>
@@ -123,7 +123,7 @@ export function HeroPreview() {
                   >
                     <div className="max-w-full min-w-0">
                       <p className="truncate text-label text-foreground">{s.name}</p>
-                      <p className="text-caption text-foreground-muted">
+                      <p className="text-caption text-foreground-secondary">
                         {s.note} · {s.meta}
                       </p>
                     </div>
