@@ -44,7 +44,7 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 14c (account deletion):** done 24 Dec 2026 (D-069), commit `1127841`. People can delete their account once their Requests are closed and Projects completed; it is locked at once and anonymised 30 days later, keeping shared history for the other person. See the ROADMAP row.
 - **Phase 14d-1 (release journeys):** done 24 Dec 2026 (D-070), commit `ef3f19a`. `pnpm e2e` runs the core Creative and Client journeys on phone and desktop against local Supabase; historical integrity and PRD §29 edge cases are tested, and three gaps are closed (price or terms changing on Review, Service link redirects, keeping a payment method). See the ROADMAP row.
 - **Phase 14d-2 (accessibility and copy):** done 24 Dec 2026 (D-071), commit `624f182`. `pnpm e2e` also runs axe (WCAG 2.2 A/AA) on 47 core screens at phone and desktop size, plus keyboard and dialog-focus checks; the copy matches doc 09.
-- **Phase 14d-3 (security review):** done 27 Dec 2026 (D-072). No Critical or High findings; sign-in, sign-up and reset are limited and checked, production builds never log codes or emails, shared pages give real 404s and redirects, and database permissions are tightened with a test that keeps them so.
+- **Phase 14d-3 (security review):** done 27 Dec 2026 (D-072), commit `fe21038`. No Critical or High findings; sign-in, sign-up and reset are limited and checked, production builds never log codes or emails, shared pages give real 404s and redirects, and database permissions are tightened with a test that keeps them so.
 - **Next:** Phase 15 (launch): environment settings, the real-phone pass (RC-010) and a screen-reader check.
 
 ## Waiting on the owner
