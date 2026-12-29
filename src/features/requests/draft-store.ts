@@ -116,6 +116,9 @@ export function clearDraft(serviceId: string) {
   void deleteDraftAction(serviceId).catch(() => undefined);
 }
 
+/** Browser copies removed on sign-out: Request drafts and Creative onboarding drafts. */
+const SIGN_OUT_PREFIXES = ["mg-draft:", "mg-onboarding:"];
+
 /**
  * Removes every draft copy from this browser, on sign-out, so the next person
  * on a shared device never sees them. Server drafts stay with their owner.
@@ -125,7 +128,7 @@ export function clearLocalDrafts() {
     const keys: string[] = [];
     for (let i = 0; i < window.localStorage.length; i++) {
       const k = window.localStorage.key(i);
-      if (k?.startsWith("mg-draft:")) keys.push(k);
+      if (k && SIGN_OUT_PREFIXES.some((p) => k.startsWith(p))) keys.push(k);
     }
     keys.forEach((k) => window.localStorage.removeItem(k));
   } catch {

@@ -49,6 +49,10 @@ test("RC-001: a new Creative publishes their first Service", async ({ page }) =>
   await page.getByLabel("Payment details").fill("Bisi Adebayo, Example Bank, 0123456789");
   await page.getByRole("button", { name: "Save method" }).click();
   await page.getByRole("button", { name: "Finish setup" }).click();
+  await expect(page.getByRole("link", { name: "Go to your Dashboard" })).toBeVisible();
+  // The payment details are saved to the account, not left in this browser.
+  const stored = await page.evaluate(() => JSON.stringify({ ...window.localStorage }));
+  expect(stored).not.toContain("0123456789");
   await page.getByRole("link", { name: "Go to your Dashboard" }).click();
   await expect(page).toHaveURL(/\/app\/creative/);
 

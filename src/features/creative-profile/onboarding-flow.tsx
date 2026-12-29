@@ -184,7 +184,13 @@ export function OnboardingFlow({ userId, fullName }: { userId: string; fullName:
         return;
       }
     }
-    save({ paymentSkipped: skipped, completedAt: new Date().toISOString() });
+    // Keep only what the finished screen shows. The rest, payment details
+    // included, has no reason to stay in this browser.
+    store.write({
+      identity: store.read()?.identity,
+      paymentSkipped: skipped,
+      completedAt: new Date().toISOString(),
+    });
     go("done");
   };
 
@@ -252,6 +258,7 @@ export function OnboardingFlow({ userId, fullName }: { userId: string; fullName:
 }
 
 function nextIncomplete(d: Draft): StepId {
+  if (d.completedAt) return "done";
   if (!d.identity) return "identity";
   if (!d.profile) return "profile";
   if (!d.business) return "business";

@@ -705,6 +705,18 @@ Supabase can make a Guest into a full account with the same user ID only in two 
 
 Still to come in Phase 15: privacy, terms and refund pages with footer links (15b), and error monitoring with Sentry (15c), all owner-approved.
 
+### D-074 Privacy notice, terms and refund policy (27 December 2026)
+
+**Rulings (owner-approved).**
+
+- **Drafts with placeholders.** `/privacy`, `/terms` and `/refunds` are written from what the app actually does: the data it holds, its six service providers (Supabase, Vercel, Cloudflare R2 and Turnstile, Brevo, Termii, Paystack), retention (D-053, D-061, D-062, D-067, D-068, D-069), browser storage, and the product rules. Nothing about the operator is invented: its legal name and address, the hosting region and transfer safeguard, how long shared records are kept, the minimum age, the refund claim window, and liability and dispute terms stay as [bracketed placeholders] for the owner and a lawyer. The governing law is Nigeria's (Nigeria Data Protection Act 2023).
+- **Refunds: no partial refunds.** Paid capacity isn't refunded or credited for part of a month; lowering or ending it takes effect at the end of the paid month; upgrades start a new month with no proration (D-015); deleting an account ends paid capacity without a refund (D-069). Charges made by mistake (twice for one month, after ending paid capacity took effect, or a wrong amount) are refunded in full on request, through Paystack. Client Project payments are outside the policy: Modgeto doesn't collect them.
+- **Always public.** The legal pages are served before launch too (Paystack usually asks for them before activating a merchant account); the launch switch (D-073) doesn't hide them. They use a plain layout without the product's Sign in link, which is a 404 before launch.
+- **Marked as drafts.** While `LEGAL_DRAFT` is true (`src/lib/legal.ts`), each page shows "Draft for review" and is noindex. Approving them means filling every placeholder, setting it to false and updating the date.
+- **Footer links** to all three on the landing page, storefronts and the sign-in screens (sign-up, sign-in, verification). The contact address is modgetdesigns@gmail.com.
+- **Keep them current.** Adding a service provider or changing what is stored or for how long means updating the privacy notice in the same change; Sentry (15c) is the next.
+- **Onboarding draft cleared (fix found while drafting).** The Creative onboarding draft in browser storage (`mg-onboarding:<userId>`) held payment details and was never removed, not even on sign-out. Finishing onboarding now keeps only what the finished screen shows (username, whether payment set-up was skipped), and sign-out (`clearLocalDrafts`) removes onboarding drafts along with Request drafts.
+
 ---
 
 ## 6. Tracked Risks

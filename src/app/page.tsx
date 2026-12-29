@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { HeroPreview } from "@/components/marketing/hero-preview";
 import { SpotlightCard } from "@/components/marketing/spotlight-card";
 import { ThemeScript, ThemeToggle } from "@/components/marketing/theme";
+import { LegalLinks } from "@/components/layout/legal-links";
 import { Wordmark } from "@/components/layout/wordmark";
 import { productLaunched } from "@/lib/preview";
 
@@ -255,6 +256,7 @@ export default function Home() {
               <Mail aria-hidden className="size-4" />
               modgetdesigns@gmail.com
             </a>
+            <LegalLinks className="-mx-2" />
             <p>© 2026 Modgeto. Make it easier to start working with you.</p>
           </div>
         </div>

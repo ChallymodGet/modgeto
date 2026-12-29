@@ -64,6 +64,9 @@ test("public and sign-in screens", async ({ page }) => {
     "/auth/sign-up",
     "/auth/forgot-password",
     "/auth/account-deleted",
+    "/privacy",
+    "/terms",
+    "/refunds",
     "/nobody-ever-here",
   ]);
   expect(found, report(found)).toEqual([]);
@@ -217,6 +220,7 @@ test("keyboard: skip link and visible focus", async ({ page }) => {
     "/ada/brand-identity",
     "/ada/brand-identity/configure",
     "/auth/sign-in",
+    "/privacy",
   ]);
   await signIn(page, "ada@example.com");
   const creativeProblems = await checkKeyboard(page, [

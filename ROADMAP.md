@@ -341,15 +341,16 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 | Part | Scope | Status |
 |---|---|---|
 | 15a | Launch categories (Q6), payment details ruling (Q7), separate launch switch, landing page sign-up and sign-in | ✅ Done 27 Dec 2026 (D-073), commit `c8648aa`. |
-| 15b | Privacy notice, terms and refund pages (drafts for review), footer links | Planned. |
+| 15b | Privacy notice, terms and refund pages (drafts for review), footer links | ✅ Done 27 Dec 2026 (D-074). `/privacy`, `/terms` and `/refunds`, public before launch, marked as drafts and noindex; linked from the landing page, storefronts and sign-in screens. Also fixed: the Creative onboarding draft (with payment details) is now cleared from the browser when onboarding finishes and on sign-out. |
 | 15c | Error monitoring with Sentry | Planned. |
 
 - [ ] Vercel production and preview environments, secrets, domains, HTTPS.
 - [ ] Hosted Supabase: allow anonymous sign-ins, and raise the anonymous and sign-in/sign-up rate limits, which see the server's address because the server calls Supabase Auth (D-054).
-- [ ] Cloudflare Turnstile keys in Vercel (`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, D-068, D-072): without them any production build, Preview included, starts no Guest sessions and refuses sign-up, sign-in and password reset. Name Cloudflare (Turnstile) in the privacy notice.
+- [ ] Cloudflare Turnstile keys in Vercel (`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, D-068, D-072): without them any production build, Preview included, starts no Guest sessions and refuses sign-up, sign-in and password reset. Cloudflare (Turnstile) is named in the privacy notice (D-074).
 - [ ] `PHONE_CODE_DELIVERY=termii` and `EMAIL_DELIVERY=brevo` in every Vercel environment people use, Preview included: production builds never log codes or emails (D-072).
 - [ ] Supabase Auth dashboard (D-072): redirect allowlist limited to `SITE_URL` paths (no wildcard), "Secure password change" on, and consider its captcha as a second check.
 - [x] `/dev` locked down in production: only `ENABLE_DEV_ROUTES` opens it, never the launch switch (D-073). Done in 15a.
+- [ ] Legal pages (D-074): fill in every [bracketed placeholder] (operator name and address, hosting region and transfer safeguard, retention of shared records, minimum age, refund claim window, liability and dispute terms), have them reviewed, then set `LEGAL_DRAFT = false` and update `LEGAL_UPDATED` in `src/lib/legal.ts`.
 - [ ] At launch: set `PRODUCT_LAUNCHED=true` in Vercel Production, leave `ENABLE_DEV_ROUTES` unset there, and redeploy (D-073).
 - [ ] Error monitoring, and backups and restore checks.
 
