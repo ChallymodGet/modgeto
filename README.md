@@ -47,11 +47,13 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 14d-3 (security review):** done 27 Dec 2026 (D-072), commit `fe21038`. No Critical or High findings; sign-in, sign-up and reset are limited and checked, production builds never log codes or emails, shared pages give real 404s and redirects, and database permissions are tightened with a test that keeps them so.
 - **Phase 15a (launch preparation):** done 27 Dec 2026 (D-073), commit `c8648aa`. Seven launch categories in every database, payment details stay free text, and a separate launch switch (`PRODUCT_LAUNCHED`) that also gives the landing page its sign-up and sign-in links.
 - **Phase 15b (legal pages):** done 27 Dec 2026 (D-074), commit `daad2b6`. Draft privacy notice, terms and refund policy at `/privacy`, `/terms` and `/refunds`, public before launch and noindex while drafts, with footer links on the landing page, storefronts and sign-in screens. Placeholders in [brackets] wait for the owner. Also fixed: the onboarding draft, with payment details, no longer stays in the browser after onboarding or sign-out.
-- **Next:** Phase 15c (Sentry), then the launch settings, the real-phone pass (RC-010) and a screen-reader check.
+- **Phase 15c (error monitoring):** done 29 Dec 2026 (D-075). Sentry receives errors from the server and the browser, only from production builds with a DSN, carrying the account id and nothing else about the person.
+- **Next:** the launch settings, the real-phone pass (RC-010) and a screen-reader check.
 
 ## Waiting on the owner
 
 - Legal pages (D-074): fill in the [bracketed placeholders] in `/privacy`, `/terms` and `/refunds`, have them reviewed, then set `LEGAL_DRAFT = false` in `src/lib/legal.ts`.
+- Sentry (D-075): create the project, set `NEXT_PUBLIC_SENTRY_DSN` (and `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` for source maps) in Vercel, turn on "Prevent storing of IP addresses", and send a test error after deploying.
 - At launch: `PRODUCT_LAUNCHED=true` in Vercel Production (with `ENABLE_DEV_ROUTES` unset there), then redeploy (D-073).
 - Before launch, on real phones: the core Creative and Client journeys (RC-010), as in `e2e/README.md`.
 - Before launch, on the hosted Supabase project: Brevo as the custom SMTP, the email templates from `supabase/templates/`, the site URL and redirect URLs, email confirmation on, anonymous sign-ins on (Guests), and higher anonymous and sign-in/sign-up rate limits, because the server calls Supabase Auth for everyone (D-054).

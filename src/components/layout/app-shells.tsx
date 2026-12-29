@@ -13,6 +13,7 @@ import { Callout } from "@/components/ui/callout";
 import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Viewer } from "@/features/auth/viewer";
+import { MonitoringAccount } from "@/lib/monitoring/account";
 import { AccountMenu, type Workspace } from "./account-menu";
 import { BottomNav } from "./bottom-nav";
 import { CLIENT_HOME, CREATIVE_HOME, creativeSettings } from "./nav-items";
@@ -102,6 +103,7 @@ function Frame({ children }: { children: ReactNode }) {
 export function CreativeAppShell({ viewer, children }: ShellProps) {
   return (
     <Frame>
+      <MonitoringAccount id={viewer.user.id} />
       <TopBar
         home={CREATIVE_HOME}
         workspaceLabel="Creative"
@@ -138,6 +140,7 @@ export function CreativeAppShell({ viewer, children }: ShellProps) {
 export function ClientAppShell({ viewer, children }: ShellProps) {
   return (
     <Frame>
+      <MonitoringAccount id={viewer.user.id} />
       <TopBar
         home={CLIENT_HOME}
         workspaceLabel="Client"

@@ -342,7 +342,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 |---|---|---|
 | 15a | Launch categories (Q6), payment details ruling (Q7), separate launch switch, landing page sign-up and sign-in | ✅ Done 27 Dec 2026 (D-073), commit `c8648aa`. |
 | 15b | Privacy notice, terms and refund pages (drafts for review), footer links | ✅ Done 27 Dec 2026 (D-074), commit `daad2b6`. `/privacy`, `/terms` and `/refunds`, public before launch, marked as drafts and noindex; linked from the landing page, storefronts and sign-in screens. Also fixed: the Creative onboarding draft (with payment details) is now cleared from the browser when onboarding finishes and on sign-out. |
-| 15c | Error monitoring with Sentry | Planned. |
+| 15c | Error monitoring with Sentry | ✅ Done 29 Dec 2026 (D-075). Errors only (no tracing, logs, replay or session tracking) from the server and the browser, sent only from production builds with a DSN. Reports carry the account id and nothing else about the person; cookies, headers, form contents, query strings and console messages are removed first. Source maps upload only with a token. Sentry is named in the privacy notice. |
 
 - [ ] Vercel production and preview environments, secrets, domains, HTTPS.
 - [ ] Hosted Supabase: allow anonymous sign-ins, and raise the anonymous and sign-in/sign-up rate limits, which see the server's address because the server calls Supabase Auth (D-054).
@@ -352,7 +352,8 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 - [x] `/dev` locked down in production: only `ENABLE_DEV_ROUTES` opens it, never the launch switch (D-073). Done in 15a.
 - [ ] Legal pages (D-074): fill in every [bracketed placeholder] (operator name and address, hosting region and transfer safeguard, retention of shared records, minimum age, refund claim window, liability and dispute terms), have them reviewed, then set `LEGAL_DRAFT = false` and update `LEGAL_UPDATED` in `src/lib/legal.ts`.
 - [ ] At launch: set `PRODUCT_LAUNCHED=true` in Vercel Production, leave `ENABLE_DEV_ROUTES` unset there, and redeploy (D-073).
-- [ ] Error monitoring, and backups and restore checks.
+- [ ] Sentry (D-075): create the project, set `NEXT_PUBLIC_SENTRY_DSN` in Vercel Production and Preview, and `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` for readable stack traces. In the Sentry project settings, turn on "Prevent storing of IP addresses" and keep the data scrubber on; pick the data region and retention, then fill the matching placeholders in the privacy notice. Send one test error after the first deploy and check that it arrives.
+- [ ] Backups and restore checks.
 
 ---
 

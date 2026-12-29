@@ -9,10 +9,9 @@ export const metadata = legalMetadata(
 const contact = <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>;
 
 /**
- * Drafted from what the app does (D-074): data held (docs/03, D-063), the six
- * service providers, retention (D-053, D-061, D-062, D-067, D-068, D-069) and
- * browser storage. Update it when any of those change, and when Sentry is
- * added (15c).
+ * Drafted from what the app does (D-074): data held (docs/03, D-063), the seven
+ * service providers (Sentry added by D-075), retention (D-053, D-061, D-062,
+ * D-067, D-068, D-069) and browser storage. Update it when any of those change.
  */
 const sections: LegalSection[] = [
   {
@@ -104,6 +103,12 @@ const sections: LegalSection[] = [
             submitted&rdquo;, with ids, statuses and amounts. They never include Brief content or
             messages.
           </li>
+          <li>
+            Error reports when something breaks: what failed and where in our code, the page address
+            without anything after the &ldquo;?&rdquo;, your browser&rsquo;s language and time zone,
+            and your account id if you are signed in. They never include your name, email, phone,
+            network address, form contents or passwords.
+          </li>
         </ul>
       </>
     ),
@@ -192,6 +197,10 @@ const sections: LegalSection[] = [
             <strong>Termii</strong>: sending phone verification codes.
           </li>
           <li>
+            <strong>Sentry</strong>: error reports, so we can find and fix problems. It receives
+            only what is listed under &ldquo;Security and usage&rdquo; above.
+          </li>
+          <li>
             <strong>Paystack</strong>: subscription card payments. We send Paystack your email
             address when you pay.
           </li>
@@ -241,6 +250,7 @@ const sections: LegalSection[] = [
           the checks are deleted at once.
         </li>
         <li>Your saved card is deleted when paid capacity ends.</li>
+        <li>Error reports: [error report retention period].</li>
         <li>
           <strong>Deleting your account:</strong> it is locked at once and anonymised after 30 days.
           Your email, phone, password, profile photo, links, payment details, drafts, notifications

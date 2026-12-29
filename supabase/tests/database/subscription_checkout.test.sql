@@ -96,8 +96,9 @@ select throws_ok($$select pg_temp.start('a1', 4, 'NG', 600000, '6')$$, 'P0001', 
   'Past due must be recovered first (D-051)');
 select is(pg_temp.start('a1', 3, 'NG', 400000, '7'), 'RECOVER', 'Recovering pays the same capacity');
 select pg_temp.pay('7', 400000);
-select ok((select status = 'ACTIVE' and current_period_start = (select current_period_end - interval '1 month'
-             from public.creative_subscriptions where creative_id = '00000000-0000-0000-0000-0000000000a1')
+-- Counted forwards, as the period is set: "end minus a month" isn't the start
+-- when the month is short (29 Jan + 1 month = 28 Feb).
+select ok((select status = 'ACTIVE' and current_period_end = current_period_start + interval '1 month'
            from public.creative_subscriptions where creative_id = '00000000-0000-0000-0000-0000000000a1'),
   'and is active again');
 

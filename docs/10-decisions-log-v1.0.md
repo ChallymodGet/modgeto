@@ -719,6 +719,18 @@ Still to come in Phase 15: privacy, terms and refund pages with footer links (15
 
 ---
 
+### D-075 Error monitoring with Sentry (29 December 2026)
+
+**Rulings (owner-approved).**
+
+- **Errors only.** Sentry (`@sentry/nextjs`) receives errors: crashes and unexpected failures in Server Components, route handlers, Server Actions (`onRequestError`) and the browser (uncaught errors, and render errors caught by route error pages that didn't come from the server). No performance tracing, logs, session replay or session tracking (the browser's session tracking reports every page load and asks Sentry to store the network address, so it is left out).
+- **Server and browser.** Set up in `src/instrumentation.ts` and `src/instrumentation-client.ts`, with `src/app/global-error.tsx` for failures of the root layout. Reports are sent only from production builds that have `NEXT_PUBLIC_SENTRY_DSN`, so local runs and tests send nothing. Vercel supplies the environment (production or preview).
+- **The account id only.** A report carries the signed-in account's id (set where the server checks the session, and by the Creative and Client workspaces in the browser, cleared when they close), and nothing else about the person. Every report passes through one scrubbing step (`src/lib/monitoring/scrub.ts`, unit-tested): no email, phone, name or network address (`sendDefaultPii: false`), no cookies, headers or request bodies, no query strings (they can hold sign-in tokens) in the page address, the path Next.js records or breadcrumbs, no console messages, and no values of server variables (`includeLocalVariables: false`). Checked against a production build with a local stand-in for Sentry.
+- **Source maps.** Uploaded at build time only when `SENTRY_AUTH_TOKEN` (with `SENTRY_ORG` and `SENTRY_PROJECT`) is set, then removed from the build so they are never served. Without the token, builds skip the upload. Build telemetry to Sentry is off.
+- **Privacy notice.** Sentry is named as a service provider, with what error reports contain; its data region and retention are placeholders until the owner creates the project. The owner also turns on "Prevent storing of IP addresses" in the Sentry project settings.
+
+---
+
 ## 6. Tracked Risks
 
 These are not decisions. They should be validated early.

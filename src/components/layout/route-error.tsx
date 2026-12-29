@@ -1,5 +1,6 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 import { ErrorState } from "@/components/ui/error-state";
 
@@ -15,7 +16,9 @@ export function RouteError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Replaced by structured logging in Phase 11.
+    // Errors from the server carry a digest and were already reported there
+    // (onRequestError); only errors that happened in this browser are sent (D-075).
+    if (!error.digest) Sentry.captureException(error);
     console.error(error);
   }, [error]);
 

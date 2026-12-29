@@ -4,6 +4,7 @@
  * them to their own profile and their own notifications (8e-2d).
  */
 import "server-only";
+import * as Sentry from "@sentry/nextjs";
 import { loadCreative } from "@/features/data/supabase-repositories";
 import { forWorkspace } from "@/features/notifications/model";
 import { serverClient } from "@/lib/supabase/server-client";
@@ -17,6 +18,9 @@ export async function sessionUserId(): Promise<string | null> {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub || claims.is_anonymous === true) return null;
+  // Error reports from this request carry the account id, and nothing else
+  // about the person (D-075).
+  Sentry.setUser({ id: claims.sub });
   return claims.sub;
 }
 
