@@ -341,7 +341,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 | Part | Scope | Status |
 |---|---|---|
 | 15a | Launch categories (Q6), payment details ruling (Q7), separate launch switch, landing page sign-up and sign-in | ✅ Done 27 Dec 2026 (D-073), commit `c8648aa`. |
-| 15b | Privacy notice, terms and refund pages (drafts for review), footer links | ✅ Done 27 Dec 2026 (D-074). `/privacy`, `/terms` and `/refunds`, public before launch, marked as drafts and noindex; linked from the landing page, storefronts and sign-in screens. Also fixed: the Creative onboarding draft (with payment details) is now cleared from the browser when onboarding finishes and on sign-out. |
+| 15b | Privacy notice, terms and refund pages (drafts for review), footer links | ✅ Done 27 Dec 2026 (D-074), commit `daad2b6`. `/privacy`, `/terms` and `/refunds`, public before launch, marked as drafts and noindex; linked from the landing page, storefronts and sign-in screens. Also fixed: the Creative onboarding draft (with payment details) is now cleared from the browser when onboarding finishes and on sign-out. |
 | 15c | Error monitoring with Sentry | Planned. |
 
 - [ ] Vercel production and preview environments, secrets, domains, HTTPS.
