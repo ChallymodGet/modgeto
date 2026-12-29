@@ -252,6 +252,9 @@ const sections: LegalSection[] = [
         <li>Your saved card is deleted when paid capacity ends.</li>
         <li>Error reports: [error report retention period].</li>
         <li>
+          Database backups: up to 3 months. A deleted account stays in backups until they expire.
+        </li>
+        <li>
           <strong>Deleting your account:</strong> it is locked at once and anonymised after 30 days.
           Your email, phone, password, profile photo, links, payment details, drafts, notifications
           and saved card are removed. Your username stays reserved and your Services are kept

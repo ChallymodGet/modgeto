@@ -18,6 +18,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
+    "db:backup": "node --env-file-if-exists=.env.local scripts/db-backup.mjs",
+    "db:restore-check": "node scripts/db-restore-check.mjs",
     "db:seed": "vitest run src/lib/db/seed-from-fixtures.test.ts -u",
     "files:start": "node --env-file-if-exists=.env.local scripts/files-local.mjs start",
     "files:stop": "node --env-file-if-exists=.env.local scripts/files-local.mjs stop",

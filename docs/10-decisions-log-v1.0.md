@@ -731,6 +731,21 @@ Still to come in Phase 15: privacy, terms and refund pages with footer links (15
 
 ---
 
+### D-076 Database backups and restore checks (29 December 2026)
+
+**Rulings (owner-approved scope: backups and restore checks, no product changes).**
+
+- **Supabase's backups first.** The hosted project runs on Pro or above for daily backups (Free has none, per Supabase's documentation checked 29 December 2026). Point-in-Time Recovery is optional and paid.
+- **Our own backups too.** `pnpm db:backup` (`scripts/db-backup.mjs`) saves Supabase's documented dump (roles, schema, data) from `SUPABASE_DB_URL`, never printing it, plus three things the dump alone loses, found by test restores:
+  - `privileges.sql`: the exact permissions of every public table, column, sequence and function, and the default permissions. A new project gives anon and authenticated full rights, `TRUNCATE` included, on every table the restore creates, and the dump only adds grants, so a plain restore would undo D-072.
+  - `platform-triggers.sql`: our triggers on Supabase's auth tables (`on_auth_user_saved`), which the schema dump leaves out, so sign-up would stop creating profiles.
+  - Migration history, so a restored project doesn't run every migration again.
+- **Restore checks.** `pnpm db:restore-check` (`scripts/db-restore-check.mjs`) restores a backup into a throwaway local container prepared like a new Supabase project, then requires every public, auth and migration-history row count, and every permission, row level security setting, policy, function body and trigger, to match a fingerprint taken from the source at backup time. It never touches a real project. Checked against the local database, through both the local and the URL path, and shown to fail when the permissions step is left out.
+- **Schedule and handling.** Weekly, and before risky migrations; keep 4 weekly and 3 monthly backups. Backups hold personal data: stored encrypted off the computer, never in the repository (`backups/` is git-ignored). The privacy notice says backups are kept up to 3 months, and a deleted account stays in them until they expire.
+- **Not covered.** Files in R2 and settings outside the database (Vercel, Supabase Auth, Brevo, Paystack, Termii, Sentry). Protecting R2 against deletion is an open owner decision. Runbook: `docs/runbooks/backups.md`.
+
+---
+
 ## 6. Tracked Risks
 
 These are not decisions. They should be validated early.

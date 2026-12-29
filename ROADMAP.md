@@ -252,7 +252,7 @@ The order follows CLAUDE.md §20. Rows marked ➕ are screens from the doc 06 in
 - [ ] Integration tests against a local Supabase instance.
 - [x] **Security gate (from the 7.13 quality review):** payment methods reach the Client only from the server, and only when the stored Request is at the payment stage (PAY-003). In the fixture phase the Client Request page receives the Service's methods up front and hides them until then; that must not ship. Covered by an authorization test. Done in 8e-2c-1.
 - [x] **Security gate:** every Request command runs as a Server Action that loads the Request and checks the caller is its Creative or Client before `applyCreativeCommand` / `applyClientCommand`; the fixture phase runs them in the browser. Done in 8e-2c-2.
-- [ ] Rate limiting on Server Actions that read by user input (e.g. `checkUsername`), alongside Phase 9 auth limits.
+- [x] Rate limiting on Server Actions that read by user input (e.g. `checkUsername`), alongside Phase 9 auth limits. Done in 14d-3 (D-072).
 - [x] **Security gate (from the 9a quality review):** Admin pages and Admin actions check `is_admin()` on the server themselves. In 9a only the Admin layout checks, which is enough while Admin data is fixtures but not once it is real (layouts are not re-run on every navigation). Done in 8e-2e.
 
 ## Phase 9: Authentication and verification
@@ -343,6 +343,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 | 15a | Launch categories (Q6), payment details ruling (Q7), separate launch switch, landing page sign-up and sign-in | ✅ Done 27 Dec 2026 (D-073), commit `c8648aa`. |
 | 15b | Privacy notice, terms and refund pages (drafts for review), footer links | ✅ Done 27 Dec 2026 (D-074), commit `daad2b6`. `/privacy`, `/terms` and `/refunds`, public before launch, marked as drafts and noindex; linked from the landing page, storefronts and sign-in screens. Also fixed: the Creative onboarding draft (with payment details) is now cleared from the browser when onboarding finishes and on sign-out. |
 | 15c | Error monitoring with Sentry | ✅ Done 29 Dec 2026 (D-075), commit `e8e1339`. Errors only (no tracing, logs, replay or session tracking) from the server and the browser, sent only from production builds with a DSN. Reports carry the account id and nothing else about the person; cookies, headers, form contents, query strings and console messages are removed first. Source maps upload only with a token. Sentry is named in the privacy notice. |
+| 15d | Database backups and restore checks | ✅ Done 29 Dec 2026 (D-076). `pnpm db:backup` saves Supabase's documented dump plus the exact permissions, our auth trigger and migration history, which the dump alone loses; `pnpm db:restore-check` restores it into a throwaway container and checks every row count and security fact against the source. Runbook: `docs/runbooks/backups.md`. |
 
 - [ ] Vercel production and preview environments, secrets, domains, HTTPS.
 - [ ] Hosted Supabase: allow anonymous sign-ins, and raise the anonymous and sign-in/sign-up rate limits, which see the server's address because the server calls Supabase Auth (D-054).
@@ -353,7 +354,8 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 - [ ] Legal pages (D-074): fill in every [bracketed placeholder] (operator name and address, hosting region and transfer safeguard, retention of shared records, minimum age, refund claim window, liability and dispute terms), have them reviewed, then set `LEGAL_DRAFT = false` and update `LEGAL_UPDATED` in `src/lib/legal.ts`.
 - [ ] At launch: set `PRODUCT_LAUNCHED=true` in Vercel Production, leave `ENABLE_DEV_ROUTES` unset there, and redeploy (D-073).
 - [ ] Sentry (D-075): create the project, set `NEXT_PUBLIC_SENTRY_DSN` in Vercel Production and Preview, and `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` for readable stack traces. In the Sentry project settings, turn on "Prevent storing of IP addresses" and keep the data scrubber on; pick the data region and retention, then fill the matching placeholders in the privacy notice. Send one test error after the first deploy and check that it arrives.
-- [ ] Backups and restore checks.
+- [x] Backups and restore checks (D-076): `pnpm db:backup` and `pnpm db:restore-check`, runbook in `docs/runbooks/backups.md`. Done 29 Dec 2026.
+- [ ] Backups (D-076): run the hosted project on Supabase Pro or above (daily backups), set `SUPABASE_DB_URL` (session pooler) in `.env.local`, run the first `pnpm db:backup` and `pnpm db:restore-check`, then weekly; store backups encrypted off this computer. Decide whether the R2 buckets need protection against deletion.
 
 ---
 

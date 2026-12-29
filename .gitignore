@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Playwright release journeys
 /e2e/.output/
+
+# database backups hold personal data: never commit them (D-076)
+/backups/
