@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   type AllocatableService,
+  addBillingMonth,
+  billingAnchorDay,
   allocateCapacity,
   capacityPrice,
   cheaperLargerOffer,
@@ -176,5 +178,24 @@ describe("allocation when capacity drops (D-016)", () => {
     const { keep, deactivate } = allocateCapacity({ services, limit: 1 });
     expect([...keep, ...deactivate]).not.toContain("draft");
     expect([...keep, ...deactivate]).not.toContain("old");
+  });
+});
+
+describe("billing periods (D-077)", () => {
+  it("renews on the cycle's day, or the month's last day when shorter", () => {
+    expect(addBillingMonth("2027-01-31T09:00:00.000Z", 31)).toBe("2027-02-28T09:00:00.000Z");
+    expect(addBillingMonth("2027-02-28T09:00:00.000Z", 31)).toBe("2027-03-31T09:00:00.000Z");
+    expect(addBillingMonth("2027-03-31T09:00:00.000Z", 31)).toBe("2027-04-30T09:00:00.000Z");
+    expect(addBillingMonth("2028-01-31T09:00:00.000Z", 31)).toBe("2028-02-29T09:00:00.000Z");
+  });
+
+  it("rolls into the next year and keeps the time of day", () => {
+    expect(addBillingMonth("2027-12-31T23:30:00.000Z", 31)).toBe("2028-01-31T23:30:00.000Z");
+    expect(addBillingMonth("2027-01-15T12:00:00.000Z", 15)).toBe("2027-02-15T12:00:00.000Z");
+  });
+
+  it("counts days in UTC", () => {
+    expect(billingAnchorDay("2027-01-31T23:30:00-02:00")).toBe(1);
+    expect(addBillingMonth("2027-01-31T23:30:00-02:00", 1)).toBe("2027-03-01T01:30:00.000Z");
   });
 });

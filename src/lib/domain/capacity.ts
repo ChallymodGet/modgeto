@@ -197,3 +197,34 @@ export function allocateCapacity(input: AllocationInput): Allocation {
     deactivate: ordered.filter((s) => !keep.includes(s.id)).map((s) => s.id),
   };
 }
+
+/**
+ * The day of the month (UTC) a billing cycle began, which every period of
+ * that cycle ends on (D-077).
+ */
+export function billingAnchorDay(cycleStart: string): number {
+  return new Date(cycleStart).getUTCDate();
+}
+
+/**
+ * One month after `from` (UTC), on `anchorDay`, or on the month's last day
+ * when the month is shorter, at the same time of day: 31 Jan, 28 Feb, 31 Mar
+ * (D-077). Matches public.add_billing_month in the database.
+ */
+export function addBillingMonth(from: string, anchorDay: number): string {
+  const d = new Date(from);
+  const year = d.getUTCFullYear();
+  const month = d.getUTCMonth() + 1;
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(
+    Date.UTC(
+      year,
+      month,
+      Math.min(anchorDay, lastDay),
+      d.getUTCHours(),
+      d.getUTCMinutes(),
+      d.getUTCSeconds(),
+      d.getUTCMilliseconds(),
+    ),
+  ).toISOString();
+}

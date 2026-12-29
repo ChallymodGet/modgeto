@@ -196,6 +196,52 @@ describe("confirmPayment and downgrades", () => {
     expect(event.type).toBe("PAYMENT_SUCCEEDED");
   });
 
+  it("renews on the cycle's day after a short month (D-077)", () => {
+    const tunde = sub("u-tunde");
+    const first = value(
+      confirmPayment({
+        subscription: tunde,
+        creativeId: "u-tunde",
+        plan: pay(
+          planChange({ subscription: tunde, services: svc("u-tunde"), target: 3, market: "NG" }),
+        ),
+        now: "2027-01-31T09:00:00.000Z",
+        reference: "r1",
+        newId,
+      }),
+    ).subscription;
+    expect(first).toMatchObject({
+      currentPeriodEnd: "2027-02-28T09:00:00.000Z",
+      billingAnchorDay: 31,
+    });
+
+    const overdue: Subscription = {
+      ...first,
+      status: "PAST_DUE",
+      pastDueSince: first.currentPeriodEnd,
+    };
+    const plan = pay(
+      planChange({ subscription: overdue, services: svc("u-tunde"), target: 3, market: "NG" }),
+    );
+    expect(plan.reason).toBe("RECOVER");
+    expect(
+      value(
+        confirmPayment({
+          subscription: overdue,
+          creativeId: "u-tunde",
+          plan,
+          now: "2027-03-02T10:00:00.000Z",
+          reference: "r2",
+          newId,
+        }),
+      ).subscription,
+    ).toMatchObject({
+      currentPeriodStart: "2027-02-28T09:00:00.000Z",
+      currentPeriodEnd: "2027-03-31T09:00:00.000Z",
+      billingAnchorDay: 31,
+    });
+  });
+
   it("asks a past-due Creative to recover before changing capacity", () => {
     const mira = sub("u-mira");
     for (const target of [1, mira.publishedServiceLimit + 1]) {

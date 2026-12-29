@@ -746,6 +746,16 @@ Still to come in Phase 15: privacy, terms and refund pages with footer links (15
 
 ---
 
+### D-077 Renewal day after a short month (29 December 2026)
+
+**Ruling (owner-approved).** A paid period renews on the day of the month its billing cycle began, or on the month's last day when the month is shorter: a cycle that began on 31 January renews on 28 February, 31 March and 30 April, not on the 28th from February on. Days are counted in UTC, as `subscription_date` shows them.
+
+- A new cycle (the first payment, an upgrade (D-015), or paying again after paid capacity ended) takes its day from the payment. A continuing period (renewal, or recovery after a missed payment, D-051) keeps the cycle's day.
+- The day is stored as `creative_subscriptions.billing_anchor_day`; existing paid periods take it from their current period's start. `public.add_billing_month` (database) and `addBillingMonth` (domain, for sample data) apply the same rule, both tested, including leap years and year ends.
+- Also fixed: sample-data mode added a month with JavaScript's `setMonth`, which turned 31 January into 3 March.
+
+---
+
 ## 6. Tracked Risks
 
 These are not decisions. They should be validated early.

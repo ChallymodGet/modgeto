@@ -10,8 +10,10 @@ import {
   type ServiceLifecycle,
   type SubscriptionState,
   FREE_SUBSCRIPTION,
+  addBillingMonth,
   allocateCapacity,
   applySubscriptionEvent,
+  billingAnchorDay,
   capacityPrice,
   effectiveCapacity,
   ok,
@@ -157,12 +159,6 @@ export function planChange({
   return { kind: "NONE" };
 }
 
-const addMonth = (iso: string) => {
-  const d = new Date(iso);
-  d.setMonth(d.getMonth() + 1);
-  return d.toISOString();
-};
-
 /**
  * Applies a payment once Paystack has confirmed it, never on browser return
  * alone (docs/06 §72). The status change goes through the domain rules: an
@@ -209,7 +205,13 @@ export function confirmPayment({
   );
   if (!state.ok) return state;
   const firstPaid = base.market === null;
-  const periodStart = recovering ? (base.currentPeriodEnd ?? now) : now;
+  const continuing = recovering && base.currentPeriodEnd !== null;
+  const periodStart = continuing ? base.currentPeriodEnd! : now;
+  // A recovered period keeps the cycle's renewal day; a new cycle starts on
+  // the payment day (D-077).
+  const anchor = continuing
+    ? (base.billingAnchorDay ?? billingAnchorDay(base.currentPeriodStart ?? periodStart))
+    : billingAnchorDay(now);
   const next: Subscription = {
     ...base,
     // Chosen once at the first upgrade; later changes need Admin support (D-014).
@@ -219,7 +221,8 @@ export function confirmPayment({
     scheduledServiceLimit: state.value.scheduledServiceLimit,
     pastDueSince: null,
     currentPeriodStart: periodStart,
-    currentPeriodEnd: addMonth(periodStart),
+    currentPeriodEnd: addBillingMonth(periodStart, anchor),
+    billingAnchorDay: anchor,
     cancelAtPeriodEnd: false,
     updatedAt: now,
   };

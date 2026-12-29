@@ -17,6 +17,8 @@ export type Subscription = {
   pastDueSince: Timestamp | null;
   currentPeriodStart: Timestamp | null;
   currentPeriodEnd: Timestamp | null;
+  /** Day of the month (UTC) the billing cycle began; periods end on it (D-077). */
+  billingAnchorDay?: number | null;
   cancelAtPeriodEnd: boolean;
   paystackCustomerCode: string | null;
   paystackSubscriptionCode: string | null;

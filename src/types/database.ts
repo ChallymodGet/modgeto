@@ -728,6 +728,7 @@ export type Database = {
       };
       creative_subscriptions: {
         Row: {
+          billing_anchor_day: number | null;
           cancel_at_period_end: boolean;
           card_brand: string | null;
           card_expires: string | null;
@@ -752,6 +753,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          billing_anchor_day?: number | null;
           cancel_at_period_end?: boolean;
           card_brand?: string | null;
           card_expires?: string | null;
@@ -775,6 +777,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          billing_anchor_day?: number | null;
           cancel_at_period_end?: boolean;
           card_brand?: string | null;
           card_expires?: string | null;
@@ -2575,6 +2578,7 @@ export type Database = {
         }[];
       };
       activate_if_verified: { Args: { p_user: string }; Returns: undefined };
+      add_billing_month: { Args: { p_anchor_day: number; p_from: string }; Returns: string };
       admin_category_command: {
         Args: {
           p_active?: boolean;

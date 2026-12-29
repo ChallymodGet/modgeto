@@ -396,6 +396,7 @@ function toSubscription(r: Row<"creative_subscriptions">): Subscription {
     pastDueSince: r.past_due_since === null ? null : iso(r.past_due_since),
     currentPeriodStart: r.current_period_start === null ? null : iso(r.current_period_start),
     currentPeriodEnd: r.current_period_end === null ? null : iso(r.current_period_end),
+    billingAnchorDay: r.billing_anchor_day,
     cancelAtPeriodEnd: r.cancel_at_period_end,
     paystackCustomerCode: r.paystack_customer_code,
     paystackSubscriptionCode: r.paystack_subscription_code,
