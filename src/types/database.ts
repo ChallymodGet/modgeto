@@ -1016,6 +1016,43 @@ export type Database = {
           },
         ];
       };
+      page_view_counts: {
+        Row: {
+          creative_id: string;
+          day: string;
+          service_id: string | null;
+          views: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          creative_id: string;
+          day: string;
+          service_id?: string | null;
+          views?: number;
+        };
+        Update: {
+          creative_id?: string;
+          day?: string;
+          service_id?: string | null;
+          views?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "page_view_counts_creative_id_fkey";
+            columns: ["creative_id"];
+            isOneToOne: false;
+            referencedRelation: "creative_profiles";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "page_view_counts_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       phone_verifications: {
         Row: {
           attempts_left: number;
@@ -2952,6 +2989,10 @@ export type Database = {
         Args: { p_bucket: string; p_key: string; p_limit: number; p_window_seconds: number };
         Returns: boolean;
       };
+      note_funnel_step: {
+        Args: { p_id: string; p_step: string; p_user: string };
+        Returns: boolean;
+      };
       note_guest_start: { Args: { p_ip: string }; Returns: boolean };
       notify: {
         Args: {
@@ -2997,6 +3038,10 @@ export type Database = {
       receive_private_upload: { Args: { p_asset: string; p_owner: string }; Returns: boolean };
       recent_request_messages: { Args: { p_author: string; p_request: string }; Returns: number };
       record_admin_file_read: { Args: { p_admin: string; p_asset: string }; Returns: undefined };
+      record_page_view: {
+        Args: { p_kind: string; p_target: string; p_viewer: string };
+        Returns: boolean;
+      };
       record_payment_adjustment: {
         Args: { p_amount_minor: number; p_creative: string; p_reason: string; p_request: string };
         Returns: string;

@@ -58,6 +58,7 @@ import { useSubscription } from "@/features/subscriptions/simulated-subscription
 import { duplicateService, newLocalId } from "./builder-model";
 import { isPubliclyVisible } from "./model";
 import { useRouter } from "next/navigation";
+import { noteLinkShared } from "@/features/creative-profile/share-link";
 import { useRealData } from "@/features/data/data-mode";
 import {
   type ServiceActionResult,
@@ -153,6 +154,7 @@ export function ServicesScreen({
   const copyLink = async (s: Service) => {
     try {
       await navigator.clipboard.writeText(`${siteUrl}/${username}/${s.slug}`);
+      noteLinkShared();
       toast.success("Link copied");
     } catch {
       toast.error("Couldn't copy the link");

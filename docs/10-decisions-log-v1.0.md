@@ -767,6 +767,17 @@ Still to come in Phase 15: privacy, terms and refund pages with footer links (15
 
 ---
 
+### D-079 The rest of the PRD §31 funnels (30 December 2026, follows D-025 and D-063)
+
+**Ruling (owner-approved).** The funnel steps D-063 deferred are recorded, with no screen in V1 (the V1 dashboard is action-focused; Creative analytics is V2 in doc 01).
+
+- **Profile and Service views are daily counts** in `page_view_counts`: one row per page per day, with nothing about the visitor (no cookie, no id, no stored address), so no consent banner is needed. Funnel ratios come from totals, not per person. The pages are cached, so the browser reports each view after the page loads (`POST /api/views`, always answered 204). Not counted: crawlers, link previews, monitors, headless browsers, prefetches, the Creative's own views, pages that aren't public (Draft, paused or moderated Services, suspended Creatives), and more than 120 views an hour from one network. That limit keeps a one-way hash of the network address, deleted after a day with every rate-limit record (D-067). The privacy notice says so.
+- **Configuration started and Brief started** are raised by the database: a new draft (saved from the visitor's first choice, D-054) and its first answer. They are recorded against the Guest or signed-in account that already exists then; no new identifier.
+- **Brief completed** (a Client or Guest reaches Review with every required answer), **Creative reviewed** (the Creative first opens a Request) and **First link shared** (a Creative first copies or shares a link) are reported by the screens. `note_funnel_step` checks each against the person's own records and records it once: once per draft, once per Request, once per Creative.
+- All of it is server-only, ids only, never Brief content. The browser-side pieces live in `src/features/analytics/`.
+
+---
+
 ## 6. Tracked Risks
 
 These are not decisions. They should be validated early.

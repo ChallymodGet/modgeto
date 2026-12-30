@@ -104,6 +104,11 @@ const sections: LegalSection[] = [
             messages.
           </li>
           <li>
+            Daily view counts for each public profile and Service page. Nothing about the visitor is
+            kept with them; to limit repeated counting, a one-way hash of the network address is
+            kept for a day.
+          </li>
+          <li>
             Error reports when something breaks: what failed and where in our code, the page address
             without anything after the &ldquo;?&rdquo;, your browser&rsquo;s language and time zone,
             and your account id if you are signed in. They never include your name, email, phone,

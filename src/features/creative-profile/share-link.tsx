@@ -8,6 +8,11 @@ import { Check, Copy, Share2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { noteFunnelStepAction } from "@/features/analytics/actions";
+
+/** The Creative activation funnel counts the first link shared (D-079). */
+export const noteLinkShared = () =>
+  void noteFunnelStepAction({ step: "first_link_shared" }).catch(() => {});
 
 const subscribe = () => () => {};
 
@@ -31,6 +36,7 @@ export function ShareLink({
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      noteLinkShared();
       toast.success("Link copied", {
         description: "Paste it in your bio, portfolio or email signature.",
       });
@@ -43,6 +49,7 @@ export function ShareLink({
   const share = async () => {
     try {
       await navigator.share({ title: "Start a Project with me", url });
+      noteLinkShared();
     } catch {
       // Dismissed or unsupported: copying is still available.
     }

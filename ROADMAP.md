@@ -292,7 +292,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 - [x] A retry schedule. An email failure never rolls back the business action. Done in 11b.
 - [ ] Before launch (manual, D-064): in Vercel set `EMAIL_DELIVERY=brevo`, `BREVO_API_KEY`, `CRON_SECRET` and `SITE_URL`; in Brevo verify the sender and authenticate the sending domain (SPF, DKIM, DMARC); on Hobby change the email schedule to every 15 minutes.
 - [x] `audit_events` (append-only) and `analytics_events` (D-025), with no private Brief content. Done in 11a.
-- [ ] Page-view analytics (profile and Service views, configuration and Brief started): need a rate-limited public write path (D-063).
+- [x] Page-view analytics (profile and Service views, configuration and Brief started): need a rate-limited public write path (D-063). Done in 15g (D-079).
 
 ## Phase 12: Paystack subscriptions
 
@@ -346,6 +346,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 | 15d | Database backups and restore checks | ✅ Done 29 Dec 2026 (D-076), commit `b93f9f3`. `pnpm db:backup` saves Supabase's documented dump plus the exact permissions, our auth trigger and migration history, which the dump alone loses; `pnpm db:restore-check` restores it into a throwaway container and checks every row count and security fact against the source. Runbook: `docs/runbooks/backups.md`. |
 | 15e | Renewal day after a short month | ✅ Done 29 Dec 2026 (D-077), commit `a3267ac`. Paid periods renew on the day the billing cycle began, or the month's last day when shorter (31 Jan, 28 Feb, 31 Mar), instead of staying on the 28th after February. |
 | 15f | Delete unused public images | ✅ Done 29 Dec 2026 (D-078), commit `85936b0`. The hourly cleanup deletes profile photos, Service covers, work samples and visual examples that nothing uses, once they are more than 7 days old; anything a profile, Service, Draft, Request snapshot or proposal uses is kept. |
+| 15g | The rest of the PRD §31 funnels | ✅ Done 30 Dec 2026 (D-079). Daily view counts for each public profile and Service page, with nothing about the visitor; configuration started, Brief started and completed, Creative reviewed and first link shared, each recorded once. No screen in V1. |
 
 - [ ] Vercel production and preview environments, secrets, domains, HTTPS.
 - [ ] Hosted Supabase: allow anonymous sign-ins, and raise the anonymous and sign-in/sign-up rate limits, which see the server's address because the server calls Supabase Auth (D-054).

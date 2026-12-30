@@ -10,6 +10,7 @@ import { PASSWORD } from "./support/local-env";
 test("RC-002: a Guest's progress survives sign-up and verification", async ({ page }) => {
   const email = `client-${Date.now()}@example.com`;
   const phone = testPhone();
+  const started = sql("select now()");
 
   // Configure as a Guest.
   await page.goto("/ada/brand-identity/configure");
@@ -114,4 +115,17 @@ test("RC-002: a Guest's progress survives sign-up and verification", async ({ pa
     join public.profiles p on p.id = r.client_id where p.email = ${lit(email)}`);
   expect(reference).toMatch(/^MG-/);
   expect(requestStatus(reference)).toBe("SUBMITTED");
+
+  // The Client funnel's draft steps were recorded for this Service (D-079).
+  for (const step of ["configuration_started", "brief_started", "brief_completed"]) {
+    expect(
+      Number(
+        sql(`select count(*) from public.analytics_events
+              where event_name = ${lit(step)} and occurred_at >= ${lit(started)}
+                and properties ->> 'service_id' =
+                    (select r.service_id::text from public.requests r where r.reference = ${lit(reference)})`),
+      ),
+      step,
+    ).toBeGreaterThanOrEqual(1);
+  }
 });

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { FilesProvider } from "@/components/request/file-list";
 import { PageSkeleton, ResolveParams } from "@/components/layout/route-helpers";
 import { requestFileIds } from "@/features/files/file-ids";
+import { StepBeacon } from "@/features/analytics/step-beacon";
 import { getCreativeViewer } from "@/features/auth/viewer";
 import { repositories } from "@/features/data";
 import { loadParticipantNames } from "@/features/data/load-helpers";
@@ -29,6 +30,7 @@ async function Detail({ requestId }: { requestId: string }) {
         creativeName={creative.displayName}
         charges={service?.charges ?? []}
       />
+      <StepBeacon step={{ step: "creative_reviewed", id: detail.request.id }} />
     </FilesProvider>
   );
 }

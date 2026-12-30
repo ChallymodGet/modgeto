@@ -7,6 +7,7 @@ import {
 } from "@/features/creative-profile/queries";
 import { repositories } from "@/features/data";
 import { isPubliclyVisible, serviceCommitmentBps } from "@/features/services/model";
+import { ViewBeacon } from "@/features/analytics/view-beacon";
 import { ServiceDetail, ServiceUnavailable } from "@/features/services/service-detail";
 
 async function load(username: string, slug: string) {
@@ -67,11 +68,14 @@ export default async function ServiceDetailPage({
   const blocked = requestBlockFor(data, service);
 
   return (
-    <ServiceDetail
-      creative={creative}
-      service={service}
-      configureHref={blocked ? null : `/${creative.username}/${service.slug}/configure`}
-      commitmentBps={serviceCommitmentBps(service, creative)}
-    />
+    <>
+      <ServiceDetail
+        creative={creative}
+        service={service}
+        configureHref={blocked ? null : `/${creative.username}/${service.slug}/configure`}
+        commitmentBps={serviceCommitmentBps(service, creative)}
+      />
+      <ViewBeacon kind="service" id={service.id} />
+    </>
   );
 }

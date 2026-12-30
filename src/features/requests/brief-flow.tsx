@@ -22,6 +22,7 @@ import {
 } from "@/lib/domain";
 import type { Service } from "@/types";
 import { configurationSteps, flowSteps, initialSelection } from "./configuration-steps";
+import { noteFunnelStepAction } from "@/features/analytics/actions";
 import { patchDraft, useDraft } from "./draft-store";
 import { FlowHeader, FlowSummaryCard } from "./flow-parts";
 import { MobilePriceBar, PriceSummary } from "./price-summary";
@@ -124,7 +125,11 @@ export function BriefFlow({
       }
     }
     if (sectionIndex < sections.length - 1) goToSection(sectionIndex + 1);
-    else router.push(reviewHref);
+    else {
+      // Every required answer is in: the Brief is complete (D-079).
+      void noteFunnelStepAction({ step: "brief_completed", id: service.id }).catch(() => {});
+      router.push(reviewHref);
+    }
   };
   const onBack = () => {
     if (sectionIndex > 0) goToSection(sectionIndex - 1);

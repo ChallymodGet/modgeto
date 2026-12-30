@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ViewBeacon } from "@/features/analytics/view-beacon";
 import { CreativePublicProfile } from "@/features/creative-profile/public-profile";
 import { followMovedLink, loadPublicProfile } from "@/features/creative-profile/queries";
 
@@ -34,5 +35,10 @@ export default async function CreativeProfilePage({ params }: PageProps<"/[usern
     await followMovedLink(username);
     notFound();
   }
-  return <CreativePublicProfile creative={data.creative} services={data.services} />;
+  return (
+    <>
+      <CreativePublicProfile creative={data.creative} services={data.services} />
+      <ViewBeacon kind="profile" id={data.creative.userId} />
+    </>
+  );
 }
