@@ -348,6 +348,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 | 15f | Delete unused public images | ✅ Done 29 Dec 2026 (D-078), commit `85936b0`. The hourly cleanup deletes profile photos, Service covers, work samples and visual examples that nothing uses, once they are more than 7 days old; anything a profile, Service, Draft, Request snapshot or proposal uses is kept. |
 | 15g | The rest of the PRD §31 funnels | ✅ Done 30 Dec 2026 (D-079), commit `a1e8e57`. Daily view counts for each public profile and Service page, with nothing about the visitor; configuration started, Brief started and completed, Creative reviewed and first link shared, each recorded once. No screen in V1. |
 
+- [ ] Launch runbook: every item below, in order, with checks, in `docs/runbooks/launch.md` (written 30 Dec 2026).
 - [ ] Vercel production and preview environments, secrets, domains, HTTPS.
 - [ ] Hosted Supabase: allow anonymous sign-ins, and raise the anonymous and sign-in/sign-up rate limits, which see the server's address because the server calls Supabase Auth (D-054).
 - [ ] Cloudflare Turnstile keys in Vercel (`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, D-068, D-072): without them any production build, Preview included, starts no Guest sessions and refuses sign-up, sign-in and password reset. Cloudflare (Turnstile) is named in the privacy notice (D-074).

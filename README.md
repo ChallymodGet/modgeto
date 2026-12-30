@@ -56,6 +56,8 @@ Rules that matter most: don't invent features; don't change product rules to sim
 
 ## Waiting on the owner
 
+Every step below, in order and with a check for each, is in [`docs/runbooks/launch.md`](docs/runbooks/launch.md).
+
 - Legal pages (D-074): fill in the [bracketed placeholders] in `/privacy`, `/terms` and `/refunds`, have them reviewed, then set `LEGAL_DRAFT = false` in `src/lib/legal.ts`.
 - Sentry (D-075): create the project, set `NEXT_PUBLIC_SENTRY_DSN` (and `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` for source maps) in Vercel, turn on "Prevent storing of IP addresses", and send a test error after deploying.
 - Backups (D-076): Supabase Pro or above for daily backups, `SUPABASE_DB_URL` in `.env.local`, then `pnpm db:backup` and `pnpm db:restore-check` weekly, stored encrypted off this computer.
