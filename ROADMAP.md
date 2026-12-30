@@ -39,17 +39,19 @@ Strategy (D-022): build the UI first against typed fixtures, and build and test 
 
 Source: doc 08, doc 07 §7–18, CLAUDE.md §11.
 
-- [ ] Palette scales in `@theme`: primary, secondary, tertiary, neutral, and semantic (success, warning, danger, info) with their subtle and border variants.
-- [ ] Semantic tokens (`--background`, `--surface`, `--foreground-*`, `--border*`, `--primary*`, `--focus`, …) and the shadcn variable mapping.
-- [ ] Radius (6/8/12/16/full) with D-032 usage, shadows (sm, md), and the spacing scale (4–80).
-- [ ] Large light-weight numeral style for attention counts and prices (D-031).
-- [ ] Breakpoints: Tailwind defaults plus a 1440px large-desktop breakpoint (doc 06 §10).
-- [ ] Typography role utilities: Display, H1–H4, Body Large, Body, Body Small, Label, Caption. Doc 07 §55 says we set the sizes ourselves in code.
-- [ ] Motion durations and easing, plus `prefers-reduced-motion` handling.
-- [ ] The brand gradient as a single utility, for decorative use only.
-- [ ] Light mode only.
+- [x] Palette scales in `@theme`: primary, secondary, tertiary, neutral, and semantic (success, warning, danger, info) with their subtle and border variants.
+- [x] Semantic tokens (`--background`, `--surface`, `--foreground-*`, `--border*`, `--primary*`, `--focus`, …) and the shadcn variable mapping.
+- [x] Radius (6/8/12/16/full) with D-032 usage, shadows (sm, md), and the spacing scale (4–80).
+- [x] Large light-weight numeral style for attention counts and prices (D-031).
+- [x] Breakpoints: Tailwind defaults plus a 1440px large-desktop breakpoint (doc 06 §10).
+- [x] Typography role utilities: Display, H1–H4, Body Large, Body, Body Small, Label, Caption. Doc 07 §55 says we set the sizes ourselves in code.
+- [x] Motion durations and easing, plus `prefers-reduced-motion` handling.
+- [x] The brand gradient as a single utility, for decorative use only.
+- [x] Light mode only.
 
-**Exit:** a token reference page that renders under `/dev`.
+All in `src/app/globals.css` (ticked 30 Dec 2026 after checking the code; the product stays light-only, the dark theme is the prelaunch landing page only, D-033). Spacing uses Tailwind's 4px scale.
+
+**Exit:** a token reference page that renders under `/dev`. **Not built:** the `/dev` showcase covers components, not a token reference page.
 
 ---
 
@@ -242,14 +244,14 @@ The order follows CLAUDE.md §20. Rows marked ➕ are screens from the doc 06 in
 | 8e-2e | Admin reads and actions, with `is_admin()` checked on every page and action | ✅ Done 23 Dec 2026 (D-059), commit `eb6efee`. Migration `20261223000005_admin_actions.sql`: `admin_set_account_status`, `admin_set_service_moderation` and `admin_category_command` run on the server only (service role) with the Admin taken from the verified session; each checks `admin_users` again, keeps to the domain rules (reason required, no suspending yourself or another Admin, categories never deleted, one category always available) and writes the audit event in the same transaction. `admin_user_ids` tells only Admins who the Admins are. A suspended Creative can't publish, even by a direct database call. `features/admin/admin-actions.ts` calls them; every Admin loader checks the viewer is an Admin itself, and Admin reads go through the Admin's session. Suspended accounts are read-only with a notice in both workspaces; profile, payment method, Service and name changes are refused with that notice. Checked: 34 new pgTAP tests (454 in all) and a 20-step browser run on local Supabase: a non-Admin gets Not Found, real overview and users, no suspending yourself, suspend and restore with audit, disable and restore a Service with its lifecycle kept, create, move, disable and duplicate-check categories, the audit log, the suspended notice, a suspended person's change refused with a clear message, Requests still readable; the 8e-2c-1, 8e-2c-2 and 8e-2d runs pass again. |
 
 
-- [ ] Migrations following the doc 03 §03Q boundaries: BIGINT money, JSONB snapshots, and unique constraints (username, `(creative_id, slug)`, `projects.request_id`).
-- [ ] RLS policies from doc 03 §77. Authorization is still validated on the server in every action.
-- [ ] An `admin_users` table with no UI path to becoming an Admin (D-019).
-- [ ] Seed data: categories, `capacity_prices` (D-001, effective-dated), and the reserved usernames.
-- [ ] Generated database types and a Supabase repository implementation that replaces the fixture one.
-- [ ] Server Actions: Zod validation, then domain guards, then the database write, then the audit event.
-- [ ] Postgres functions for the transactional operations: submit Request (with an idempotency key and all snapshots), accept proposal, confirm payment, and Start Project (idempotent, one Project per Request).
-- [ ] Integration tests against a local Supabase instance.
+- [x] Migrations following the doc 03 §03Q boundaries: BIGINT money, JSONB snapshots, and unique constraints (username, `(creative_id, slug)`, `projects.request_id`). Done in Phases 8a–8e and 15a (checked 30 Dec 2026).
+- [x] RLS policies from doc 03 §77. Authorization is still validated on the server in every action. Done in Phases 8a–8e and 15a (checked 30 Dec 2026).
+- [x] An `admin_users` table with no UI path to becoming an Admin (D-019). Done in Phases 8a–8e and 15a (checked 30 Dec 2026).
+- [x] Seed data: categories, `capacity_prices` (D-001, effective-dated), and the reserved usernames. Done in Phases 8a–8e and 15a (checked 30 Dec 2026).
+- [x] Generated database types and a Supabase repository implementation that replaces the fixture one. Done in Phases 8a–8e and 15a (checked 30 Dec 2026).
+- [x] Server Actions: Zod validation, then domain guards, then the database write, then the audit event. Done in Phases 8a–8e and 15a (checked 30 Dec 2026).
+- [x] Postgres functions for the transactional operations: submit Request (with an idempotency key and all snapshots), accept proposal, confirm payment, and Start Project (idempotent, one Project per Request). Done in Phases 8a–8e and 15a (checked 30 Dec 2026).
+- [x] Integration tests against a local Supabase instance. Done in Phases 8a–8e and 15a (checked 30 Dec 2026).
 - [x] **Security gate (from the 7.13 quality review):** payment methods reach the Client only from the server, and only when the stored Request is at the payment stage (PAY-003). In the fixture phase the Client Request page receives the Service's methods up front and hides them until then; that must not ship. Covered by an authorization test. Done in 8e-2c-1.
 - [x] **Security gate:** every Request command runs as a Server Action that loads the Request and checks the caller is its Creative or Client before `applyCreativeCommand` / `applyClientCommand`; the fixture phase runs them in the browser. Done in 8e-2c-2.
 - [x] Rate limiting on Server Actions that read by user input (e.g. `checkUsername`), alongside Phase 9 auth limits. Done in 14d-3 (D-072).
@@ -321,7 +323,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 
 ## Phase 14: QA and hardening
 
-- [ ] Release criteria RC-001 to RC-011, run end to end.
+- [ ] Release criteria RC-001 to RC-011, run end to end. RC-001 to RC-009 and RC-011's automated checks run in `pnpm e2e` and `pnpm db:test` (14d); RC-010 on real phones and the screen-reader pass stay manual (`docs/runbooks/launch.md` step 9).
 - [ ] A full Creative and Client journey on real mobile browsers.
 - [x] Historical-integrity tests (RC-009): edits to a Service, price, Brief, terms, or subscription never change existing Requests or Projects. Done in 14d-1.
 - [x] Every PRD §29 edge case. Done in 14d-1 (session expiry covered by autosave, not a test).
@@ -348,7 +350,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 | 15f | Delete unused public images | ✅ Done 29 Dec 2026 (D-078), commit `85936b0`. The hourly cleanup deletes profile photos, Service covers, work samples and visual examples that nothing uses, once they are more than 7 days old; anything a profile, Service, Draft, Request snapshot or proposal uses is kept. |
 | 15g | The rest of the PRD §31 funnels | ✅ Done 30 Dec 2026 (D-079), commit `a1e8e57`. Daily view counts for each public profile and Service page, with nothing about the visitor; configuration started, Brief started and completed, Creative reviewed and first link shared, each recorded once. No screen in V1. |
 
-- [ ] Launch runbook: every item below, in order, with checks, in `docs/runbooks/launch.md` (written 30 Dec 2026, commit `abdf8e5`).
+- [x] Launch runbook: every item below, in order, with checks, in `docs/runbooks/launch.md` (written 30 Dec 2026, commit `abdf8e5`).
 - [ ] Vercel production and preview environments, secrets, domains, HTTPS.
 - [ ] Hosted Supabase: allow anonymous sign-ins, and raise the anonymous and sign-in/sign-up rate limits, which see the server's address because the server calls Supabase Auth (D-054).
 - [ ] Cloudflare Turnstile keys in Vercel (`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, D-068, D-072): without them any production build, Preview included, starts no Guest sessions and refuses sign-up, sign-in and password reset. Cloudflare (Turnstile) is named in the privacy notice (D-074).
