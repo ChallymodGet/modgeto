@@ -50,6 +50,7 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 15c (error monitoring):** done 29 Dec 2026 (D-075), commit `e8e1339`. Sentry receives errors from the server and the browser, only from production builds with a DSN, carrying the account id and nothing else about the person.
 - **Phase 15d (backups):** done 29 Dec 2026 (D-076), commit `b93f9f3`. `pnpm db:backup` and `pnpm db:restore-check`, with a restore runbook in `docs/runbooks/backups.md`. Supabase's documented dump alone would restore with anonymous visitors able to change and empty every table, and without the sign-up trigger; the backup carries both.
 - **Phase 15e (renewal day):** done 29 Dec 2026 (D-077), commit `a3267ac`. Paid periods renew on the day the billing cycle began, or the month's last day when the month is shorter.
+- **Phase 15f (unused images):** done 29 Dec 2026 (D-078). The hourly cleanup deletes public images nothing uses once they are more than 7 days old; Request snapshots keep theirs.
 - **Next:** the launch settings, the real-phone pass (RC-010) and a screen-reader check.
 
 ## Waiting on the owner

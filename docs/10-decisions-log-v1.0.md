@@ -756,6 +756,17 @@ Still to come in Phase 15: privacy, terms and refund pages with footer links (15
 
 ---
 
+### D-078 Unused public images are deleted (29 December 2026)
+
+**Ruling (owner-approved).** A public image (profile photo, Service cover, work sample or Brief visual example) that nothing uses is deleted from storage once it is more than 7 days old, the same wait as unused private files (D-062). Until now a replaced or removed image stayed reachable at its address indefinitely.
+
+- **In use** means the owner's profile or Creative profile, a live Service (cover, work samples, visual examples), a Service Draft or unpublished change, a Request's Service, scope or Brief snapshot, or a proposal or agreement refers to it. Snapshots keep their images, so submitted Requests never lose a visual example the Client chose (historical integrity).
+- The hourly cleanup (`/api/jobs/cleanup`) handles up to 100 a run. For each image the database checks again under a lock and blocks it, so it can't be added anywhere; then the stored object is deleted from the public bucket only; then the record goes. An image whose object can't be deleted stays blocked and is tried again on the next run. Without file storage set up, nothing is touched.
+- An image uploaded but left unsaved for more than 7 days (an onboarding or builder upload never saved) is deleted too; adding it later is refused with the usual "upload it again" message.
+- Functions `public_image_in_use`, `unused_public_images`, `retire_unused_image` and `forget_retired_image` run for the server only.
+
+---
+
 ## 6. Tracked Risks
 
 These are not decisions. They should be validated early.

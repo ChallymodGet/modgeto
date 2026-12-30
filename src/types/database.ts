@@ -2833,6 +2833,7 @@ export type Database = {
         Args: { p_creative: string; p_keep: string[]; p_limit: number };
         Returns: string[];
       };
+      forget_retired_image: { Args: { p_asset: string }; Returns: boolean };
       forget_unused_file: { Args: { p_asset: string }; Returns: boolean };
       format_amount: { Args: { p_currency: string; p_minor: number }; Returns: string };
       guest_last_used: { Args: { p_guest: string }; Returns: string };
@@ -2987,6 +2988,7 @@ export type Database = {
           default_currency: Database["public"]["Enums"]["currency"];
         }[];
       };
+      public_image_in_use: { Args: { p_asset: string; p_owner: string }; Returns: boolean };
       publish_service: {
         Args: { p_rows: Json; p_service: string; p_user: string };
         Returns: string;
@@ -3028,6 +3030,7 @@ export type Database = {
       };
       require_admin: { Args: { p_admin: string }; Returns: undefined };
       require_reason: { Args: { p_reason: string }; Returns: string };
+      retire_unused_image: { Args: { p_asset: string }; Returns: boolean };
       save_service_working_copy: {
         Args: { p_document: Json; p_name: string; p_service: string; p_slug: string };
         Returns: undefined;
@@ -3120,6 +3123,14 @@ export type Database = {
       subscription_date: { Args: { p_at: string }; Returns: string };
       track: { Args: { p_event: string; p_properties?: Json; p_user: string }; Returns: undefined };
       unused_private_files: {
+        Args: { p_limit: number };
+        Returns: {
+          bucket: string;
+          id: string;
+          object_key: string;
+        }[];
+      };
+      unused_public_images: {
         Args: { p_limit: number };
         Returns: {
           bucket: string;
