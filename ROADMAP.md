@@ -49,7 +49,7 @@ Source: doc 08, doc 07 §7–18, CLAUDE.md §11.
 - [x] The brand gradient as a single utility, for decorative use only.
 - [x] Light mode only.
 
-All in `src/app/globals.css` (ticked 30 Dec 2026 after checking the code; the product stays light-only, the dark theme is the prelaunch landing page only, D-033). Spacing uses Tailwind's 4px scale.
+All in `src/app/globals.css` (ticked 30 Dec 2026 after checking the code, commit `155546e`; the product stays light-only, the dark theme is the prelaunch landing page only, D-033). Spacing uses Tailwind's 4px scale.
 
 **Exit:** a token reference page that renders under `/dev`. **Not built:** the `/dev` showcase covers components, not a token reference page.
 
