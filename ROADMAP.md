@@ -292,7 +292,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 - [x] Domain events write in-app notifications and `email_delivery_jobs` for every NOT-002 event. Done in 11a.
 - [x] Brevo templates written in the doc 09 voice. Done in 11b.
 - [x] A retry schedule. An email failure never rolls back the business action. Done in 11b.
-- [ ] Before launch (manual, D-064): in Vercel set `EMAIL_DELIVERY=brevo`, `BREVO_API_KEY`, `CRON_SECRET` and `SITE_URL`; in Brevo verify the sender and authenticate the sending domain (SPF, DKIM, DMARC); on Hobby change the email schedule to every 15 minutes.
+- [ ] Before launch (manual, D-064): in Vercel set `EMAIL_DELIVERY=brevo`, `BREVO_API_KEY`, `CRON_SECRET` and `SITE_URL`; in Brevo verify the sender and authenticate the sending domain (SPF, DKIM, DMARC); on Hobby change the email schedule to every 15 minutes (done 30 Dec 2026: Vercel now refuses the 5-minute schedule on Hobby).
 - [x] `audit_events` (append-only) and `analytics_events` (D-025), with no private Brief content. Done in 11a.
 - [x] Page-view analytics (profile and Service views, configuration and Brief started): need a rate-limited public write path (D-063). Done in 15g (D-079).
 

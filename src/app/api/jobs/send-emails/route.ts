@@ -1,5 +1,6 @@
 /**
- * The email schedule (Phase 11b, D-064): every 5 minutes Vercel Schedules
+ * The email schedule (Phase 11b, D-064): every 15 minutes (the Hobby plan's
+ * shortest, as its jitter window is 15 minutes) Vercel Schedules
  * calls this route to send emails that are due, including retries and any an
  * action didn't get to. The route is public, so it answers only requests
  * carrying CRON_SECRET (Vercel sends it as a Bearer token). Sending only ever

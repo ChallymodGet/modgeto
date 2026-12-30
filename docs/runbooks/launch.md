@@ -107,7 +107,7 @@ Without both keys, any production build, Preview included, starts no Guest sessi
    | `ENABLE_DEV_ROUTES` | never set in Production | only with Vercel Deployment Protection on |
 
    Production builds never log phone codes or emails: without `termii` and `brevo` they send nothing (D-072).
-4. [ ] Schedules (`vercel.json`): email every 5 minutes, billing and cleanup hourly. On the Hobby plan change `send-emails` to every 15 minutes (D-064).
+4. [ ] Schedules (`vercel.json`): email every 15 minutes, billing and cleanup hourly. Hobby gives every schedule a 15-minute jitter window and refuses anything more frequent; on Pro, `send-emails` can go back to every 5 minutes (D-064).
 5. [ ] File scanner daemon (`vercel.json`): set its region to the one nearest the Supabase region from step 1.1 (it starts as `iad1`), and check the plan's daemon quota covers one always-on 2 GB instance (D-062).
 6. [ ] Deploy.
 
