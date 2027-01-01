@@ -6,6 +6,7 @@
  * work that is due is taken and each charge is made once.
  */
 import { NextResponse } from "next/server";
+import { noteJobRun } from "@/features/admin/job-runs";
 import { scheduleAuthorised } from "@/features/notifications/email/schedule-auth";
 import { sendEmailsAfterResponse } from "@/features/notifications/email/send-due";
 import { runBilling } from "@/features/subscriptions/billing-run";
@@ -24,9 +25,11 @@ export async function GET(request: Request) {
     const summary = await runBilling({ deadline: Date.now() + 40_000 });
     // Past-due and ended notices go out by email straight away.
     sendEmailsAfterResponse();
+    await noteJobRun("billing", true);
     return NextResponse.json(summary, { headers: HEADERS });
   } catch (err) {
     console.error("[billing] scheduled run failed:", err instanceof Error ? err.message : err);
+    await noteJobRun("billing", false);
     return NextResponse.json({ error: "Billing run failed" }, { status: 500, headers: HEADERS });
   }
 }

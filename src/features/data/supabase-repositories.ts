@@ -35,6 +35,7 @@ import type { Database } from "@/types/database";
 import { decodeServiceDoc } from "@/features/services/service-doc";
 import { fixtureRepositories as fixtures } from "./fixture-repositories";
 import type { Repositories } from "./index";
+import type { InsightsData } from "@/features/admin/insights-model";
 
 type Tables = Database["public"]["Tables"];
 type Row<T extends keyof Tables> = Tables[T]["Row"];
@@ -1004,6 +1005,11 @@ export function createSupabaseRepositories(): Repositories {
           reason: e.reason,
           occurredAt: e.occurred_at,
         }));
+      },
+      async getInsights(days) {
+        // The function checks the caller is an Admin and returns totals only.
+        const data = must(await (await serverClient()).rpc("admin_insights", { p_days: days }));
+        return data as unknown as InsightsData;
       },
     },
 

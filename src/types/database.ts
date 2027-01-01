@@ -938,6 +938,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      job_runs: {
+        Row: {
+          job: string;
+          last_ok: boolean;
+          last_ok_at: string | null;
+          last_run_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          job: string;
+          last_ok: boolean;
+          last_ok_at?: string | null;
+          last_run_at: string;
+        };
+        Update: {
+          job?: string;
+          last_ok?: boolean;
+          last_ok_at?: string | null;
+          last_run_at?: string;
+        };
+        Relationships: [];
+      };
       notification_email_preferences: {
         Row: {
           email_enabled: boolean;
@@ -2627,6 +2649,7 @@ export type Database = {
         };
         Returns: string;
       };
+      admin_insights: { Args: { p_days: number }; Returns: Json };
       admin_set_account_status: {
         Args: { p_action: string; p_admin: string; p_reason: string; p_user: string };
         Returns: Database["public"]["Enums"]["account_status"];
@@ -2994,6 +3017,7 @@ export type Database = {
         Returns: boolean;
       };
       note_guest_start: { Args: { p_ip: string }; Returns: boolean };
+      note_job_run: { Args: { p_job: string; p_ok: boolean }; Returns: undefined };
       notify: {
         Args: {
           p_body: string;

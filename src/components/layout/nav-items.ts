@@ -4,6 +4,7 @@
  */
 import {
   ArrowLeftRight,
+  ChartColumn,
   Briefcase,
   CreditCard,
   Home,
@@ -79,6 +80,7 @@ const clientBottomNav: NavItem[] = [
 
 export const adminNav: NavItem[] = [
   { href: ADMIN_HOME, label: "Overview", icon: LayoutDashboard, exact: true },
+  { href: `${ADMIN_HOME}/insights`, label: "Insights", icon: ChartColumn },
   { href: `${ADMIN_HOME}/users`, label: "Users", icon: Users },
   { href: `${ADMIN_HOME}/services`, label: "Services", icon: Package },
   { href: `${ADMIN_HOME}/requests`, label: "Requests", icon: Inbox },

@@ -7,6 +7,7 @@
  * takes jobs that are due, so an extra call does no harm.
  */
 import { NextResponse } from "next/server";
+import { noteJobRun } from "@/features/admin/job-runs";
 import { scheduleAuthorised } from "@/features/notifications/email/schedule-auth";
 import { sendDueEmails } from "@/features/notifications/email/send-due";
 import { realAuthEnabled } from "@/lib/supabase/env";
@@ -22,9 +23,11 @@ export async function GET(request: Request) {
   if (!realAuthEnabled()) return NextResponse.json({ skipped: true }, { headers: HEADERS });
   try {
     const summary = await sendDueEmails({ maxBatches: 10, deadline: Date.now() + 40_000 });
+    await noteJobRun("send-emails", true);
     return NextResponse.json(summary, { headers: HEADERS });
   } catch (err) {
     console.error("[email] scheduled send failed:", err instanceof Error ? err.message : err);
+    await noteJobRun("send-emails", false);
     return NextResponse.json({ error: "Send failed" }, { status: 500, headers: HEADERS });
   }
 }

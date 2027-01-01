@@ -1,5 +1,6 @@
 import NextLink from "next/link";
 import { ActionsDemo } from "./_demos/actions";
+import { ChartsDemo } from "./_demos/charts";
 import { DisplayDemo } from "./_demos/display";
 import { FormsDemo } from "./_demos/forms";
 import { NavigationDemo } from "./_demos/navigation";
@@ -15,6 +16,7 @@ const contents = [
   ["navigation", "Tabs and navigation"],
   ["overlays", "Overlays and menus"],
   ["feedback", "Loading, empty and error"],
+  ["charts", "Charts"],
 ] as const;
 
 /** Component showcase (CLAUDE.md §19, docs/07 §45). Product components join in Phase 6. */
@@ -67,6 +69,7 @@ export default function ComponentsPage() {
           <DisplayDemo />
           <NavigationDemo />
           <OverlaysDemo />
+          <ChartsDemo />
         </main>
       </div>
     </div>

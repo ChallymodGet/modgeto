@@ -18,7 +18,8 @@ select is(
     where n.nspname = 'public' and p.prosecdef
       and (has_function_privilege('anon', p.oid, 'execute')
            or has_function_privilege('authenticated', p.oid, 'execute'))),
-  array['admin_user_ids', 'can_read_asset', 'counterpart_names', 'is_admin',
+  -- admin_insights checks the caller is an Admin itself and returns totals only (D-081).
+  array['admin_insights', 'admin_user_ids', 'can_read_asset', 'counterpart_names', 'is_admin',
         'is_public_creative', 'is_request_participant', 'owns_draft_service', 'owns_service',
         'public_commercial_defaults', 'request_payment_methods', 'service_is_public'],
   'Only the reviewed helpers run with definer rights for visitors'

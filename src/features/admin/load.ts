@@ -11,6 +11,7 @@ import { getAdminViewer } from "@/features/auth/viewer";
 import { repositories } from "@/features/data";
 import { usedCapacity } from "@/lib/domain";
 import type { CreativeProfile } from "@/types";
+import type { InsightPeriod } from "./insights-model";
 import type { UserRow } from "./model";
 import type { SubscriptionRow } from "./subscriptions-model";
 
@@ -293,4 +294,10 @@ export async function loadAudit() {
     ),
   };
   return { audit, names, records };
+}
+
+/** Admin Insights for the period (D-081): totals and ratios only. */
+export async function loadInsights(days: InsightPeriod) {
+  await requireAdmin();
+  return repositories.admin.getInsights(days);
 }

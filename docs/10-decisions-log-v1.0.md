@@ -770,7 +770,7 @@ Still to come in Phase 15: privacy, terms and refund pages with footer links (15
 
 ### D-079 The rest of the PRD §31 funnels (30 December 2026, follows D-025 and D-063)
 
-**Ruling (owner-approved).** The funnel steps D-063 deferred are recorded, with no screen in V1 (the V1 dashboard is action-focused; Creative analytics is V2 in doc 01).
+**Ruling (owner-approved).** The funnel steps D-063 deferred are recorded, with no screen in V1 (the V1 dashboard is action-focused; Creative analytics is V2 in doc 01). Amended by D-081: Admins get an Insights screen.
 
 - **Profile and Service views are daily counts** in `page_view_counts`: one row per page per day, with nothing about the visitor (no cookie, no id, no stored address), so no consent banner is needed. Funnel ratios come from totals, not per person. The pages are cached, so the browser reports each view after the page loads (`POST /api/views`, always answered 204). Not counted: crawlers, link previews, monitors, headless browsers, prefetches, the Creative's own views, pages that aren't public (Draft, paused or moderated Services, suspended Creatives), and more than 120 views an hour from one network. That limit keeps a one-way hash of the network address, deleted after a day with every rate-limit record (D-067). The privacy notice says so.
 - **Configuration started and Brief started** are raised by the database: a new draft (saved from the visitor's first choice, D-054) and its first answer. They are recorded against the Guest or signed-in account that already exists then; no new identifier.
@@ -787,6 +787,17 @@ Still to come in Phase 15: privacy, terms and refund pages with footer links (15
 - Temporary uploads (`incoming/`) are skipped. A file gone from R2 stays in the copy for 90 days, then is removed: the privacy notice's 3-month backup retention now names uploaded files too.
 - Unsafe object names (absolute paths, `..`) are never written outside the folder. A failed download is retried on the next run.
 - Also: two-factor sign-in on the Cloudflare account, and the app's R2 token limited to object access on the two buckets (D-060).
+
+### D-081 Admin Insights (1 January 2027, amends D-079)
+
+**Ruling (owner-approved).** The Admin workspace gets an **Insights** screen in V1 (`/admin/insights`), reversing D-079's "no screen in V1" for Admins only. Creative analytics stays V2 (doc 01).
+
+- **Sections (owner's choice):** platform totals; growth per day (sign-ups, Services published, Requests submitted, Projects started, Profile and Service views); the three PRD §31 funnels; the PRD §31 core metrics; and system health. A 7, 30 or 90 day period, in UTC.
+- **Totals and ratios only.** One database function, `admin_insights`, computes everything and checks the caller is an Admin itself; it returns counts, medians and ratios, never names, email addresses, messages or Brief content (PRD §31). Signed-in non-Admins get `NOT_ADMIN`.
+- **How the numbers are counted.** Funnels count how many reached each step in the period: distinct people for Creative activation, events (and page views) for the Client funnel, distinct Requests for the commercial funnel. A step can exceed the one before it when people entered it in the period from an earlier one. Activation rate: of those who signed up in the period, how many have published a Service. Request conversion: Requests submitted per Service view. Project start conversion: of Requests submitted in the period, how many have started a Project. Free-to-paid: Creatives on a paid plan (Active or Past due) out of all Creatives, now. Times are medians. Percentages are whole numbers rounded half up, with integer arithmetic.
+- **System health** covers what Modgeto runs itself: the email queue, file scanning, subscription billing, the three schedules, and rate-limit records in the last 24 hours. Each schedule notes its runs in `job_runs` (server only; a failed note never fails the job). Errors, uptime and function logs stay in Sentry and Vercel.
+- **Charts are our own SVG and HTML**, with no chart library (owner's choice). Each chart states its meaning in text and opens its numbers as a table, so nothing relies on colour, shape or hover (CLAUDE.md §8, §14).
+- **There is no browser extension** in Modgeto, so there is nothing of that name to count.
 
 ---
 

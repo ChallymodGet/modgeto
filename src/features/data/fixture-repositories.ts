@@ -1,5 +1,6 @@
 /** In-memory repositories over the fixtures. Replaced by Supabase in Phase 8. */
 import * as data from "@/lib/fixtures";
+import { sampleInsights } from "@/lib/fixtures/insights";
 import type { Repositories } from "./index";
 import { isPubliclyVisible } from "@/features/services/model";
 import { byDisplayOrder } from "@/lib/collections";
@@ -212,6 +213,9 @@ export const fixtureRepositories: Repositories = {
     },
     async listAuditEvents() {
       return copy([...data.auditEvents].sort(newestFirst));
+    },
+    async getInsights(days) {
+      return sampleInsights(days);
     },
   },
 };

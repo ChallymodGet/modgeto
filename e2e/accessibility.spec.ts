@@ -134,6 +134,8 @@ test("Admin screens", async ({ page }) => {
     "/admin/subscriptions",
     "/admin/moderation",
     "/admin/audit",
+    "/admin/insights",
+    "/admin/insights?days=7",
   ]);
   expect(found, report(found)).toEqual([]);
 });

@@ -10,6 +10,7 @@
  * carrying CRON_SECRET; an extra call only deletes what is already due.
  */
 import { NextResponse } from "next/server";
+import { noteJobRun } from "@/features/admin/job-runs";
 import { anonymiseDeletedAccounts, deleteExpiredGuests } from "@/features/auth/scheduled-deletion";
 import { removeUnusedImages } from "@/features/files/unused-images";
 import { scheduleAuthorised } from "@/features/notifications/email/schedule-auth";
@@ -30,6 +31,7 @@ export async function GET(request: Request) {
   const { data, error } = await db.rpc("delete_expired_records");
   if (error) {
     console.error("[cleanup] scheduled deletion failed:", error.message);
+    await noteJobRun("cleanup", false);
     return NextResponse.json({ error: "Cleanup failed" }, { status: 500, headers: HEADERS });
   }
   try {
@@ -37,12 +39,14 @@ export async function GET(request: Request) {
     const guests = await deleteExpiredGuests(db, files);
     const accounts = await anonymiseDeletedAccounts(db, files);
     const images = await removeUnusedImages(db, files);
+    await noteJobRun("cleanup", true);
     return NextResponse.json(
       { ...(data as object), guests, accounts, images },
       { headers: HEADERS },
     );
   } catch (e) {
     console.error("[cleanup] deleting people's data failed:", e instanceof Error ? e.message : e);
+    await noteJobRun("cleanup", false);
     return NextResponse.json({ error: "Cleanup failed" }, { status: 500, headers: HEADERS });
   }
 }

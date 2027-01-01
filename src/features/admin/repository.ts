@@ -9,6 +9,7 @@ import type {
   SubscriptionBillingEvent,
   User,
 } from "@/types";
+import type { InsightPeriod, InsightsData } from "./insights-model";
 
 /** Read-only operational views; Admins never act for participants (docs/04 §29). */
 export interface AdminRepository {
@@ -27,4 +28,6 @@ export interface AdminRepository {
   listCapacityPriceRecords(): Promise<CapacityPriceRecord[]>;
   /** Newest first. */
   listAuditEvents(): Promise<AuditEvent[]>;
+  /** Totals, funnels, metrics and system health for the period (D-081). */
+  getInsights(days: InsightPeriod): Promise<InsightsData>;
 }
