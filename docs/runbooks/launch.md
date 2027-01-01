@@ -124,6 +124,7 @@ On a Preview with Vercel Deployment Protection on and `ENABLE_DEV_ROUTES=true` (
 - [ ] RC-010 on real phones (iOS Safari and Android Chrome): a Creative signs up, verifies email and phone, onboards and publishes a Service; a Guest configures, writes the Brief, signs up and submits; the Creative accepts, the Client declares payment, the Creative confirms and starts the Project (`e2e/README.md`).
 - [ ] A screen-reader pass (VoiceOver and TalkBack) on the same journey, plus 200% zoom.
 - [ ] A Paystack test-card upgrade. The live-card check (step 6) happens right after step 10.
+- [ ] `pnpm audit --prod`: every finding must be fixed or listed in the D-044 accepted-risks table, and entries that expire at launch (the `glob` advisories through Sentry) are fixed or re-approved.
 
 ## 10. Legal pages and the launch switch
 

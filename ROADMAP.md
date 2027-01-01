@@ -51,7 +51,7 @@ Source: doc 08, doc 07 §7–18, CLAUDE.md §11.
 
 All in `src/app/globals.css` (ticked 30 Dec 2026 after checking the code, commit `155546e`; the product stays light-only, the dark theme is the prelaunch landing page only, D-033). Spacing uses Tailwind's 4px scale.
 
-**Exit:** a token reference page that renders under `/dev`. **Not built:** the `/dev` showcase covers components, not a token reference page.
+**Exit:** a token reference page that renders under `/dev`. **Done 1 Jan 2027:** `/dev/tokens` shows the semantic colours, brand scales, type roles, spacing, radius (D-032) and shadows, and links to and from `/dev/components`. `tokens.test.ts` fails if a listed value no longer matches `globals.css` or a new colour token is left off the page. Checked in Chrome at 390px and 1280px: no sideways scroll, no axe WCAG 2.2 AA violations.
 
 ---
 
@@ -350,6 +350,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 | 15f | Delete unused public images | ✅ Done 29 Dec 2026 (D-078), commit `85936b0`. The hourly cleanup deletes profile photos, Service covers, work samples and visual examples that nothing uses, once they are more than 7 days old; anything a profile, Service, Draft, Request snapshot or proposal uses is kept. |
 | 15g | The rest of the PRD §31 funnels | ✅ Done 30 Dec 2026 (D-079), commit `a1e8e57`. Daily view counts for each public profile and Service page, with nothing about the visitor; configuration started, Brief started and completed, Creative reviewed and first link shared, each recorded once. No screen in V1. |
 | 15h | Weekly copy of stored files | ✅ Done 30 Dec 2026 (D-080), committed `137dd45`. `pnpm files:backup` copies both R2 buckets to an encrypted folder with a read-only token, downloading only what changed and keeping deleted files for 90 days. Bucket locks were ruled out: they would block the deletions Modgeto must make. |
+| 15i | Token reference page | ✅ Done 1 Jan 2027. The Phase 1 exit item: `/dev/tokens`, kept in step with `globals.css` by a test. Two new `glob` advisories through Sentry's build plugin were accepted in D-044 until Sentry ships a fix or launch (owner approved). |
 
 - [x] Launch runbook: every item below, in order, with checks, in `docs/runbooks/launch.md` (written 30 Dec 2026, commit `abdf8e5`).
 - [ ] Vercel production and preview environments, secrets, domains, HTTPS.
