@@ -25,7 +25,7 @@ const ACTIONS: Record<string, string> = {
   RequestAccepted: "See next steps",
   RequestDeclined: "Open Request",
   RequestWithdrawn: "Open Request",
-  PaymentDeclared: "Confirm payment",
+  PaymentDeclared: "Confirm Amount Received",
   PaymentConfirmed: "Open Request",
   PaymentNotReceived: "Check payment details",
   RequestReadyToStart: "Open Request",

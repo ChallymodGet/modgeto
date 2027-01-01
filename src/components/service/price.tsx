@@ -114,9 +114,9 @@ export function ServicePrice({ service, variant = "card", className }: ServicePr
   if (summary.kind === "QUOTE") {
     return (
       <div className={cn("flex flex-col gap-1", className)}>
-        {/* PUB-006: Custom Quote reads "Request a quote"; no number is shown (PRC-006). */}
+        {/* PUB-006: Custom Quote reads "Request a Quote" (docs/06 §23); no number is shown (PRC-006). */}
         <span className={cn("text-foreground", hero ? "text-h3" : "text-body font-semibold")}>
-          {hero ? "Custom quote" : "Request a quote"}
+          {hero ? "Custom quote" : "Request a Quote"}
         </span>
         {hero && (
           <span className="text-body-sm text-foreground-secondary">

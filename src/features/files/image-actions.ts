@@ -38,7 +38,7 @@ import {
   readStart,
   signedUploadUrl,
 } from "@/lib/files/storage";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serviceClient } from "@/lib/supabase/service-client";
 
 export type StartImageUploadResult =
@@ -71,7 +71,7 @@ async function uploader(): Promise<{ userId: string } | { message: string }> {
 
 export async function startImageUploadAction(input: unknown): Promise<StartImageUploadResult> {
   const config = filesConfig();
-  if (!realAuthEnabled() || !config) return { ok: false, message: OFF };
+  if (!actionsEnabled() || !config) return { ok: false, message: OFF };
   const parsed = startSchema.safeParse(input);
   if (!parsed.success) {
     const tooBig = parsed.error.issues.some((i) => i.path[0] === "size" && i.code === "too_big");
@@ -132,7 +132,7 @@ export async function startImageUploadAction(input: unknown): Promise<StartImage
 
 export async function finishImageUploadAction(input: unknown): Promise<FinishImageUploadResult> {
   const config = filesConfig();
-  if (!realAuthEnabled() || !config) return { ok: false, message: OFF };
+  if (!actionsEnabled() || !config) return { ok: false, message: OFF };
   const parsed = finishSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: FAILED };
   const who = await uploader();

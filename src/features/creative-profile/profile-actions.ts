@@ -17,7 +17,7 @@ import {
   paymentMethodListSchema,
   resetPasswordSchema,
 } from "@/lib/schemas";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
 import { serviceClient } from "@/lib/supabase/service-client";
 
@@ -32,7 +32,7 @@ const USERNAME_TAKEN = "That username is taken. Try another.";
 
 /** Finishes onboarding: the Creative profile, defaults, links and payment methods at once. */
 export async function completeOnboardingAction(input: unknown): Promise<OnboardingResult> {
-  if (!realAuthEnabled()) return { ok: false, message: FAILED };
+  if (!actionsEnabled()) return { ok: false, message: FAILED };
   const parsed = onboardingSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
   const userId = await sessionUserId();
@@ -79,7 +79,7 @@ export async function completeOnboardingAction(input: unknown): Promise<Onboardi
  * only an image they uploaded for this purpose that passed its check.
  */
 export async function setProfileImageAction(assetId: unknown): Promise<SaveResult> {
-  if (!realAuthEnabled()) return { ok: false, message: FAILED };
+  if (!actionsEnabled()) return { ok: false, message: FAILED };
   const parsed = z.guid().nullable().safeParse(assetId);
   if (!parsed.success) return { ok: false, message: FAILED };
   const session = await activeSessionUserId();
@@ -100,7 +100,7 @@ export async function setProfileImageAction(assetId: unknown): Promise<SaveResul
 
 /** Saves one section of the Creative's profile (public information, availability, links, defaults). */
 export async function saveCreativeProfileAction(input: unknown): Promise<SaveResult> {
-  if (!realAuthEnabled()) return { ok: false, message: FAILED };
+  if (!actionsEnabled()) return { ok: false, message: FAILED };
   const parsed = creativeProfilePatchSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
   const session = await activeSessionUserId();
@@ -155,7 +155,7 @@ export async function saveCreativeProfileAction(input: unknown): Promise<SaveRes
 
 /** Saves the whole list of payment methods: edits, additions, pauses and removals. */
 export async function savePaymentMethodsAction(input: unknown): Promise<SaveResult> {
-  if (!realAuthEnabled()) return { ok: false, message: FAILED };
+  if (!actionsEnabled()) return { ok: false, message: FAILED };
   const parsed = paymentMethodListSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
   const session = await activeSessionUserId();
@@ -181,7 +181,7 @@ export async function savePaymentMethodsAction(input: unknown): Promise<SaveResu
 export async function changePasswordAction(
   input: unknown,
 ): Promise<SaveResult | { ok: false; message: string; field: "current" | "password" }> {
-  if (!realAuthEnabled()) return { ok: false, message: FAILED };
+  if (!actionsEnabled()) return { ok: false, message: FAILED };
   const current = (input as { current?: unknown } | null)?.current;
   const parsed = resetPasswordSchema.safeParse(input);
   if (typeof current !== "string" || !current || !parsed.success) {

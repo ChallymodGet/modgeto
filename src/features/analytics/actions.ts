@@ -8,7 +8,7 @@
  * changes what the person sees.
  */
 import { z } from "zod";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
 import { serviceClient } from "@/lib/supabase/service-client";
 
@@ -20,7 +20,7 @@ const stepSchema = z.discriminatedUnion("step", [
 export type FunnelStep = z.input<typeof stepSchema>;
 
 export async function noteFunnelStepAction(input: FunnelStep): Promise<void> {
-  if (!realAuthEnabled()) return;
+  if (!actionsEnabled()) return;
   const parsed = stepSchema.safeParse(input);
   if (!parsed.success) return;
   try {

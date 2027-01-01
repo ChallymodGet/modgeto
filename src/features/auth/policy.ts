@@ -37,8 +37,14 @@ export const PASSWORD_CHECKS_PER_ACCOUNT = { limit: 5, windowMinutes: 15 } as co
  * stay under a day, when old counts are cleared.
  */
 export const AUTH_LIMITS = {
+  /**
+   * The tight limit counts one email from one network, so someone elsewhere
+   * can't lock a person out by guessing at their email (D-082). The wider
+   * per-email ceiling still stops guessing spread across many networks.
+   */
   signIn: {
-    perEmail: { limit: 10, windowMinutes: 15 },
+    perEmailNetwork: { limit: 10, windowMinutes: 15 },
+    perEmail: { limit: 50, windowMinutes: 15 },
     perNetwork: { limit: 60, windowMinutes: 15 },
   },
   signUp: {

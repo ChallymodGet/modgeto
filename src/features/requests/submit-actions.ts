@@ -18,7 +18,7 @@ import { isPubliclyVisible } from "@/features/services/model";
 import { toMinorJson } from "@/lib/db/json-money";
 import type { Answers, Selection } from "@/lib/domain";
 import { draftAnswersSchema, draftSelectionSchema } from "@/lib/schemas";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
 import { serviceClient } from "@/lib/supabase/service-client";
 import { sendEmailsAfterResponse } from "@/features/notifications/email/send-due";
@@ -57,7 +57,7 @@ const fail = (reason: Exclude<SubmitRequestResult, { ok: true }>["reason"], mess
   ({ ok: false, reason, message }) as const;
 
 export async function submitRequestAction(input: unknown): Promise<SubmitRequestResult> {
-  if (!realAuthEnabled()) return fail("FAILED", FAILED);
+  if (!actionsEnabled()) return fail("FAILED", FAILED);
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) return fail("INCOMPLETE", "Some of your choices need another look.");
   const { username, slug, idempotencyKey } = parsed.data;

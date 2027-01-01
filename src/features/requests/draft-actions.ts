@@ -13,7 +13,7 @@ import { clientIp } from "@/features/auth/request-ip";
 import { turnstileMode, verifyTurnstile } from "@/features/auth/turnstile";
 import type { Answers, Selection } from "@/lib/domain";
 import { draftSaveSchema } from "@/lib/schemas";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
 import { serviceClient } from "@/lib/supabase/service-client";
 
@@ -62,7 +62,7 @@ async function sessionId(supabase: Awaited<ReturnType<typeof serverClient>>) {
 }
 
 export async function loadDraftAction(serviceId: string): Promise<DraftLoadResult> {
-  if (!realAuthEnabled()) return { ok: true, session: false };
+  if (!actionsEnabled()) return { ok: true, session: false };
   const id = serviceIdSchema.safeParse(serviceId);
   if (!id.success) return { ok: false };
   const supabase = await serverClient();
@@ -121,7 +121,7 @@ export async function saveDraftAction(
   input: unknown,
   turnstileToken?: unknown,
 ): Promise<DraftSaveResult> {
-  if (!realAuthEnabled()) return { ok: false, reason: "FAILED" };
+  if (!actionsEnabled()) return { ok: false, reason: "FAILED" };
   const parsed = draftSaveSchema.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "FAILED" };
   const { serviceId, selection, answers, validatedAgainstServiceAt } = parsed.data;
@@ -179,7 +179,7 @@ export async function saveDraftAction(
 
 /** Removes the person's draft for a Service, after it is submitted. */
 export async function deleteDraftAction(serviceId: string): Promise<void> {
-  if (!realAuthEnabled()) return;
+  if (!actionsEnabled()) return;
   const id = serviceIdSchema.safeParse(serviceId);
   if (!id.success) return;
   const supabase = await serverClient();

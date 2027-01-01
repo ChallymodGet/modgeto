@@ -202,7 +202,7 @@ export function healthItems(data: InsightsData, now: Date): HealthItem[] {
         : billing.pastDue > 0 || billing.failedPayments > 0
           ? "attention"
           : "ok",
-    detail: `${count(billing.pastDue)} past due now; ${count(billing.failedPayments)} failed renewals and ${count(billing.checkoutProblems)} checkout problems in this period`,
+    detail: `${count(billing.pastDue)} past due now; ${count(billing.failedPayments)} failed renewals and ${count(billing.checkoutProblems)} subscription payment problems in this period`,
   });
 
   for (const { job, label, everyMinutes } of JOBS) {
@@ -232,6 +232,7 @@ export function healthItems(data: InsightsData, now: Date): HealthItem[] {
 const LIMIT_LABELS: Record<string, string> = {
   auth_sign_in_ip: "Sign-in attempts, by network",
   auth_sign_in_email: "Sign-in attempts, by email",
+  auth_sign_in_email_ip: "Sign-in attempts, by email and network",
   auth_sign_up_ip: "Sign-up attempts, by network",
   auth_sign_up_email: "Sign-up attempts, by email",
   auth_email_link_ip: "Email link requests, by network",

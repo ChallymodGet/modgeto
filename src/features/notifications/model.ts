@@ -90,6 +90,9 @@ export function notificationsForEvents({
     });
   const fmt = (minor: bigint) => formatAmount(minor, r.snapshot.service.currency);
   const latestProposal = [...detail.proposals].sort((a, b) => b.version - a.version)[0];
+  // Matches the database wording: "Quote accepted" for a quote, otherwise "Proposal".
+  const what = latestProposal?.kind === "QUOTE" ? "quote" : "proposal";
+  const capitalize = (word: string) => word[0].toUpperCase() + word.slice(1);
   const latestConfirmation = detail.confirmations.at(-1);
   const latestDeclaration = [...detail.declarations]
     .sort((a, b) => a.declaredAt.localeCompare(b.declaredAt))
@@ -115,7 +118,12 @@ export function notificationsForEvents({
         }
         break;
       case "RequestAccepted":
-        to("CLIENT", event, "Request accepted", `${names.creative} accepted ${r.title}.`);
+        to(
+          "CLIENT",
+          event,
+          "Request accepted",
+          `${names.creative} accepted ${r.title}. See what happens next.`,
+        );
         break;
       case "RequestDeclined":
         to("CLIENT", event, "Request declined", `${names.creative} declined ${r.title}.`);
@@ -124,16 +132,16 @@ export function notificationsForEvents({
         to(
           "CREATIVE",
           event,
-          "Proposal accepted",
-          `${names.client} accepted your proposal for ${r.title}.`,
+          `${capitalize(what)} accepted`,
+          `${names.client} accepted your ${what} for ${r.title}.`,
         );
         break;
       case "CommercialProposalRejected":
         to(
           "CREATIVE",
           event,
-          "Proposal declined",
-          `${names.client} declined your proposal for ${r.title}.`,
+          `${capitalize(what)} declined`,
+          `${names.client} declined your ${what} for ${r.title}.`,
         );
         break;
       case "RequestWithdrawn":
@@ -145,7 +153,7 @@ export function notificationsForEvents({
           event,
           "Payment declared",
           latestDeclaration
-            ? `${names.client} says they sent ${fmt(latestDeclaration.declaredAmountMinor)}.`
+            ? `${names.client} says they sent ${fmt(latestDeclaration.declaredAmountMinor)}. Check your account, then confirm what you received.`
             : `${names.client} says they've made a payment for ${r.title}.`,
         );
         break;
@@ -168,7 +176,12 @@ export function notificationsForEvents({
         );
         break;
       case "RequestReadyToStart":
-        to("CREATIVE", event, "Ready to Start", `${r.title} has everything it needs.`);
+        to(
+          "CREATIVE",
+          event,
+          "Ready to Start",
+          `${r.title} has everything it needs. Start the Project when you're ready.`,
+        );
         to(
           "CLIENT",
           event,

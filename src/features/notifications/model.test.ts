@@ -130,7 +130,9 @@ describe("notifications for Request events (NOT-002)", () => {
     if (!r.ok) throw new Error(r.error.code);
     const [only] = notify(r.value.detail, r.value.events, "CLIENT");
     expect(only).toMatchObject({ userId: d.request.creativeId, title: "Payment declared" });
-    expect(only.body).toBe("Kemi Adeyemi says they sent ₦150,000.");
+    expect(only.body).toBe(
+      "Kemi Adeyemi says they sent ₦150,000. Check your account, then confirm what you received.",
+    );
   });
 
   it("opens the new Project when the Creative starts it (docs/05 §24)", () => {

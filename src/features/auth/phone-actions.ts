@@ -10,7 +10,7 @@
  */
 import { createHash, randomInt } from "node:crypto";
 import { phoneSchema } from "@/lib/schemas";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
 import { serviceClient } from "@/lib/supabase/service-client";
 import {
@@ -41,7 +41,7 @@ function hashCode(userId: string, code: string): string {
  * person corrects it. Counts toward the send limits either way.
  */
 export async function sendPhoneCodeAction(newPhone?: unknown): Promise<PhoneSendResult> {
-  if (!realAuthEnabled()) return { ok: false, reason: "SEND_FAILED" };
+  if (!actionsEnabled()) return { ok: false, reason: "SEND_FAILED" };
   const supabase = await serverClient();
   // getUser checks the session with Supabase Auth and returns the pending number.
   const { data, error } = await supabase.auth.getUser();
@@ -126,7 +126,7 @@ export async function sendPhoneCodeAction(newPhone?: unknown): Promise<PhoneSend
 }
 
 export async function verifyPhoneCodeAction(code: unknown): Promise<PhoneVerifyResult> {
-  if (!realAuthEnabled()) return { ok: false, reason: "FAILED" };
+  if (!actionsEnabled()) return { ok: false, reason: "FAILED" };
   if (typeof code !== "string" || !new RegExp(`^\\d{${OTP_LENGTH}}$`).test(code)) {
     return { ok: false, reason: "FAILED" };
   }

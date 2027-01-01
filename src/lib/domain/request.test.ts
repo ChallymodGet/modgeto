@@ -315,6 +315,44 @@ describe("payments (D-028, docs/03 §85)", () => {
   });
 });
 
+describe("a declaration waiting while final terms wait (D-082)", () => {
+  // Declared, then a proposal the Client accepts: final terms need accepting.
+  const awaitingTerms = run(submittedRequest("CALCULATED"), [
+    ["CREATIVE", { type: "ACCEPT_REQUEST", requiredCommitmentMinor: NGN(150_000) }],
+    ["CLIENT", { type: "DECLARE_PAYMENT" }],
+    ["CREATIVE", { type: "SEND_PROPOSAL", kind: "CHANGES" }],
+    [
+      "CLIENT",
+      { type: "ACCEPT_PROPOSAL", requiredCommitmentMinor: NGN(150_000), proposalExpired: false },
+    ],
+  ]).state;
+
+  it("lets the Creative confirm it, and the Request still waits for terms", () => {
+    expect(awaitingTerms).toMatchObject({ status: "AWAITING_TERMS", pendingDeclarations: 1 });
+    const t = run(awaitingTerms, [
+      [
+        "CREATIVE",
+        { type: "CONFIRM_PAYMENT", amountMinor: NGN(50_000), resolvesDeclaration: true },
+      ],
+    ]);
+    expect(t.state).toMatchObject({
+      status: "AWAITING_TERMS",
+      pendingDeclarations: 0,
+      confirmedMinor: NGN(50_000),
+    });
+  });
+
+  it("still refuses a confirmation that answers no declaration", () => {
+    expect(
+      attempt(awaitingTerms, "CREATIVE", {
+        type: "CONFIRM_PAYMENT",
+        amountMinor: NGN(1),
+        resolvesDeclaration: false,
+      }),
+    ).not.toBe("ok");
+  });
+});
+
 describe("changes after Ready to Start (D-030)", () => {
   const ready = run(submittedRequest("CALCULATED"), [
     ["CREATIVE", { type: "ACCEPT_REQUEST", requiredCommitmentMinor: NGN(150_000) }],

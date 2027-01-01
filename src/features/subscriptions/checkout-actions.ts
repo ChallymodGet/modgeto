@@ -11,7 +11,7 @@ import { z } from "zod";
 import { sessionUserId } from "@/features/auth/session-viewer";
 import { repositories } from "@/features/data";
 import { safeNext } from "@/features/auth/policy";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serviceClient } from "@/lib/supabase/service-client";
 import { SITE_URL } from "@/lib/site";
 import { planChange } from "./plan";
@@ -43,7 +43,7 @@ const KNOWN = new Set([
 
 export async function startCheckoutAction(input: unknown): Promise<CheckoutActionResult> {
   const config = paystackConfig();
-  if (!realAuthEnabled() || !config) {
+  if (!actionsEnabled() || !config) {
     return { ok: false, message: "Paying for capacity isn't open yet." };
   }
   const me = await sessionUserId();

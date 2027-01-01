@@ -30,6 +30,32 @@ export function emailKey(email: string): string {
   return createHash("sha256").update(`email:${email.trim().toLowerCase()}`).digest("hex");
 }
 
+/** A hash of the email address on one network (D-082), stored the same way. */
+export function emailNetworkKey(email: string, ip: string): string {
+  return createHash("sha256").update(`email:${email.trim().toLowerCase()}|ip:${ip}`).digest("hex");
+}
+
+type Check = { bucket: string; key: string; limit: number; windowMinutes: number };
+
+/** The limits one attempt counts against, tightest first. */
+export function limitChecks(kind: AuthLimitKind, email: string, ip: string | null): Check[] {
+  const limits: (typeof AUTH_LIMITS)[AuthLimitKind] = AUTH_LIMITS[kind];
+  const network = ip ?? "unknown";
+  const checks: Check[] = [];
+  if ("perEmailNetwork" in limits) {
+    checks.push({
+      bucket: `${BUCKETS[kind]}_email_ip`,
+      key: emailNetworkKey(email, network),
+      ...limits.perEmailNetwork,
+    });
+  }
+  checks.push(
+    { bucket: `${BUCKETS[kind]}_email`, key: emailKey(email), ...limits.perEmail },
+    { bucket: `${BUCKETS[kind]}_ip`, key: network, ...limits.perNetwork },
+  );
+  return checks;
+}
+
 export async function authGate(
   kind: AuthLimitKind,
   email: string,
@@ -46,13 +72,8 @@ export async function authGate(
       return { ok: false, reason: "CHALLENGE", siteKey: mode.siteKey };
     }
   }
-  const limits = AUTH_LIMITS[kind];
   const db = serviceClient();
-  const checks = [
-    { bucket: `${BUCKETS[kind]}_email`, key: emailKey(email), ...limits.perEmail },
-    { bucket: `${BUCKETS[kind]}_ip`, key: ip ?? "unknown", ...limits.perNetwork },
-  ];
-  for (const check of checks) {
+  for (const check of limitChecks(kind, email, ip)) {
     const { data: allowed, error } = await db.rpc("note_action_rate", {
       p_bucket: check.bucket,
       p_key: check.key,

@@ -34,6 +34,10 @@ export function emailDelivery(env = process.env): EmailDelivery {
   const setting = env.EMAIL_DELIVERY;
   if (setting === "brevo") {
     if (!env.BREVO_API_KEY) return { kind: "off", reason: "BREVO_API_KEY is not set" };
+    // The Gmail fallback fails DMARC through Brevo and lands in spam (D-082).
+    if (env.NODE_ENV === "production" && !env.BREVO_SENDER_EMAIL) {
+      return { kind: "off", reason: "BREVO_SENDER_EMAIL is not set" };
+    }
     return { kind: "brevo", apiKey: env.BREVO_API_KEY, sender };
   }
   // Log and Mailpit are for a developer's machine only, never a production build (D-072).

@@ -15,7 +15,7 @@ import {
   signUpSchema,
 } from "@/lib/schemas";
 import { SITE_URL } from "@/lib/site";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
 import { authGate, type AuthGate } from "./auth-gate";
 import { guestId, moveGuestDrafts, rememberPendingSignUp } from "./guest-drafts";
@@ -81,7 +81,7 @@ export async function signUpAction(
   next: string | null,
   turnstileToken?: unknown,
 ): Promise<AuthActionResult> {
-  if (!realAuthEnabled()) return notEnabled();
+  if (!actionsEnabled()) return notEnabled();
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
   const { fullName, email, phone, password } = parsed.data;
@@ -133,7 +133,7 @@ export async function signInAction(
   input: unknown,
   turnstileToken?: unknown,
 ): Promise<AuthActionResult> {
-  if (!realAuthEnabled()) return notEnabled();
+  if (!actionsEnabled()) return notEnabled();
   const parsed = signInSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
   const gate = await authGate("signIn", parsed.data.email, {
@@ -184,7 +184,7 @@ export async function resendVerificationAction(
   email: string,
   next: string | null,
 ): Promise<AuthActionResult> {
-  if (!realAuthEnabled()) return notEnabled();
+  if (!actionsEnabled()) return notEnabled();
   const parsed = forgotPasswordSchema.safeParse({ email });
   // Same reply either way, so this can't be used to discover accounts.
   if (!parsed.success) return { ok: true };
@@ -207,7 +207,7 @@ export async function requestPasswordResetAction(
   next: string | null,
   turnstileToken?: unknown,
 ): Promise<AuthActionResult> {
-  if (!realAuthEnabled()) return notEnabled();
+  if (!actionsEnabled()) return notEnabled();
   const parsed = forgotPasswordSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
   const gate = await authGate("emailLink", parsed.data.email, {
@@ -229,7 +229,7 @@ export async function requestPasswordResetAction(
  * with a password can't use this: changing a password needs the current one.
  */
 export async function resetPasswordAction(input: unknown): Promise<AuthActionResult> {
-  if (!realAuthEnabled()) return notEnabled();
+  if (!actionsEnabled()) return notEnabled();
   const parsed = resetPasswordSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: INVALID };
   const supabase = await serverClient();
@@ -257,7 +257,7 @@ export async function resetPasswordAction(input: unknown): Promise<AuthActionRes
 
 /** Signs out on this device. Sample-data mode has no session, so it only navigates. */
 export async function signOutAction(): Promise<never> {
-  if (realAuthEnabled()) {
+  if (actionsEnabled()) {
     const supabase = await serverClient();
     await supabase.auth.signOut({ scope: "local" });
   }

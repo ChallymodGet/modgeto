@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import { sessionUserId } from "@/features/auth/session-viewer";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serviceClient } from "@/lib/supabase/service-client";
 import { paystackConfig } from "./paystack";
 
@@ -31,7 +31,7 @@ const scheduleSchema = z.object({
 });
 
 async function creative(): Promise<string | { ok: false; message: string }> {
-  if (!realAuthEnabled() || !paystackConfig()) {
+  if (!actionsEnabled() || !paystackConfig()) {
     return { ok: false, message: "Changing your capacity isn't open yet." };
   }
   return (await sessionUserId()) ?? { ok: false, message: "Sign in again to continue." };

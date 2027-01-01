@@ -12,7 +12,7 @@ import { repositories } from "@/features/data";
 import { EMAIL_EVENT_IDS } from "@/features/notifications/email-events";
 import { consumesCapacity } from "@/lib/domain";
 import { accountNameSchema } from "@/lib/schemas";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
 
 export type SaveResult = { ok: true } | { ok: false; message: string };
@@ -28,13 +28,13 @@ const emailPreferenceSchema = z.strictObject({
 const notificationIdsSchema = z.array(z.guid()).min(1).max(200);
 
 async function signedIn(): Promise<string | null> {
-  if (!realAuthEnabled()) return null;
+  if (!actionsEnabled()) return null;
   return sessionUserId();
 }
 
 /** For changes others see: a suspended account is refused (D-059). */
 async function activeUser(): Promise<{ userId: string } | { userId: null; message: string }> {
-  if (!realAuthEnabled()) return { userId: null, message: SIGNED_OUT };
+  if (!actionsEnabled()) return { userId: null, message: SIGNED_OUT };
   return (await activeSessionUserId()) ?? { userId: null, message: SIGNED_OUT };
 }
 

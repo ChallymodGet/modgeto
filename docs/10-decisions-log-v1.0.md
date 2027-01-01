@@ -799,6 +799,24 @@ Still to come in Phase 15: privacy, terms and refund pages with footer links (15
 - **Charts are our own SVG and HTML**, with no chart library (owner's choice). Each chart states its meaning in text and opens its numbers as a table, so nothing relies on colour, shape or hover (CLAUDE.md §8, §14).
 - **There is no browser extension** in Modgeto, so there is nothing of that name to count.
 
+### D-082 Pre-launch review fixes (1 January 2027, amends D-050)
+
+**Ruling (owner-approved).** A pre-launch review of copy, product rules and security found no Critical or High issues. The owner chose to fix every group now, with Admin two-factor sign-in as a runbook step only.
+
+- **Launch fails closed.** In Production the product opens only when `PRODUCT_LAUNCHED=true` **and** `DATA_SOURCE=supabase` (or on a protected preview with `ENABLE_DEV_ROUTES=true`). A launch without real data would otherwise serve the sample storefronts and a simulated Admin to everyone.
+- **Required settings are named at start-up.** A Production server logs `[launch] Required settings are missing or wrong: ...` with setting names only, never values, when a required setting is missing or `DATA_SOURCE`, `EMAIL_DELIVERY` or `PHONE_CODE_DELIVERY` has the wrong value.
+- **Emails wait for a real sender.** Production Brevo delivery without `BREVO_SENDER_EMAIL` is treated as off: emails stay queued instead of going out from a placeholder address. The sender must be on a domain verified in Brevo.
+- **Preview links point at the preview.** Without `SITE_URL`, a Vercel Preview uses its own branch address for emailed links; Production falls back to the Vercel address.
+- **Server Actions wait for launch.** Pages are closed before launch, but an action can still be called directly. Every Server Action now checks `actionsEnabled()` (real data and the product open) and refuses until launch.
+- **Proposal totals are checked by the database.** `send_proposal` refuses a total that is not the subtotal, less the discount, plus each charge worked out on the discounted amount (`BAD_TOTAL`). Percentage charges are in basis points up to 100%, rounded half up with integer arithmetic.
+- **One idempotency key, one Service.** A key already used for a different Service is refused (`KEY_REUSED`), so a repeated key can never return another Service's Request.
+- **Waiting declarations can be answered while final terms wait (amends D-050).** While a Request is Awaiting terms acceptance, the Creative may confirm the amount received for a declared payment that is still waiting, as they already could while Ready to Start. A confirmation that answers no declaration is still refused. Enforced in the domain and in `confirm_payment`.
+- **Sign-in limits can't lock a person out.** The tight limit (10 in 15 minutes) counts one email from one network; a wider per-email ceiling (50 in 15 minutes) still stops guessing spread across networks. Keys are hashes, so the limit table never holds an email address.
+- **Headers.** `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`, and `payment=()` and `usb=()` join the Permissions-Policy. The full Content-Security-Policy is still deferred.
+- **Wording.** "Service order" becomes "Arrange your Services" and "Order on your profile" becomes "Position on your profile" (CLAUDE.md §12). Insights says "subscription payment problems". Custom Quote reads "Request a Quote" (docs/06 §23). The Payment declared email button reads "Confirm Amount Received" (docs/09). Sample-data notifications use the same words as the database ("Quote accepted" for a quote; the Creative's Ready to Start note adds "Start the Project when you're ready.").
+- **Admin account safety** is a launch runbook step: a long unique password and two-factor sign-in on every provider account and the email account. Sign-in stays email and password (CLAUDE.md §6); in-app two-factor is not added.
+- **Launch runbook** also covers Supabase Auth password rules (minimum 8, leaked-password protection), Termii SMS settings, a Paystack test-mode webhook on the Preview, and the scanner daemon's settings.
+
 ---
 
 ## 6. Tracked Risks

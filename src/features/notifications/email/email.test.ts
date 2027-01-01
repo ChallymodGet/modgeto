@@ -107,8 +107,19 @@ describe("email delivery settings", () => {
         NODE_ENV: "production",
         EMAIL_DELIVERY: "brevo",
         BREVO_API_KEY: "k",
-      } as NodeJS.ProcessEnv).kind,
-    ).toBe("brevo");
+        BREVO_SENDER_EMAIL: "hello@modgeto.com",
+      } as NodeJS.ProcessEnv),
+    ).toMatchObject({ kind: "brevo", sender: { email: "hello@modgeto.com" } });
+  });
+
+  it("holds emails in production until the domain sender is set (D-082)", () => {
+    expect(
+      emailDelivery({
+        NODE_ENV: "production",
+        EMAIL_DELIVERY: "brevo",
+        BREVO_API_KEY: "k",
+      } as NodeJS.ProcessEnv),
+    ).toEqual({ kind: "off", reason: "BREVO_SENDER_EMAIL is not set" });
   });
 
   it("never logs or uses the local inbox in a production build, even a preview (D-072)", () => {

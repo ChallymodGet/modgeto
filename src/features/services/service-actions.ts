@@ -17,7 +17,7 @@ import {
   serviceChildRows,
   serviceContentRow,
 } from "@/lib/db/service-rows";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
 import { serviceClient } from "@/lib/supabase/service-client";
 import type { CreativeProfile, Service } from "@/types";
@@ -45,7 +45,7 @@ const serviceIdSchema = z.guid();
 
 /** The signed-in Creative, or why they can't save. */
 async function owner(): Promise<CreativeProfile | string> {
-  if (!realAuthEnabled()) return SIGNED_OUT;
+  if (!actionsEnabled()) return SIGNED_OUT;
   const viewer = await loadSessionViewer();
   // Suspended accounts can look but not change anything (D-059).
   if (viewer?.user.accountStatus === "SUSPENDED") return SUSPENDED_MESSAGE;

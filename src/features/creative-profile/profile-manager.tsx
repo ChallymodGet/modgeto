@@ -3,7 +3,7 @@
 /**
  * Public Profile management (docs/04 §14, PROF-002, PUB-003–008).
  * Controls Client-visible content only: public information, availability,
- * links, selected work, Service order and sharing. Account details live in
+ * links, selected work, Service arrangement and sharing. Account details live in
  * Settings. Saves are SIMULATED in this browser until Phase 8.
  */
 import { useRouter } from "next/navigation";
@@ -517,8 +517,8 @@ export function ProfileManager({
         <Panel
           id="order"
           headingLevel="h2"
-          title="Service order"
-          description="The order Published Services appear on your profile."
+          title="Arrange your Services"
+          description="The sequence Published Services appear in on your profile."
         >
           {published.length === 0 ? (
             <div className="flex flex-col gap-3">

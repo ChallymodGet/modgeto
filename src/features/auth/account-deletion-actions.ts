@@ -7,7 +7,7 @@
  */
 import { z } from "zod";
 import { PASSWORD_LIMIT_MESSAGE, checkCurrentPassword } from "@/features/auth/password-check";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server-client";
 import { serviceClient } from "@/lib/supabase/service-client";
 
@@ -52,7 +52,7 @@ async function signedInUser() {
 }
 
 export async function openWorkAction(): Promise<OpenWorkResult> {
-  if (!realAuthEnabled()) return { ok: true, items: [] };
+  if (!actionsEnabled()) return { ok: true, items: [] };
   const user = await signedInUser();
   if (!user) return { ok: false };
   const items = await openWork(user.id);
@@ -60,7 +60,7 @@ export async function openWorkAction(): Promise<OpenWorkResult> {
 }
 
 export async function deleteAccountAction(input: unknown): Promise<DeleteAccountResult> {
-  if (!realAuthEnabled()) return { ok: false, message: FAILED };
+  if (!actionsEnabled()) return { ok: false, message: FAILED };
   const password = (input as { password?: unknown } | null)?.password;
   if (typeof password !== "string" || !password || password.length > 200) {
     return { ok: false, message: "Enter your password.", field: "password" };

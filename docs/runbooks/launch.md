@@ -23,13 +23,15 @@ Each step names the decision behind it (D-0xx in `docs/10-decisions-log-v1.0.md`
    - Email/password on, **Confirm email** on. Every social provider stays off.
    - **Anonymous sign-ins on**: Guests need them (D-054).
    - **Secure password change** on (D-072).
+   - Passwords: minimum length **8**, matching the app's own rule, and **Prevent use of leaked passwords** on (D-082).
 5. [ ] Authentication → Emails:
-   - SMTP: Brevo's SMTP relay as a custom SMTP, with sender `modgetdesigns@gmail.com` (or the verified domain address once step 3 is done).
+   - SMTP: Brevo's SMTP relay as a custom SMTP, with the **verified domain address** from step 3 as the sender (for example `hello@modgeto.com`). A Gmail sender fails DMARC through Brevo and lands in spam (D-082).
    - Templates: paste `supabase/templates/confirmation.html` (subject "Confirm your email for Modgeto") and `supabase/templates/recovery.html` (subject "Reset your Modgeto password").
    - Email link expiry: 24 hours (86400 seconds), as locally (D-041).
 6. [ ] Authentication → Rate limits: raise **anonymous sign-ins** (local uses 1000 an hour) and **sign-ups and sign-ins** (local uses 30 per 5 minutes). The server calls Supabase Auth for everyone, so Supabase sees one address. Modgeto applies its own per-visitor limits (D-054, D-072).
 7. [ ] Note three values for Vercel: Project URL, anon key, service role key (Settings → API). The service role key is server-only.
-8. [ ] After the first person signs up for real, make the first Admin in the SQL editor (there is no screen for this, D-019):
+8. [ ] Admin account safety (D-082): the Admin account uses a long password used nowhere else, kept in a password manager. Turn on two-factor sign-in for the Supabase, Vercel, Cloudflare, Paystack, Brevo, Termii, Sentry and GitHub accounts, and the email account behind them.
+9. [ ] After the first person signs up for real, make the first Admin in the SQL editor (there is no screen for this, D-019):
    `insert into public.admin_users (user_id, note) select id, 'Founder' from auth.users where email = '<your email>';`
 
 **Check:** in the SQL editor, `select count(*) from public.service_categories;` returns the seven launch categories (D-073).
@@ -64,11 +66,13 @@ Without both keys, any production build, Preview included, starts no Guest sessi
 1. [ ] Note the account's base URL and API key (D-053).
 2. [ ] Voice codes work now (`PHONE_CODE_CHANNEL=voice`). Text messages need the approved "Modgeto" Sender ID first (CAC registration, 2–4 weeks).
 3. [ ] Numbers outside Nigeria: test delivery and add their country codes to `PHONE_CODE_COUNTRIES` before inviting international users (tracked risk).
+4. [ ] When the Sender ID is approved: set `PHONE_CODE_CHANNEL=sms` and `TERMII_SENDER_ID` (the approved ID) in Vercel, and redeploy. Leave `TERMII_SMS_ROUTE` empty: codes go by Termii's DND route, which reaches numbers that block promotional texts. Without the Sender ID no text is sent.
 
 ## 6. Paystack (Creative subscriptions only)
 
 1. [ ] Webhook URL: `<SITE_URL>/api/paystack/webhook` (D-065).
 2. [ ] Note the **live** secret key for Vercel. Paystack handles platform subscriptions only, never Client Project payments.
+3. [ ] For the Preview journeys (step 9): in Paystack's **test mode**, set the webhook URL to the Preview's `<address>/api/paystack/webhook`, so test payments reach the Preview and never production.
 
 **Check after deploy:** a Creative upgrades capacity with a real card for the smallest amount; the Subscription page shows the new capacity, and the billing record appears.
 
@@ -97,7 +101,7 @@ Without both keys, any production build, Preview included, starts no Guest sessi
    | `FILES_REGION` | `auto` | yes |
    | `FILES_PUBLIC_BUCKET`, `FILES_PRIVATE_BUCKET`, `FILES_PUBLIC_URL` | step 2 | yes |
    | `EMAIL_DELIVERY` | `brevo` | yes |
-   | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME` | step 3, `Modgeto` | yes |
+   | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME` | step 3 (the verified domain address; production sends nothing without it), `Modgeto` | yes |
    | `CRON_SECRET` | 16+ random characters | no |
    | `PAYSTACK_SECRET_KEY` | step 6 (leave `PAYSTACK_BASE_URL` empty) | test key only |
    | `SUBSCRIPTION_USD_ENABLED` | empty until Paystack takes dollars | no |
@@ -106,9 +110,9 @@ Without both keys, any production build, Preview included, starts no Guest sessi
    | `PRODUCT_LAUNCHED` | empty until step 10 | no |
    | `ENABLE_DEV_ROUTES` | never set in Production | only with Vercel Deployment Protection on |
 
-   Production builds never log phone codes or emails: without `termii` and `brevo` they send nothing (D-072).
+   Production builds never log phone codes or emails: without `termii` and `brevo` they send nothing (D-072). At launch the product opens only with `DATA_SOURCE=supabase`; if a required setting is missing, the function logs say `[launch] Required settings are missing or wrong:` with the names (D-082).
 4. [ ] Schedules (`vercel.json`): email every 15 minutes, billing and cleanup hourly. Hobby gives every schedule a 15-minute jitter window and refuses anything more frequent; on Pro, `send-emails` can go back to every 5 minutes (D-064).
-5. [ ] File scanner daemon (`vercel.json`): set its region to the one nearest the Supabase region from step 1.1 (it starts as `iad1`), and check the plan's daemon quota covers one always-on 2 GB instance (D-062).
+5. [ ] File scanner daemon (`vercel.json`): set its region to the one nearest the Supabase region from step 1.1 (it starts as `iad1`), and check the plan's daemon quota covers one always-on 2 GB instance (D-062). It takes the Production variables above (`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, the `FILES_*` values), so it scans the Production project, and it won't start without them. Daemons run for Production only: files uploaded on a Preview stay "Processing" there (D-082).
 6. [ ] Deploy.
 
 **Checks after the first deploy:**

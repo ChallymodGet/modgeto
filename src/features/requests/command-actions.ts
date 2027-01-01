@@ -17,7 +17,7 @@ import { repositories } from "@/features/data";
 import { toMinorJson } from "@/lib/db/json-money";
 import type { Result } from "@/lib/domain";
 import { clientCommandSchema, creativeCommandSchema } from "@/lib/schemas";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serviceClient } from "@/lib/supabase/service-client";
 import type { RequestDetail } from "@/types";
 import {
@@ -40,6 +40,7 @@ const idSchema = z.guid();
 const KNOWN = new Set([
   "ACCOUNT_SUSPENDED",
   "ASSET_NOT_USABLE",
+  "BAD_TOTAL",
   "CURRENCY_MISMATCH",
   "INVALID_AMOUNT",
   "INVALID_TRANSITION",
@@ -74,7 +75,7 @@ async function loadFor(
   requestId: unknown,
   side: "creativeId" | "clientId",
 ): Promise<{ userId: string; detail: RequestDetail } | { error: string }> {
-  if (!realAuthEnabled()) return { error: FAILED };
+  if (!actionsEnabled()) return { error: FAILED };
   const userId = await sessionUserId();
   if (!userId) return { error: "Sign in again to continue." };
   const id = idSchema.safeParse(requestId);
@@ -292,7 +293,7 @@ export async function clientCommandAction(
 
 /** Close Project: only its Creative, only while Active (PRJ-003). */
 export async function closeProjectAction(projectId: unknown): Promise<CommandActionResult> {
-  if (!realAuthEnabled()) return { ok: false, message: FAILED };
+  if (!actionsEnabled()) return { ok: false, message: FAILED };
   const me = await sessionUserId();
   if (!me) return { ok: false, message: "Sign in again to continue." };
   const id = idSchema.safeParse(projectId);

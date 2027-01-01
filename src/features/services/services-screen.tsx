@@ -382,7 +382,7 @@ export function ServicesScreen({
               className="flex flex-col gap-3 rounded-xl bg-surface p-5"
             >
               <h2 id="reorder-title" className="text-h4 text-foreground">
-                Order on your profile
+                Position on your profile
               </h2>
               <ol className="flex flex-col divide-y divide-border">
                 {published.map((s, i) => (

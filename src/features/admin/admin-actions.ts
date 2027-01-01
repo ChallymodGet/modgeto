@@ -9,7 +9,7 @@
  */
 import { z } from "zod";
 import { sessionUserId } from "@/features/auth/session-viewer";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serviceClient } from "@/lib/supabase/service-client";
 
 export type AdminActionResult = { ok: true } | { ok: false; message: string };
@@ -58,7 +58,7 @@ function outcome(error: DbError): AdminActionResult {
 }
 
 async function adminId(): Promise<string | null> {
-  if (!realAuthEnabled()) return null;
+  if (!actionsEnabled()) return null;
   return sessionUserId();
 }
 

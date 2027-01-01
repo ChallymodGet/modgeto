@@ -9,7 +9,7 @@ import { clientIp } from "@/features/auth/request-ip";
 import { USERNAME_CHECKS_PER_NETWORK } from "@/features/auth/policy";
 import { repositories } from "@/features/data";
 import { usernameSchema } from "@/lib/schemas";
-import { realAuthEnabled } from "@/lib/supabase/env";
+import { actionsEnabled } from "@/lib/supabase/env";
 import { serviceClient } from "@/lib/supabase/service-client";
 
 export type UsernameCheck =
@@ -25,7 +25,7 @@ export async function checkUsername(raw: string): Promise<UsernameCheck> {
   if (!parsed.success)
     return { status: "invalid", username, message: parsed.error.issues[0].message };
 
-  if (!realAuthEnabled()) {
+  if (!actionsEnabled()) {
     const existing = await repositories.creatives.getByUsername(parsed.data);
     return existing
       ? { status: "taken", username: parsed.data, message: TAKEN }

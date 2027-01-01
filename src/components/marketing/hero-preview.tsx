@@ -14,7 +14,7 @@ const STEP_MS = 1900;
 const services = [
   { name: "Brand Identity", price: "₦450,000", note: "Fixed price", meta: "3 weeks" },
   { name: "Landing Page Design", price: "From ₦300,000", note: "Starting from", meta: "2 weeks" },
-  { name: "Design Retainer", price: "Request a quote", note: "Custom quote", meta: "Monthly" },
+  { name: "Design Retainer", price: "Request a Quote", note: "Custom quote", meta: "Monthly" },
 ];
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";

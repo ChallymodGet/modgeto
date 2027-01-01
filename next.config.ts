@@ -14,7 +14,14 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Features Modgeto doesn't use are switched off for the page and anything it embeds.
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // Paystack is a redirect to its own page, so the browser payment feature stays off.
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  },
+  // HTTPS only, for two years, on every subdomain too (D-082). Vercel's default
+  // omits subdomains. Applies only once the site is served over HTTPS.
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
 const nextConfig: NextConfig = {

@@ -1,3 +1,5 @@
+import { productRoutesEnabled } from "@/lib/preview";
+
 /**
  * Supabase settings shared by every client. Real sign-in (Phase 9) runs only
  * with DATA_SOURCE=supabase; sample-data mode keeps the simulated sign-in so
@@ -5,6 +7,16 @@
  */
 export function realAuthEnabled(): boolean {
   return process.env.DATA_SOURCE === "supabase";
+}
+
+/**
+ * Server Actions write real data only once the product is open (D-082). The
+ * pages are closed before launch, but an action can still be called directly,
+ * so each one checks this first and refuses until launch (or on a protected
+ * preview with ENABLE_DEV_ROUTES=true).
+ */
+export function actionsEnabled(): boolean {
+  return realAuthEnabled() && productRoutesEnabled();
 }
 
 /**

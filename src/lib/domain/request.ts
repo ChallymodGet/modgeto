@@ -301,9 +301,12 @@ export function transitionRequest(
     }
 
     case "CONFIRM_PAYMENT": {
-      // Ready to Start still lets the Creative answer a waiting declaration (D-050).
+      // Ready to Start (D-050) and waiting for final terms (D-082) still let the
+      // Creative answer a waiting declaration.
       const answersWaiting =
-        status === "READY_TO_START" && action.resolvesDeclaration && state.pendingDeclarations > 0;
+        (status === "READY_TO_START" || status === "AWAITING_TERMS") &&
+        action.resolvesDeclaration &&
+        state.pendingDeclarations > 0;
       if (!PAYMENT_STATUSES.includes(status) && !answersWaiting) return notAllowed();
       if (action.amountMinor <= 0n) {
         return err("INVALID_AMOUNT", "Confirm the amount actually received, above zero.");

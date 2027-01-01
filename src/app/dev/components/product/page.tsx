@@ -439,7 +439,7 @@ export default async function ProductComponentsPage() {
                 tone="warning"
                 title="Payment to confirm"
                 description="Kemi says they've paid for Lumen Studio."
-                action={{ href: "#activity", label: "Confirm payment" }}
+                action={{ href: "#activity", label: "Confirm Amount Received" }}
                 count={1}
               />
             </div>
