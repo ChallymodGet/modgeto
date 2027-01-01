@@ -52,7 +52,7 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 15e (renewal day):** done 29 Dec 2026 (D-077), commit `a3267ac`. Paid periods renew on the day the billing cycle began, or the month's last day when the month is shorter.
 - **Phase 15f (unused images):** done 29 Dec 2026 (D-078), commit `85936b0`. The hourly cleanup deletes public images nothing uses once they are more than 7 days old; Request snapshots keep theirs.
 - **Phase 15g (funnel analytics):** done 30 Dec 2026 (D-079), commit `a1e8e57`. Daily view counts for public pages with nothing about the visitor, plus the remaining Client, Creative and commercial funnel steps. No screen in V1.
-- **Phase 15h (file backups):** done 30 Dec 2026 (D-080). `pnpm files:backup` copies the stored files weekly with a read-only token; deleted files stay in the copy for 90 days.
+- **Phase 15h (file backups):** done 30 Dec 2026 (D-080), committed `137dd45`. `pnpm files:backup` copies the stored files weekly with a read-only token; deleted files stay in the copy for 90 days.
 - **Next:** the launch settings, the real-phone pass (RC-010) and a screen-reader check.
 
 ## Waiting on the owner
