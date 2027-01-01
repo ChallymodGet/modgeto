@@ -349,6 +349,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 | 15e | Renewal day after a short month | ✅ Done 29 Dec 2026 (D-077), commit `a3267ac`. Paid periods renew on the day the billing cycle began, or the month's last day when shorter (31 Jan, 28 Feb, 31 Mar), instead of staying on the 28th after February. |
 | 15f | Delete unused public images | ✅ Done 29 Dec 2026 (D-078), commit `85936b0`. The hourly cleanup deletes profile photos, Service covers, work samples and visual examples that nothing uses, once they are more than 7 days old; anything a profile, Service, Draft, Request snapshot or proposal uses is kept. |
 | 15g | The rest of the PRD §31 funnels | ✅ Done 30 Dec 2026 (D-079), commit `a1e8e57`. Daily view counts for each public profile and Service page, with nothing about the visitor; configuration started, Brief started and completed, Creative reviewed and first link shared, each recorded once. No screen in V1. |
+| 15h | Weekly copy of stored files | ✅ Done 30 Dec 2026 (D-080). `pnpm files:backup` copies both R2 buckets to an encrypted folder with a read-only token, downloading only what changed and keeping deleted files for 90 days. Bucket locks were ruled out: they would block the deletions Modgeto must make. |
 
 - [x] Launch runbook: every item below, in order, with checks, in `docs/runbooks/launch.md` (written 30 Dec 2026, commit `abdf8e5`).
 - [ ] Vercel production and preview environments, secrets, domains, HTTPS.
@@ -361,7 +362,7 @@ Split in three (D-052). Real sign-in runs with `DATA_SOURCE=supabase`; sample-da
 - [ ] At launch: set `PRODUCT_LAUNCHED=true` in Vercel Production, leave `ENABLE_DEV_ROUTES` unset there, and redeploy (D-073).
 - [ ] Sentry (D-075): create the project, set `NEXT_PUBLIC_SENTRY_DSN` in Vercel Production and Preview, and `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` for readable stack traces. In the Sentry project settings, turn on "Prevent storing of IP addresses" and keep the data scrubber on; pick the data region and retention, then fill the matching placeholders in the privacy notice. Send one test error after the first deploy and check that it arrives.
 - [x] Backups and restore checks (D-076): `pnpm db:backup` and `pnpm db:restore-check`, runbook in `docs/runbooks/backups.md`. Done 29 Dec 2026.
-- [ ] Backups (D-076): run the hosted project on Supabase Pro or above (daily backups), set `SUPABASE_DB_URL` (session pooler) in `.env.local`, run the first `pnpm db:backup` and `pnpm db:restore-check`, then weekly; store backups encrypted off this computer. Decide whether the R2 buckets need protection against deletion.
+- [ ] Backups (D-076): run the hosted project on Supabase Pro or above (daily backups), set `SUPABASE_DB_URL` (session pooler) in `.env.local`, run the first `pnpm db:backup` and `pnpm db:restore-check`, then weekly; store backups encrypted off this computer. R2 files: a read-only token and `pnpm files:backup` weekly (D-080).
 
 ---
 

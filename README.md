@@ -52,6 +52,7 @@ Rules that matter most: don't invent features; don't change product rules to sim
 - **Phase 15e (renewal day):** done 29 Dec 2026 (D-077), commit `a3267ac`. Paid periods renew on the day the billing cycle began, or the month's last day when the month is shorter.
 - **Phase 15f (unused images):** done 29 Dec 2026 (D-078), commit `85936b0`. The hourly cleanup deletes public images nothing uses once they are more than 7 days old; Request snapshots keep theirs.
 - **Phase 15g (funnel analytics):** done 30 Dec 2026 (D-079), commit `a1e8e57`. Daily view counts for public pages with nothing about the visitor, plus the remaining Client, Creative and commercial funnel steps. No screen in V1.
+- **Phase 15h (file backups):** done 30 Dec 2026 (D-080). `pnpm files:backup` copies the stored files weekly with a read-only token; deleted files stay in the copy for 90 days.
 - **Next:** the launch settings, the real-phone pass (RC-010) and a screen-reader check.
 
 ## Waiting on the owner
@@ -60,7 +61,7 @@ Every step below, in order and with a check for each, is in [`docs/runbooks/laun
 
 - Legal pages (D-074): fill in the [bracketed placeholders] in `/privacy`, `/terms` and `/refunds`, have them reviewed, then set `LEGAL_DRAFT = false` in `src/lib/legal.ts`.
 - Sentry (D-075): create the project, set `NEXT_PUBLIC_SENTRY_DSN` (and `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` for source maps) in Vercel, turn on "Prevent storing of IP addresses", and send a test error after deploying.
-- Backups (D-076): Supabase Pro or above for daily backups, `SUPABASE_DB_URL` in `.env.local`, then `pnpm db:backup` and `pnpm db:restore-check` weekly, stored encrypted off this computer.
+- Backups (D-076): Supabase Pro or above for daily backups, `SUPABASE_DB_URL` in `.env.local`, then `pnpm db:backup`, `pnpm db:restore-check` and `pnpm files:backup` (read-only `R2_BACKUP_*` token, D-080) weekly, stored encrypted off this computer.
 - At launch: `PRODUCT_LAUNCHED=true` in Vercel Production (with `ENABLE_DEV_ROUTES` unset there), then redeploy (D-073).
 - Before launch, on real phones: the core Creative and Client journeys (RC-010), as in `e2e/README.md`.
 - Before launch, on the hosted Supabase project: Brevo as the custom SMTP, the email templates from `supabase/templates/`, the site URL and redirect URLs, email confirmation on, anonymous sign-ins on (Guests), and higher anonymous and sign-in/sign-up rate limits, because the server calls Supabase Auth for everyone (D-054).

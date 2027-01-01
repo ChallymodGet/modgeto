@@ -42,9 +42,22 @@ Supabase's three documented files alone are **not** a safe restore. A new projec
 
 `pnpm db:restore-check` restores a backup into a throwaway local container prepared like a new Supabase project. It then checks two things: every table has the same number of rows, and every permission, row level security setting, policy, function and trigger matches the source. It never touches a real project. It needs Docker and local Supabase (`pnpm db:start`), and it uses the local stack's Postgres image and auth tables. If it fails only because of auth columns, update the Supabase CLI (`pnpm up supabase`) so the local stack matches the hosted project's version.
 
+### Stored files (D-080)
+
+`pnpm files:backup` copies both R2 buckets into a folder, so files survive an accidental or malicious deletion in R2:
+
+- It only lists and downloads. Give it its own **read-only** R2 token (Object Read on the two buckets), set in `.env.local` as `R2_BACKUP_ENDPOINT`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY` and `R2_BACKUP_BUCKETS` (the two bucket names, comma separated). The app's own token can delete; this one can't.
+- Each run downloads only new or changed files. Temporary uploads (`incoming/`) are skipped.
+- A file deleted from R2 stays in the copy for 90 days, then the next run removes it, so the privacy notice's 3-month backup retention holds.
+- `index.json` in the folder remembers what was copied and when each file disappeared. Keep the folder between runs: set `FILES_BACKUP_DIR` to a folder on an encrypted drive (for example a BitLocker or VeraCrypt volume) rather than copying it elsewhere each week.
+- It exits with an error if any file couldn't be copied; run it again and only the missing ones are tried.
+- `pnpm files:backup --local` runs it against local storage (`pnpm files:start`), for testing.
+
+To restore files, upload the folder's `<bucket>/` contents back to a bucket of that name with any S3 tool (for example `rclone copy`), using a token that can write.
+
 ### Schedule
 
-- **Weekly,** and before any risky migration: `pnpm db:backup`, then `pnpm db:restore-check`.
+- **Weekly,** and before any risky migration: `pnpm db:backup`, then `pnpm db:restore-check`, then `pnpm files:backup`.
 - **Keep** the last 4 weekly backups and the last 3 monthly ones. Delete older ones.
 
 ### Handling backups
@@ -97,5 +110,5 @@ Sessions from before the restore end, so people sign in again. Passwords still w
 
 ## What isn't covered
 
-- **Files in R2** (profile photos, Service images, private Brief files) are not in these backups. A restored database still points at the same R2 objects, so this is fine while the R2 buckets exist. Protecting the buckets against deletion is a separate decision.
+- **Files in R2** are not in the database backups; `pnpm files:backup` copies them (above). A restored database still points at the same R2 object names, so restore the files to buckets with the same names.
 - **Settings outside the database:** Vercel environment variables, Supabase Auth settings, Brevo, Paystack, Termii and Sentry. They are listed in ROADMAP, and the email templates are in the repository.

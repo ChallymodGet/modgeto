@@ -257,7 +257,8 @@ const sections: LegalSection[] = [
         <li>Your saved card is deleted when paid capacity ends.</li>
         <li>Error reports: [error report retention period].</li>
         <li>
-          Database backups: up to 3 months. A deleted account stays in backups until they expire.
+          Backups of the database and of uploaded files: up to 3 months. A deleted account or file
+          stays in backups until they expire.
         </li>
         <li>
           <strong>Deleting your account:</strong> it is locked at once and anonymised after 30 days.

@@ -778,6 +778,17 @@ Still to come in Phase 15: privacy, terms and refund pages with footer links (15
 
 ---
 
+### D-080 Stored files are copied weekly (30 December 2026, closes the open question in D-076)
+
+**Ruling (owner-approved).** The R2 buckets are protected against deletion by a weekly copy, made with the database backup, rather than R2 bucket locks. R2 has no object versioning, and a bucket lock would block the deletions Modgeto must make (unused images D-078, expired Guests D-068, anonymised accounts D-069, files that fail their check D-062, the 1-day `incoming/` clean-up), some of which are not retried.
+
+- `pnpm files:backup` lists both buckets and downloads new or changed files into a folder (`FILES_BACKUP_DIR`, on an encrypted drive). It never writes to or deletes from R2, and uses its own read-only R2 token kept only on the operator's computer, so a leaked app token can delete files in R2 but not the copy.
+- Temporary uploads (`incoming/`) are skipped. A file gone from R2 stays in the copy for 90 days, then is removed: the privacy notice's 3-month backup retention now names uploaded files too.
+- Unsafe object names (absolute paths, `..`) are never written outside the folder. A failed download is retried on the next run.
+- Also: two-factor sign-in on the Cloudflare account, and the app's R2 token limited to object access on the two buckets (D-060).
+
+---
+
 ## 6. Tracked Risks
 
 These are not decisions. They should be validated early.

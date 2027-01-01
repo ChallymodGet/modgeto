@@ -41,7 +41,7 @@ Each step names the decision behind it (D-0xx in `docs/10-decisions-log-v1.0.md`
 3. [ ] Private bucket: no public access. CORS allows `PUT` from `SITE_URL` only. No CORS for `GET` is needed (downloads are redirects).
 4. [ ] Lifecycle rule on both buckets: delete objects under `incoming/` after 1 day.
 5. [ ] An API token with Object Read & Write on these two buckets only. Note the account endpoint (`https://<account id>.r2.cloudflarestorage.com`), access key id and secret.
-6. [ ] Decide whether the buckets need protection against deletion (open question in D-076: bucket lock, versioning, or a second copy).
+6. [ ] A second, **read-only** token (Object Read on both buckets) for `pnpm files:backup`, kept in `.env.local` only, never in Vercel (D-080). Turn on two-factor sign-in for the Cloudflare account.
 
 **Check after deploy:** upload a profile photo; it shows on the public profile from the files domain. Upload a Brief file as a Client; it shows "Processing" and then becomes downloadable (step 8's scanner).
 
@@ -135,5 +135,5 @@ On a Preview with Vercel Deployment Protection on and `ENABLE_DEV_ROUTES=true` (
 
 ## 11. After launch
 
-- [ ] First hosted backup: put `SUPABASE_DB_URL` (session pooler) in `.env.local`, run `pnpm db:backup` and `pnpm db:restore-check`, then weekly. Store backups encrypted, off this computer (`docs/runbooks/backups.md`).
+- [ ] First hosted backup: put `SUPABASE_DB_URL` (session pooler) and the `R2_BACKUP_*` values in `.env.local`, run `pnpm db:backup`, `pnpm db:restore-check` and `pnpm files:backup`, then weekly. Store backups encrypted, off this computer (`docs/runbooks/backups.md`).
 - [ ] Watch for the first week: Sentry, Vercel function logs, the scanner's logs, Brevo's delivery log, and Paystack's webhook log.
