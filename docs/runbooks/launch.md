@@ -9,6 +9,9 @@ Each step names the decision behind it (D-0xx in `docs/10-decisions-log-v1.0.md`
 ## 0. Accounts and the domain
 
 - [ ] Register `modgeto.com` (or the final domain). Every later step uses it as `SITE_URL`, for example `https://modgeto.com`.
+  - Buy it through **Cloudflare Registrar**: an R2 custom files domain (step 2.2) only works when Cloudflare manages the domain's DNS, and Cloudflare charges the registry price with no markup.
+  - Point it at Vercel: add `modgeto.com` and `www.modgeto.com` under Vercel Project → Settings → Domains, then create the records Vercel shows in Cloudflare DNS with the proxy **off** ("DNS only", grey cloud). Vercel issues the HTTPS certificate itself.
+  - **Check:** the domain resolves, and `https://modgeto.com` shows the prelaunch page with a valid certificate.
 - [ ] Accounts ready: Vercel, Supabase, Cloudflare (R2 and Turnstile), Brevo, Paystack, Termii, Sentry.
 - [ ] Paystack compliance fully approved. US dollars stay off until Paystack enables them.
 
